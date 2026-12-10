@@ -1,7 +1,7 @@
 {
   "appId": "com.kite.learn",
   "appName": "Learn Python with Kite",
-  "webDir": "web",
+  "webDir": "web/public",
   "android": {
     "allowMixedContent": false
   }

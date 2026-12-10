@@ -6,15 +6,16 @@
 <title>Learn Python with Kite</title>
 <meta name="description" content="Learn Python interactively with Kite through lessons, quizzes, and coding practice.">
 <meta name="theme-color" content="#1d6bf0">
+<meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kite">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/assets/icons/kite.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
 <style>
-:root{--page:#e6eef9;--card:#fff;--ink:#0e1b36;--mut:#66758d;--line:#e3eaf5;--blue:#1d6bf0;--soft:#e8f0fe;--red:#d64545;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#050b14;--card:#13223a;--ink:#eaf1fc;--mut:#9aaccb;--line:#243a58;--blue:#4a8df5;--soft:#1a2f4e;--red:#f07a7a;color-scheme:dark}}
-:root[data-theme="dark"]{--page:#050b14;--card:#13223a;--ink:#eaf1fc;--mut:#9aaccb;--line:#243a58;--blue:#4a8df5;--soft:#1a2f4e;--red:#f07a7a;color-scheme:dark}
+:root{--page:#f4f6fa;--card:#fff;--ink:#172338;--mut:#68768c;--line:#e5e9f0;--blue:#2864cf;--blue-fill:#2864cf;--soft:#eef3fb;--red:#c83f52;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#0d1422;--card:#161f30;--ink:#eff3fa;--mut:#aab8cd;--line:#2b384d;--blue:#9abaff;--blue-fill:#315fba;--soft:#202e45;--red:#ff9da5;color-scheme:dark}}
+:root[data-theme="dark"]{--page:#0d1422;--card:#161f30;--ink:#eff3fa;--mut:#aab8cd;--line:#2b384d;--blue:#9abaff;--blue-fill:#315fba;--soft:#202e45;--red:#ff9da5;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--page);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
@@ -83,10 +84,10 @@ body.kite-entry-flow{padding-left:0}
 body.kite-entry-flow .desk-nav{display:none}
 #kite-backend-status{position:fixed;z-index:20;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:620px;margin:0 auto;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);box-shadow:0 8px 28px rgba(14,27,54,.18);font-size:14px;line-height:1.4;pointer-events:none}
 #kite-backend-status[hidden]{display:none}
-#kite-backend-status button{flex:none;border:0;border-radius:9px;padding:8px 12px;background:var(--blue);color:#fff;font:600 13px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;pointer-events:auto}
+#kite-backend-status button{flex:none;border:0;border-radius:9px;padding:8px 12px;background:var(--blue-fill,var(--blue));color:#fff;font:600 13px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;pointer-events:auto}
 @media(min-width:1000px){#kite-backend-status{left:252px;right:12px}}
 </style>
-<link rel="stylesheet" href="/assets/pwa.css?v=pwa-2">
+<link rel="stylesheet" href="/assets/pwa.css?v=pwa-3">
 </head>
 <body>
 <iframe id="f" title="Learn Python with Kite"></iframe>
@@ -108,6 +109,7 @@ body.kite-entry-flow .desk-nav{display:none}
 <button type="button" data-r="leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><span>Leaderboard</span></button>
 <button type="button" data-r="challenge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4M4 4h13l-2.5 4.5L17 13H4"/></svg><span>Challenges</span></button>
 <button type="button" data-r="quiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5 2.5-2.5"/></svg><span>Quizzes</span></button>
+<button type="button" class="desk-nav-child" data-r="preferences" data-subscription-link="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3zM3 11h18M7 15h2"/></svg><span>Plans</span></button>
 <button type="button" data-r="preferences"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>Settings</span></button>
 <button type="button" data-r="about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01"/></svg><span>Help &amp; About</span></button>
 </div>
@@ -164,11 +166,51 @@ img,svg,video,canvas{max-width:100%}
  body[data-kite-screen="playground"] #app>.top{grid-column:1/-1}
  body[data-kite-screen="playground"] #app>.ed{grid-column:1;grid-row:2;min-height:0;margin:16px}
  body[data-kite-screen="playground"] #app>.op{grid-column:2;grid-row:2;width:auto;height:auto;min-height:0;margin:16px 16px 16px 0}
-}`;
+}
+/* Shared dark tokens keep every embedded screen in one comfortable night palette. */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#0b1220;--bg:#111c2f;--card:#18263a;--ink:#f3f6fc;--mut:#b5c2d6;--line:#35465f;--blue:#a3c4ff;--blue-fill:#2f6dcc;--soft:#253a57;--red:#ff9da5;--ok:#61dfa3;--ol:#e0e9f6;--sh:0 12px 32px rgba(0,0,0,.38);--bl:#35465f;color-scheme:dark}}
+:root[data-theme="dark"]{--page:#0b1220;--bg:#111c2f;--card:#18263a;--ink:#f3f6fc;--mut:#b5c2d6;--line:#35465f;--blue:#a3c4ff;--blue-fill:#2f6dcc;--soft:#253a57;--red:#ff9da5;--ok:#61dfa3;--ol:#e0e9f6;--sh:0 12px 32px rgba(0,0,0,.38);--bl:#35465f;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--sky1:#0b1220;--sky2:#17243a;--cloud:#c6d7f0;--cop:.17;--f1:#8ab7ff;--f2:#b4d2ff;--f3:#4d85e4;--f4:#679bf3;--str:#afc0db;--btn:#18263a;--bl:#35465f;--ol:#e0e9f6}}
+:root[data-theme="dark"]{--sky1:#0b1220;--sky2:#17243a;--cloud:#c6d7f0;--cop:.17;--f1:#8ab7ff;--f2:#b4d2ff;--f3:#4d85e4;--f4:#679bf3;--str:#afc0db;--btn:#18263a;--bl:#35465f;--ol:#e0e9f6}
+.go,.next,.done .n,.tabs button[aria-selected="true"],.ck,.btn.run,.seg button[aria-checked="true"],.bt.p,.av,button[style*="background:var(--blue"]{background-color:var(--blue-fill,var(--blue))!important;border-color:var(--blue-fill,var(--blue))!important;color:#fff!important}
+.sw[aria-checked="true"]{background:var(--blue-fill,var(--blue))}
+.phone{background:var(--bg);color:var(--ink)}
+input,select,textarea{color:var(--ink)}
+body[data-kite-screen="launch"]{background:var(--page)}
+body[data-kite-screen="launch"] .stage{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(155deg,var(--sky1),var(--sky2))}
+body[data-kite-screen="launch"] .stage:before{content:"";position:absolute;inset:-18%;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,rgba(86,145,239,.20),transparent 37%),radial-gradient(ellipse at 18% 72%,rgba(255,178,64,.10),transparent 24%),radial-gradient(ellipse at 84% 24%,rgba(108,174,255,.15),transparent 26%);animation:kite-sky-breathe 9s ease-in-out infinite alternate}
+body[data-kite-screen="launch"] .stage:after{content:"";display:none;position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.5;background-image:radial-gradient(circle,rgba(255,255,255,.86) 0 1px,transparent 1.8px),radial-gradient(circle,rgba(137,183,255,.75) 0 1px,transparent 1.8px);background-size:83px 97px,127px 139px;background-position:12px 31px,57px 9px;mask-image:linear-gradient(to bottom,transparent 3%,#000 22%,#000 82%,transparent)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body[data-kite-screen="launch"] .stage:after{display:block}}
+:root[data-theme="dark"] body[data-kite-screen="launch"] .stage:after{display:block}
+body[data-kite-screen="launch"] .stage>svg{position:relative;z-index:1;width:min(100vw,680px);height:100%;max-width:680px;filter:drop-shadow(0 16px 44px rgba(34,79,143,.10))}
+body[data-kite-screen="launch"] .sheet{border:1px solid color-mix(in srgb,var(--bl) 76%,transparent);box-shadow:0 -18px 55px rgba(18,42,78,.16)}
+@keyframes kite-sky-breathe{from{transform:translate3d(-1%,0,0) scale(.98)}to{transform:translate3d(1%,-1%,0) scale(1.03)}}
+@media (prefers-reduced-motion:reduce){body[data-kite-screen="launch"] .stage:before{animation:none}}
+:root{--page:#f4f6fa;--bg:#f7f8fb;--card:#fff;--ink:#172338;--mut:#68768c;--line:#e5e9f0;--blue:#2864cf;--blue-fill:#2864cf;--soft:#eef3fb;--bl:#e5e9f0;--sh:0 2px 10px rgba(23,35,56,.045);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#0d1422;--bg:#101927;--card:#161f30;--ink:#eff3fa;--mut:#aab8cd;--line:#2b384d;--blue:#9abaff;--blue-fill:#315fba;--soft:#202e45;--bl:#2b384d;--sh:0 2px 12px rgba(0,0,0,.24);color-scheme:dark}}
+:root[data-theme="dark"]{--page:#0d1422;--bg:#101927;--card:#161f30;--ink:#eff3fa;--mut:#aab8cd;--line:#2b384d;--blue:#9abaff;--blue-fill:#315fba;--soft:#202e45;--bl:#2b384d;--sh:0 2px 12px rgba(0,0,0,.24);color-scheme:dark}
+body[data-kite-screen="home"] .pc,
+body[data-kite-screen="learn"] .hero{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:var(--sh)}
+body[data-kite-screen="home"] .pc .r2>svg{display:none}
+body[data-kite-screen="home"] .pc small{color:var(--mut)}
+body[data-kite-screen="home"] .pc svg{color:var(--blue)}
+body[data-kite-screen="home"] .pc svg[stroke="#fff"]{stroke:var(--blue)}
+body[data-kite-screen="home"] .pc .bar{background:var(--soft)}
+body[data-kite-screen="home"] .pc .bar i{background:var(--blue)}
+body[data-kite-screen="home"] .ico{background:var(--soft);box-shadow:none}
+body[data-kite-screen="learn"] .hero small{color:var(--mut);opacity:1}
+.go,.next,.run,.btn.run,.bt.p,.av,.ck,.tabs button[aria-selected="true"],
+button[style*="background:var(--blue"]{border-radius:11px!important;box-shadow:none!important}
+`;
 var CH='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
-[["Profile","profile"],["Notifications","notifications"],["Leaderboard","leaderboard"],["Challenges","challenge"],["Quizzes","quiz"],["Settings","preferences"],["Help & About","about"],["Log Out","launch","out"]].forEach(function(x){
+[["Profile","profile"],["Notifications","notifications"],["Leaderboard","leaderboard"],["Challenges","challenge"],["Quizzes","quiz"],["Plans & Subscription","preferences"],["Settings","preferences"],["Help & About","about"],["Log Out","launch","out"]].forEach(function(x){
  var b=document.createElement("button");b.className=x[2]||"";b.setAttribute("data-r",x[1]);b.innerHTML="<span>"+x[0].replace("&","&amp;")+"</span>"+CH;pn.appendChild(b)});
 function theme(){try{return JSON.parse(localStorage.getItem("kiteset")||"{}").theme||"system"}catch(e){return"system"}}
+function syncThemeChrome(){var t=theme(),dark=t==="dark"||(t==="system"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches),m=document.querySelector('meta[name="theme-color"]');if(m)m.content=dark?"#080e1b":"#edf3fc"}
+function polishLaunch(html){return html.replace("var TA=3.4,TB=1.2","var TA=2.9,TB=.9").replace("cl((t-6.8)/1)","cl((t-5.1)/.85)").replace("cl((t-4)/.9)","cl((t-3.25)/.7)").replace("cl((t-4.9)/.7)","cl((t-4.15)/.75)").replace("cl((t-5.1)/.6)","cl((t-4.2)/.6)").replace("(t-5.3)%7","(t-4.2)%7").replace("t>5.3&&sp<1","t>4.2&&sp<1")}
+syncThemeChrome();
+if(window.MutationObserver)new MutationObserver(syncThemeChrome).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+if(window.matchMedia){var themeMedia=window.matchMedia("(prefers-color-scheme: dark)");if(themeMedia.addEventListener)themeMedia.addEventListener("change",syncThemeChrome);else if(themeMedia.addListener)themeMedia.addListener(syncThemeChrome)}
 function isEntryRoute(r){return ["launch","welcome","sign-up","log-in","reset"].indexOf(r)>=0}
 function route(){var r=(location.hash||"#launch").slice(1);return DOCS[r]?r:"launch"}
 var routeHistoryKey="kite.routeHistory",routeHistory=[],routeSequence=0;
@@ -185,8 +227,18 @@ function initializeRouteHistory(){
  }
  saveRouteHistory()
 }
-function navigateTo(r,replace){
- if(!DOCS[r]||r===route())return;
+function navigateTo(r,replace,openQuizList){
+ if(!DOCS[r])return;
+ if(openQuizList&&r==="quiz"){
+  sessionStorage.removeItem("kite.quizEntryMode");
+  sessionStorage.removeItem("kite.lessonQuizContext");
+  sessionStorage.removeItem("kite.completedQuizResult");
+  if(r===route()){
+   if(f.contentWindow&&typeof f.contentWindow.kiteOpenQuizList==="function")f.contentWindow.kiteOpenQuizList();
+   return
+  }
+ }
+ if(r===route())return;
  var state=history.state,currentSequence=state&&state.kiteRoute===route()&&Number.isInteger(state.kiteSequence)?state.kiteSequence:routeSequence;
  routeSequence=replace?currentSequence:currentSequence+1;
  routeHistory=routeHistory.filter(function(x){return x.seq<(replace?currentSequence:currentSequence+1)});
@@ -229,10 +281,10 @@ function show(){
  var r=route();if(r===cur)return;cur=r;closeMore();
  if(window.kiteEnsurePlaygroundShortcut)window.kiteEnsurePlaygroundShortcut(r);
  document.body.classList.toggle("kite-entry-flow",isEntryRoute(r));
- deskNav.querySelectorAll("[data-r]").forEach(function(b){if(b.getAttribute("data-r")===r)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});syncDeskGroup();
- var t=theme(),root=document.documentElement;if(t==="system")root.removeAttribute("data-theme");else root.setAttribute("data-theme",t);
+ deskNav.querySelectorAll("[data-r]").forEach(function(b){var selected=b.getAttribute("data-r")===r;if(r==="preferences")selected=selected&&b.hasAttribute("data-subscription-link");if(selected)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});syncDeskGroup();
+ var t=theme(),root=document.documentElement;if(t==="system")root.removeAttribute("data-theme");else root.setAttribute("data-theme",t);syncThemeChrome();
  f.style.opacity=0;
- setTimeout(function(){var h=DOCS[r];if(t!=="system")h=h.replace('<html lang="en">','<html lang="en" data-theme="'+t+'">');h=h.replace("<body","<body data-kite-screen=\""+r+"\"");h=h.replace("</head>","<style>"+RESPONSIVE_CSS+"</style></head>");h=h.replace(/<link rel="stylesheet" href="(https:\/\/fonts\.googleapis\.com\/css2\?[^"]+)">/g,function(_,href){return '<link rel="preload" as="style" href="'+href+'" onload="this.onload=null;this.rel=\'stylesheet\'">'});h=h.replace("</body>","<script>parent.postMessage({kite:'document-ready',r:'"+r+"'},'*')<\\/script></body>");f.srcdoc=h},120)}
+ setTimeout(function(){var h=DOCS[r];if(r==="launch")h=polishLaunch(h);if(t!=="system")h=h.replace('<html lang="en">','<html lang="en" data-theme="'+t+'">');h=h.replace("<body","<body data-kite-screen=\""+r+"\"");h=h.replace("</head>","<style>"+RESPONSIVE_CSS+"</style></head>");h=h.replace(/<link rel="stylesheet" href="(https:\/\/fonts\.googleapis\.com\/css2\?[^"]+)">/g,function(_,href){return '<link rel="preload" as="style" href="'+href+'" onload="this.onload=null;this.rel=\'stylesheet\'">'});h=h.replace("</body>","<script>parent.postMessage({kite:'document-ready',r:'"+r+"'},'*')<\\/script></body>");f.srcdoc=h},120)}
 function syncEmbeddedLayout(){var b=f.contentDocument&&f.contentDocument.body;if(!b)return;if(window.matchMedia("(min-width:740px)").matches)b.setAttribute("data-kite-wide-nav","true");else b.removeAttribute("data-kite-wide-nav")}
 f.addEventListener("load",function(){syncEmbeddedLayout();f.style.opacity=1;try{f.contentWindow.focus()}catch(e){}});
 window.addEventListener("resize",syncEmbeddedLayout);
@@ -240,12 +292,12 @@ window.addEventListener("hashchange",syncNavigation);
 window.addEventListener("popstate",function(){syncNavigation()});
 function openMore(){opener=document.activeElement;mo.classList.add("on");var b=pn.querySelector("button");if(b)b.focus()}
 function closeMore(){if(!mo.classList.contains("on"))return;mo.classList.remove("on");try{f.contentWindow.focus()}catch(e){}}
-mo.addEventListener("click",function(e){if(e.target===mo){closeMore();return}var b=e.target.closest("[data-r]");if(b){var r=b.getAttribute("data-r");closeMore();navigateTo(r)}});
+mo.addEventListener("click",function(e){if(e.target===mo){closeMore();return}var b=e.target.closest("[data-r]");if(b){var r=b.getAttribute("data-r");closeMore();navigateTo(r,false,r==="quiz")}});
 var deskToggle=deskNav.querySelector(".desk-nav-toggle"),deskMore=document.getElementById("desk-nav-more"),deskMoreKey="kite.sidebarMoreOpen";
 function syncDeskGroup(){if(deskToggle)deskToggle.classList.toggle("has-current",Boolean(deskMore&&deskMore.hidden&&deskMore.querySelector("[aria-current]")))}
 function setDeskGroup(open){if(!deskToggle||!deskMore)return;deskToggle.setAttribute("aria-expanded",String(open));deskMore.hidden=!open;try{localStorage.setItem(deskMoreKey,open?"1":"0")}catch(e){}syncDeskGroup()}
 try{if(localStorage.getItem(deskMoreKey)==="0")setDeskGroup(false)}catch(e){}
-deskNav.addEventListener("click",function(e){if(e.target.closest(".desk-nav-toggle")){setDeskGroup(deskMore.hidden);return}var b=e.target.closest("[data-r]");if(b)navigateTo(b.getAttribute("data-r"))});
+deskNav.addEventListener("click",function(e){if(e.target.closest(".desk-nav-toggle")){setDeskGroup(deskMore.hidden);return}var b=e.target.closest("[data-r]");if(b){var r=b.getAttribute("data-r");navigateTo(r,false,r==="quiz")}});
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeMore()});
 window.addEventListener("message",function(e){
  if(e.source!==f.contentWindow||!e.data||!e.data.kite)return;
@@ -268,7 +320,7 @@ show();
 })();
 </script>
 <script src="/assets/config.js?v=config-1" defer></script>
-<script src="/assets/app.js?v=loading-state-23" defer></script>
-<script src="/assets/pwa.js?v=pwa-2" defer></script>
+<script src="/assets/app.js?v=quiz-notifications-33" defer></script>
+<script src="/assets/pwa.js?v=pwa-5" defer></script>
 </body>
 </html>

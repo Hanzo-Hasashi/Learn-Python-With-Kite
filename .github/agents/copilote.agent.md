@@ -46,24 +46,25 @@ Understand and respect the existing technology stack.
 - HTML
 - CSS
 - JavaScript
-- Existing frontend architecture and components.
+- Next.js App Router and existing client-side components.
 
 **Backend**
-- Python
-- FastAPI
-- REST APIs.
+- JavaScript API route handlers in Next.js.
 
 **Database**
 - Supabase.
 - PostgreSQL.
-- Appropriate database relationships, constraints and Row Level Security.
+- Appropriate database relationships and constraints. Use the restricted
+  server-side `kite_runtime` role; do not expose database access to browsers.
 
 **Hosting and deployment**
-- Vercel for the static frontend.
-- A separately hosted FastAPI backend.
+- Vercel for the Next.js frontend and API.
 - Supabase for managed database functionality.
 
-Do not introduce alternative technologies without a clear technical justification.
+The product teaches Python, but learner code runs in a browser Web Worker using
+Pyodide/WebAssembly. Do not add a Python API server or remote execution service.
+Do not introduce alternative hosting providers without a clear technical
+justification.
 
 Inspect the actual repository before making architectural assumptions.
 
@@ -254,7 +255,8 @@ Never claim a deployment succeeded without verifying it.
 
 Never change production configuration, spend money, delete resources or perform irreversible operations without authorization.
 
-Preserve the separation between the static Vercel frontend and the independently hosted FastAPI backend.
+Keep API handlers within the Vercel-hosted Next.js app and access Supabase only
+from server-side code.
 
 ## 11. Git and Repository Management
 

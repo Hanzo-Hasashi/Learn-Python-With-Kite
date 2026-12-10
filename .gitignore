@@ -1,10 +1,11 @@
 .env
+.env.*
+!.env.example
+!.env.*.example
 *.db
-__pycache__/
-.pytest_cache/
-.venv/
 node_modules/
+.next/
+out/
 android/
-*.py[cod]
 google-play-service-account.json
-tests/postgres-test.env
+web/public/pyodide/

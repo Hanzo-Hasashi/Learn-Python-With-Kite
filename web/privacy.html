@@ -25,13 +25,13 @@
       <p>Kite processes the account name and email address used to create or authenticate an account, learning progress, quiz and challenge activity, XP, streaks, achievements, preferences, notifications and subscription status. Information needed for a payment or subscription is processed by the relevant connected provider; Kite does not request or store a mobile-money PIN.</p>
 
       <h2>Code and technical information</h2>
-      <p>Python code is sent to the configured execution runner only when you run or submit code. Hosting and operational providers may record ordinary request information such as IP address, requested path, time and response status for security and troubleshooting.</p>
+      <p>Python code runs in a browser Web Worker and is not sent to Kite when you choose Run. When you submit a coding challenge, the app sends test output and the result to Kite to record your progress, not your source code. Hosting and operational providers may record ordinary request information such as IP address, requested path, time and response status for security and troubleshooting.</p>
 
       <h2>How information is used</h2>
       <p>Information is used to provide accounts and learning features, save progress, calculate rankings and achievements, deliver support, secure the service, verify subscriptions and meet legal obligations.</p>
 
       <h2>Service providers</h2>
-      <p>Kite may use Supabase for authentication, a database for account and learning records, Google OAuth, an SMTP provider for account email, a separate runner for code execution and payment providers for payment processing. Provider terms and locations apply to information they process. Kite does not use advertising or analytics code in the current app.</p>
+      <p>Kite uses Supabase for authentication and account and learning records, Google OAuth, an SMTP provider for account email, and payment providers for payment processing when enabled. Python code runs locally in your browser with WebAssembly; no separate code execution server is used. Provider terms and locations apply to information they process. Kite does not use advertising or analytics code in the current app.</p>
 
       <h2>Storage and retention</h2>
       <p>Account and learning records remain in the configured database while the account is used and until deleted or retained as required by law. Authentication cookies are HTTP-only where configured. Browser session and local storage may retain sign-in navigation state and interface preferences.</p>

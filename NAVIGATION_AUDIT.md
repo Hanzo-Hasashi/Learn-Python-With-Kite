@@ -1,5 +1,10 @@
 # Kite navigation audit
 
+> Historical navigation audit from before the JavaScript-only deployment
+> migration. References to FastAPI, SQLite, or a separately hosted code runner
+> describe the former architecture; current setup is in [README.md](README.md)
+> and [docs/NEXTJS_MIGRATION.md](docs/NEXTJS_MIGRATION.md).
+
 ## Scope and outcome
 
 The application has 13 top-level hash routes: `launch`, `home`, `learn`, `lesson`, `challenge`, `quiz`, `playground`, `progress`, `leaderboard`, `notifications`, `profile`, `preferences`, and `about`. The application renders these from the prototype documents in `web/index.html`; `web/assets/app.js` handles the API bridge and contextual actions, and `web/assets/playground-shortcut.js` handles the learning-screen Playground shortcut.

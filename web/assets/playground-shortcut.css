@@ -109,7 +109,7 @@
   border: 0;
   border-radius: 11px;
   padding: 9px 12px;
-  background: var(--blue);
+  background: var(--blue-fill, var(--blue));
   color: #fff;
   font: 700 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
   cursor: pointer;
@@ -217,5 +217,11 @@
   #kite-playground-shortcut *::after {
     animation-duration: .01ms !important;
     transition-duration: .01ms !important;
+  }
+}
+
+@media (min-width: 740px) {
+  #kite-playground-shortcut {
+    display: none;
   }
 }

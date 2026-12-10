@@ -1,0 +1,22 @@
+{
+  "name": "learn-python-with-kite-web",
+  "private": true,
+  "scripts": {
+    "sync:public": "node scripts/sync-public.mjs",
+    "dev": "npm run sync:public && next dev",
+    "build": "npm run sync:public && next build",
+    "start": "next start",
+    "db:seed": "node scripts/seed-supabase.mjs",
+    "test": "node --test ../tests/test_python_worker.js ../tests/test_notifications.mjs ../tests/test_quiz_catalog.mjs"
+  },
+  "dependencies": {
+    "next": "^16.5.1",
+    "postgres": "^3.4.7",
+    "pyodide": "0.29.3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  }
+}

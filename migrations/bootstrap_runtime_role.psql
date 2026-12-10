@@ -4,8 +4,51 @@ SELECT 'CREATE ROLE kite_runtime'
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'kite_runtime')
 \gexec
 
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_shdepend
+        WHERE refclassid = 'pg_authid'::regclass
+          AND refobjid = (SELECT oid FROM pg_roles WHERE rolname = 'kite_runtime')
+          AND deptype = 'o'
+    ) THEN
+        RAISE EXCEPTION 'kite_runtime owns database objects; transfer ownership to the migration role before provisioning runtime access';
+    END IF;
+END
+$$;
+
 ALTER ROLE kite_runtime
-    WITH LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION BYPASSRLS;
+    WITH LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+
+-- Ensure the runtime role neither inherits nor can be assumed through other roles.
+DO $$
+DECLARE
+    granted_role record;
+    member_role record;
+BEGIN
+    FOR granted_role IN
+        SELECT granted.rolname
+        FROM pg_auth_members membership
+        JOIN pg_roles granted ON granted.oid = membership.roleid
+        JOIN pg_roles member ON member.oid = membership.member
+        WHERE member.rolname = 'kite_runtime'
+    LOOP
+        EXECUTE format('REVOKE %I FROM kite_runtime', granted_role.rolname);
+    END LOOP;
+
+    FOR member_role IN
+        SELECT member.rolname
+        FROM pg_auth_members membership
+        JOIN pg_roles granted ON granted.oid = membership.roleid
+        JOIN pg_roles member ON member.oid = membership.member
+        WHERE granted.rolname = 'kite_runtime'
+    LOOP
+        EXECUTE format('REVOKE kite_runtime FROM %I', member_role.rolname);
+    END LOOP;
+
+END
+$$;
+
 \password kite_runtime
 
 SELECT format('GRANT CONNECT ON DATABASE %I TO kite_runtime', current_database())
