@@ -24,7 +24,7 @@ Kite uses a decoupled cloud architecture. Free tiers may be suitable for develop
        │
        │ TLS (sslmode=require) via Session Pooler (:5432)
        ▼
-[ Supabase PostgreSQL 17.11 ] ─── (Restricted kite_runtime role; 21 baseline tables, 22 after f4c2a1b8d7e1)
+[ Supabase PostgreSQL 17.11 ] ─── (Restricted kite_runtime role; 21 baseline tables, 23 after e37d09a6b412)
 ```
 
 * **Frontend:** Hosted statically on Vercel with automated global CDN edge caching.
@@ -196,9 +196,9 @@ If using a custom registrable domain (e.g. `learnpythonwithkite.com`):
 
 ### Account-deletion migration and rollout
 
-The matching backend expects Alembic revision `f4c2a1b8d7e1`. Apply it before deploying that backend, from a trusted one-off environment using `MIGRATION_DATABASE_URL` with the migration/owner role; run `alembic upgrade head` and then `alembic check`. Keep `MIGRATION_DATABASE_URL` out of the Render web-service environment. Do not have the service run migrations at startup.
+The matching backend expects Alembic revision `e37d09a6b412`. Apply it before deploying that backend, from a trusted one-off environment using `MIGRATION_DATABASE_URL` with the migration/owner role; run `alembic upgrade head` and then `alembic check`. Keep `MIGRATION_DATABASE_URL` out of the Render web-service environment. Do not have the service run migrations at startup.
 
-The migration adds the `account_deletions` audit/outbox table, its partial active-user index, and runtime permissions; it does not delete or rewrite existing application rows. The new backend will refuse startup if the table is missing. If the backend rollout fails after the migration, leave the additive migration applied and roll back or repair the application release. The prior backend ignores unknown reflected tables and does not use this outbox. Do not downgrade when any deletion audit/outbox row exists; the downgrade explicitly refuses to discard it.
+The migrations add the `account_deletions` audit/outbox and `notification_deliveries` tables, their required indexes and runtime permissions; they do not delete or rewrite existing application rows. The new backend will refuse startup if either table is missing. If the backend rollout fails after the migrations, leave the additive migrations applied and roll back or repair the application release. The prior backend ignores unknown reflected tables and does not use these features. Do not downgrade when any deletion audit/outbox or notification-delivery row exists; the downgrades explicitly refuse to discard them.
 
 Set a stable `KITE_SECRET_KEY` before enabling recovery and keep it unchanged while encrypted provider subjects exist. Configure `SUPABASE_SERVICE_ROLE_KEY` only as a Render backend secret. If this key is missing or provider access fails, deletion records remain pending/failed for a later retry; never put the key in Vercel or browser configuration.
 

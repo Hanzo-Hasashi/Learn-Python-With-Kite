@@ -5,8 +5,8 @@ Kite is built around the supplied HTML prototype. `web/index.html` is the protot
 ## What is included
 
 - The original Kite screens and navigation, served from the prototype.
-- A FastAPI backend with Supabase Auth integration (plus a local-only password-auth fallback), password reset, profiles, preferences, lessons, progress, XP, streaks, quiz/challenge endpoints, leaderboard and notifications. Guests can browse the leaderboard and their device-local profile/progress, and can submit free quizzes and challenges; guest results are evaluated but are not saved to an account or awarded XP. Personal leaderboard rank and account changes remain sign-in features.
-- A 12-module Python learning path. The six existing lesson entries retain their IDs and content; six new advanced, Premium-gated modules add 48 lessons, 12 quizzes, and 60 server-evaluated coding challenges. The 25 topic quizzes are organized by module, use the same entitlement checks as lessons, connect to the existing coding challenges, and provide explanations and revision links. Every lesson has a context-specific assessment in its Quiz tab, using the existing assessment runner; the Home Assessment Centre catalog remains unchanged. Signed-in attempts and best scores are stored per account; guest attempt history is stored on the current device.
+- A FastAPI backend with Supabase Auth integration (plus a local-only password-auth fallback), password reset, profiles, preferences, lessons, progress, XP, streaks, quiz/challenge endpoints, leaderboard and first-party in-app notifications. Notifications include learning events, release updates, daily reminders when learners return, and payment confirmations; optional learning/update notices respect the preference toggle while verified payment confirmations do not. This does not use a third-party notification provider or deliver push while the app is closed.
+- A 12-module Python learning path. The six existing lesson entries retain their IDs and content; six new advanced, Premium-gated modules add 48 lessons, 12 quizzes, and 60 server-evaluated coding challenges. The main Quiz dashboard lists all 38 assessments (25 module quizzes and 13 lesson-specific quizzes), which can also be opened from their relevant lessons. Assessments use the same entitlement checks, connect to coding challenges, and provide explanations and revision links. Signed-in attempts and best scores are stored per account; guest attempt history is stored on the current device.
 - SQLite persistence for local development; SQLAlchemy can use Supabase PostgreSQL through `DATABASE_URL`.
 - Premium lesson entitlement checks and Google Play purchase verification through the Android Publisher API. Purchase tokens are encrypted at rest.
 - A provider-neutral subscription registration journey with Zambia phone normalization, encrypted number storage, pending payment tracking, retryable attempts, verification, webhook, and status-history records. No provider is enabled by default, and registration alone never activates Premium.
@@ -161,10 +161,12 @@ The hosted PostgreSQL database is configured on Supabase project `learnwithkite`
      - **Read-only** (`lessons`, `subscription_plans`, `payment_provider_configurations`): `SELECT`.
      - **Activity and attempt history** (`activity`, `quiz_attempts`, `payment_status_history`): `SELECT`, `INSERT`.
      - **Ephemeral / locks** (`guest_playground_executions`, `playground_executions`, `revoked_tokens`): `SELECT`, `INSERT`, `DELETE`.
+     - **Durable notification delivery deduplication** (`notification_deliveries`): `SELECT`, `INSERT`, `DELETE`.
      - **User records & state** (`users`, `subscriptions`, `subscription_registrations`, `payment_transactions`, `payment_attempts`, `playground_errors`, `quiz_results`, `lesson_progress`, `mobile_money_payments`): `SELECT`, `INSERT`, `UPDATE`.
      - **Full lifecycle** (`auth_sessions`, `notifications`, `password_resets`): `SELECT`, `INSERT`, `UPDATE`, `DELETE`.
    - Sequence privileges: `USAGE`, `SELECT` on all 9 application sequences (`activity_id_seq`, `notifications_id_seq`, `password_resets_id_seq`, `payment_attempts_id_seq`, `payment_status_history_id_seq`, `playground_errors_id_seq`, `quiz_attempts_id_seq`, `subscriptions_id_seq`, `users_id_seq`).
    - Revision `f4c2a1b8d7e1` adds `account_deletions` as the 22nd table with `SELECT`, `INSERT`, `UPDATE`, and `DELETE`; it also grants `DELETE` on user-owned tables for account cleanup. Downgrade removes only those newly added cleanup grants, preserving the prior `e85bcc461ab0` permissions, and explicitly revokes direct outbox access from `PUBLIC`, `anon`, `authenticated`, and `service_role`.
+   - Revision `e37d09a6b412` adds `notification_deliveries` as the 23rd table. The separate delivery record keeps reminder and announcement deduplication intact even if a learner clears the inbox.
 
 3. **Data API & Client Role Isolation**:
    - The baseline revokes privileges on its 21 application tables, sequences, and Alembic metadata from `PUBLIC`, `anon`, `authenticated`, and `service_role`; revision `f4c2a1b8d7e1` applies the same client-role isolation to `account_deletions`.
@@ -194,6 +196,7 @@ Alembic revisions:
 - `9c11c44d3729`: Security baseline (additive columns, indexes, initial role grants).
 - `e85bcc461ab0`: Final least-privilege matrix, reference data seeding, RLS cleanup, Alembic metadata denial.
 - `f4c2a1b8d7e1`: Account-deletion outbox, encrypted provider subject, active-record uniqueness, and runtime cleanup grants.
+- `e37d09a6b412`: Durable delivery tracking for in-app announcements and daily reminders.
 
 To execute migrations in PowerShell:
 
@@ -204,7 +207,7 @@ alembic check
 Remove-Item Env:\MIGRATION_DATABASE_URL
 ```
 
-For rollout, take and verify a backup first, apply `alembic upgrade head` using the trusted migration URL, confirm `alembic check`, then deploy the backend matching that migration. If the backend rollout fails after `f4c2a1b8d7e1` succeeds, keep the additive migration in place and repair or roll back the application release; the prior backend ignores the new table. Do not downgrade while any account-deletion audit/outbox records exist: the migration explicitly refuses to drop them. The currently deployed project revision was not queried during this review.
+For rollout, take and verify a backup first, apply `alembic upgrade head` using the trusted migration URL, confirm `alembic check`, then deploy the backend matching that migration. If the backend rollout fails after `e37d09a6b412` succeeds, keep the additive migration in place and repair or roll back the application release; the prior backend ignores the new table. Do not downgrade while account-deletion audit/outbox or notification-delivery records exist: the migrations explicitly refuse to drop them. The currently deployed project revision was not queried during this review.
 
 To run local FastAPI against the hosted Supabase database:
 
@@ -339,7 +342,7 @@ Install `requirements.txt`, then run:
 python -m unittest discover -s tests -v
 ```
 
-The API tests cover email registration/login and logout revocation, one-time password-reset tokens, provider verification and identity linking, rate limiting, profile/email/password/settings changes, persisted progress and XP idempotency, module/lesson catalogs, quiz scoring and best-score retries, challenge scoring, notification actions, authenticated and guest leaderboard access, Python Pro/Top 10/Bug Hunter achievement tracking, premium access, mocked Google purchase verification/expiry, and ownership-checked Playground cancellation. Runner API tests cover authentication, input bounds, cancellation signaling and fail-closed behavior outside Linux. Browser verification covers editor indentation, syntax highlighting, line-number updates, local save/restore, console clearing and contextual navigation. For release, test real execution and process cleanup in the Linux Docker container and the Play Billing lifecycle against Play test products.
+The API tests cover email registration/login and logout revocation, one-time password-reset tokens, provider verification and identity linking, rate limiting, profile/email/password/settings changes, persisted progress and XP idempotency, module/lesson catalogs, all 38 quizzes including standalone lesson assessments, quiz scoring and best-score retries, challenge scoring, notification sync/deduplication and preference handling, payment confirmations when optional notifications are disabled, authenticated and guest leaderboard access, Python Pro/Top 10/Bug Hunter achievement tracking, premium access, mocked Google purchase verification/expiry, and ownership-checked Playground cancellation. Runner API tests cover authentication, input bounds, cancellation signaling and fail-closed behavior outside Linux. Browser verification covers editor indentation, syntax highlighting, line-number updates, local save/restore, console clearing and contextual navigation. For release, test real execution and process cleanup in the Linux Docker container and the Play Billing lifecycle against Play test products.
 
 ### Isolated PostgreSQL integration tests
 

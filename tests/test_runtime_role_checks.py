@@ -99,6 +99,25 @@ class RuntimeRoleCheckTests(unittest.TestCase):
 
         self.assertEqual(connection.execute.call_count, 3)
 
+    def test_notification_delivery_cleanup_privilege_is_required(self):
+        connection = self.fake_connection([{
+            "table_name": "notification_deliveries",
+            "operation": "DELETE",
+        }])
+        engine = SimpleNamespace(
+            dialect=SimpleNamespace(name="postgresql"),
+            connect=MagicMock(),
+        )
+        engine.connect.return_value.__enter__.return_value = connection
+
+        with patch("backend.app.engine", engine), patch(
+            "backend.app.is_hosted_environment", return_value=True
+        ):
+            with self.assertRaisesRegex(RuntimeError, "DELETE for notification_deliveries"):
+                validate_runtime_database_role()
+
+        self.assertEqual(connection.execute.call_count, 3)
+
     def test_missing_sequence_permission_fails_startup_validation(self):
         connection = self.fake_connection(missing_sequences=["users_id_seq"])
         engine = SimpleNamespace(

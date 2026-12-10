@@ -20,6 +20,8 @@
   var rememberMeKey = "kite.rememberMe";
   var guestProgressKey = "kite.guestProgress.v1";
   var guestNotificationsKey = "kite.guestNotifications.v1";
+  var guestAnnouncementsKey = "kite.guestAnnouncements.v1";
+  var guestReminderKey = "kite.guestReminderDay.v1";
   var pendingPlaygroundCodeKey = "kite.pendingPlaygroundCode";
   var playgroundCodeKey = "kite.playgroundCode";
   var playgroundOutputKey = "kite.playgroundOutput";
@@ -625,7 +627,10 @@
     update();
   }
   function readGuestProgress(doc) {
-    var empty = { version: 1, started_lessons: [], completed_lessons: [], playground_runs: 0, xp: 0 };
+    var empty = {
+      version: 1, started_lessons: [], completed_lessons: [],
+      playground_runs: 0, xp: 0, last_lesson: null, updated_at: null
+    };
     var raw;
     try { raw = window.localStorage.getItem(guestProgressKey); }
     catch (error) {
@@ -655,7 +660,9 @@
         xp: Number.isSafeInteger(progress.xp) && progress.xp >= 0
           ? Math.min(progress.xp, 1000000000) : 0,
         last_lesson: typeof progress.last_lesson === "string" && progress.last_lesson.length <= 60
-          ? progress.last_lesson : null
+          ? progress.last_lesson : null,
+        updated_at: typeof progress.updated_at === "string" &&
+          Number.isFinite(Date.parse(progress.updated_at)) ? progress.updated_at : null
       };
     } catch (error) {
       console.error("Guest progress on this device is invalid.", error);
@@ -699,14 +706,25 @@
       return false;
     }
   }
-  function recordGuestNotification(id, title, body, targetRoute) {
+  function guestNotificationsEnabled() {
+    try {
+      var settings = JSON.parse(window.localStorage.getItem("kiteset") || "{}");
+      return settings.notif !== false;
+    } catch (error) {
+      console.error("Could not read guest notification preferences.", error);
+      return true;
+    }
+  }
+  function recordGuestNotification(id, title, body, targetRoute, category) {
+    category = category || "learning";
+    if (category !== "payments" && !guestNotificationsEnabled()) return;
     var items = readGuestNotifications();
     if (items.some(function (item) { return item.id === id; })) return;
     items.unshift({
       id: id,
       title: title,
       body: body,
-      category: "learning",
+      category: category,
       read: false,
       target_route: targetRoute,
       created_at: new Date().toISOString()
@@ -734,6 +752,7 @@
         "Your lesson progress was saved on this device and is not synced to an account.",
         "learn"
       );
+      refreshNotificationBadge(doc);
     }
   }
   function addGuestProgressPrompt(doc, container, isHome) {
@@ -2101,6 +2120,7 @@
       api("/api/subscription/mobile-money/" + encodeURIComponent(paymentId)).then(function (result) {
         check.disabled = false;
         if (result.status === "COMPLETED" && result.premium) {
+          refreshNotificationBadge(doc);
           sessionStorage.removeItem(mobileMoneyPaymentKey);
           sessionStorage.removeItem(mobileMoneyIdempotencyKey);
           var planState = doc.getElementById("kite-plan-state");
@@ -2735,13 +2755,6 @@
           if (note) note.textContent = me
             ? completed + " of " + total + " published lessons completed"
             : completed + " of " + total + " free lessons completed · progress is on this device";
-          if (me) {
-            api("/api/notifications/unread-count").then(function (value) {
-              updateNotificationBadge(doc, Number(value.count) || 0);
-            }).catch(function (error) { tell(doc, error.message, true); });
-          } else {
-            updateNotificationBadge(doc, readGuestNotifications().filter(function (item) { return !item.read; }).length);
-          }
           var lessonCard = doc.querySelector(".lc:not(.kite-guest-progress)");
           if (lessonCard) {
             lessonCard.style.display = next ? "" : "none";
@@ -3576,6 +3589,13 @@
         doc.documentElement.kiteQuizState = null;
         hydrateQuizDashboard(doc);
       }
+      doc.defaultView.kiteOpenQuizList = function () {
+        sessionStorage.removeItem(lessonQuizContextKey);
+        sessionStorage.removeItem(quizEntryModeKey);
+        sessionStorage.removeItem(completedQuizResultKey);
+        doc.documentElement.kiteQuizState = null;
+        hydrateQuizDashboard(doc);
+      };
       function ensureQuizNavigation(doc, state) {
         var footer = doc.getElementById("ft");
         if (!footer) return;
@@ -4397,6 +4417,101 @@
           true
         );
       }
+      function refreshNotificationBadge(doc) {
+        if (!token()) {
+          var guestUnread = readGuestNotifications().filter(function (item) { return !item.read; }).length;
+          updateNotificationBadge(doc, guestUnread);
+          return Promise.resolve(guestUnread);
+        }
+        return api("/api/notifications/unread-count").then(function (value) {
+          var count = Number(value.count) || 0;
+          updateNotificationBadge(doc, count);
+          return count;
+        }).catch(function (error) {
+          console.error("Could not refresh the notification badge.", error);
+          return null;
+        });
+      }
+      function syncGuestNotificationCenter(doc) {
+        var existing = readGuestNotifications();
+        if (!guestNotificationsEnabled()) {
+          updateNotificationBadge(doc, existing.filter(function (item) { return !item.read; }).length);
+          if (route === "notifications") hydrateGuestNotifications(doc, "all");
+          return Promise.resolve();
+        }
+
+        var today = new Date().toISOString().slice(0, 10);
+        var progress = readGuestProgress(doc);
+        var lastActivityDay = progress.updated_at ? progress.updated_at.slice(0, 10) : null;
+        var remindedDay = null;
+        try { remindedDay = window.localStorage.getItem(guestReminderKey); }
+        catch (error) { console.error("Could not read guest reminder history.", error); }
+        if (lastActivityDay && lastActivityDay < today && remindedDay !== today) {
+          recordGuestNotification(
+            "daily-reminder:" + today,
+            "Your daily Python practice",
+            "A short practice session today keeps your skills moving. Pick up where you left off.",
+            "learn",
+            "reminders"
+          );
+          try { window.localStorage.setItem(guestReminderKey, today); }
+          catch (error) { console.error("Could not save guest reminder history.", error); }
+        }
+
+        var delivered = [];
+        try {
+          var saved = JSON.parse(window.localStorage.getItem(guestAnnouncementsKey) || "[]");
+          if (Array.isArray(saved)) delivered = saved.filter(function (id) {
+            return typeof id === "string" && id.length <= 120;
+          });
+        } catch (error) {
+          console.error("Could not read guest update history.", error);
+        }
+        return api("/api/notifications/updates").then(function (announcements) {
+          if (!Array.isArray(announcements)) {
+            throw new Error("The Kite updates feed returned an invalid response.");
+          }
+          announcements.forEach(function (announcement) {
+            if (!announcement || typeof announcement.id !== "string" ||
+                typeof announcement.title !== "string" || typeof announcement.body !== "string" ||
+                delivered.indexOf(announcement.id) >= 0) return;
+            recordGuestNotification(
+              "announcement:" + announcement.id,
+              announcement.title,
+              announcement.body,
+              announcement.target_route,
+              "updates"
+            );
+            delivered.push(announcement.id);
+          });
+          try {
+            window.localStorage.setItem(guestAnnouncementsKey, JSON.stringify(delivered.slice(-100)));
+          } catch (error) {
+            console.error("Could not save guest update history.", error);
+          }
+        }).catch(function (error) {
+          console.error("Could not load Kite updates.", error);
+        }).then(function () {
+          return refreshNotificationBadge(doc);
+        }).then(function () {
+          if (route === "notifications") hydrateGuestNotifications(doc, "all");
+        });
+      }
+      function syncNotificationCenter(doc, me) {
+        if (!me) return syncGuestNotificationCenter(doc);
+        return api("/api/notifications/sync", {}, "POST").then(function (result) {
+          updateNotificationBadge(doc, Number(result.count) || 0);
+          if (route === "notifications") hydrateNotifications(doc, "all");
+        }).catch(function (error) {
+          console.error("Could not synchronize Kite notifications.", error);
+          return refreshNotificationBadge(doc).then(function () {
+            if (route === "notifications") hydrateNotifications(doc, "all");
+          });
+        });
+      }
+      doc.defaultView.kiteRefreshNotifications = function () {
+        return refreshNotificationBadge(doc);
+      };
       function quizQuestionIndex(doc) {
         var match = (doc.getElementById("cnt") || {}).textContent.match(/(\d+)\s*\/\s*(\d+)/);
         return match ? Number(match[1]) - 1 : -1;
@@ -4631,6 +4746,7 @@
           purchase_token: purchase.purchaseToken
         }).then(function (subscription) {
           sessionStorage.removeItem(pendingPlanKey);
+          refreshNotificationBadge(doc);
           var state = doc.getElementById("kite-plan-state");
           if (state) state.textContent = subscription.premium ? "Kite Premium" : "Kite Free";
           tell(doc, subscription.premium ? "Kite Premium is active." : "Purchase verification is pending.", false);
@@ -4727,6 +4843,7 @@
         var activeLesson = sessionStorage.getItem("kite.lessonId") || "python-variables";
         if (token()) {
           api("/api/lessons/" + encodeURIComponent(activeLesson) + "/complete", {}, "POST")
+            .then(function () { refreshNotificationBadge(doc); })
             .catch(function (error) { tell(doc, error.message, true); });
         } else {
           var lessonData = doc.documentElement.kiteLesson;
@@ -5229,6 +5346,15 @@
         setText(doc, "#tc", "Running tests...");
         api("/api/challenges/" + encodeURIComponent(challengeId) + "/submit", { code: editor.value }).then(function (result) {
           var passed = result.results.filter(function (item) { return item.passed; }).length;
+          if (result.passed && result.guest) {
+            recordGuestNotification(
+              "challenge-completed:" + challengeId,
+              "Challenge completed",
+              "You passed every test. Sign in to save your result and earn XP.",
+              "challenge"
+            );
+          }
+          refreshNotificationBadge(doc);
           setText(doc, "#tc", passed + " / " + result.results.length);
           result.results.forEach(function (item, index) {
             var line = doc.createElement("li");
@@ -5335,7 +5461,16 @@
           }),
           submission_id: submissionId
         }).then(function (result) {
-          if (result.guest) storeGuestQuizAttempt(quizState.id, result);
+          if (result.guest) {
+            storeGuestQuizAttempt(quizState.id, result);
+            recordGuestNotification(
+              "quiz-result:" + quizState.id + ":" + Date.now(),
+              "Quiz completed: " + quizState.title,
+              "Your score: " + result.score + " / " + result.total + " (" + result.percentage + "%).",
+              "quiz"
+            );
+          }
+          refreshNotificationBadge(doc);
           removeQuizDraft(quizState.id);
           if (validation) validation.textContent = "";
           target.removeAttribute("aria-busy");
@@ -5404,6 +5539,7 @@
     function hydrateRouteData(me) {
       routeUser = me;
       hydrateShellUser(doc, me);
+      syncNotificationCenter(doc, me);
       if (route === "preferences") addSubscriptionSection(doc);
       if (route === "preferences") hydratePreferences(doc);
       if (route === "home") hydrateHome(doc, me);
@@ -5416,10 +5552,6 @@
       if (route === "quiz") hydrateQuiz(doc);
       if (route === "progress") hydrateProgress(doc, me);
       if (route === "leaderboard") hydrateLeaderboard(doc, "week");
-      if (route === "notifications") {
-        if (token()) hydrateNotifications(doc, "all");
-        else hydrateGuestNotifications(doc, "all");
-      }
       if (route === "profile") {
         hydrateProfile(doc, me);
       }

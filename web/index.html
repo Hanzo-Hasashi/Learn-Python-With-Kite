@@ -185,8 +185,18 @@ function initializeRouteHistory(){
  }
  saveRouteHistory()
 }
-function navigateTo(r,replace){
- if(!DOCS[r]||r===route())return;
+function navigateTo(r,replace,openQuizList){
+ if(!DOCS[r])return;
+ if(openQuizList&&r==="quiz"){
+  sessionStorage.removeItem("kite.quizEntryMode");
+  sessionStorage.removeItem("kite.lessonQuizContext");
+  sessionStorage.removeItem("kite.completedQuizResult");
+  if(r===route()){
+   if(f.contentWindow&&typeof f.contentWindow.kiteOpenQuizList==="function")f.contentWindow.kiteOpenQuizList();
+   return
+  }
+ }
+ if(r===route())return;
  var state=history.state,currentSequence=state&&state.kiteRoute===route()&&Number.isInteger(state.kiteSequence)?state.kiteSequence:routeSequence;
  routeSequence=replace?currentSequence:currentSequence+1;
  routeHistory=routeHistory.filter(function(x){return x.seq<(replace?currentSequence:currentSequence+1)});
@@ -240,12 +250,12 @@ window.addEventListener("hashchange",syncNavigation);
 window.addEventListener("popstate",function(){syncNavigation()});
 function openMore(){opener=document.activeElement;mo.classList.add("on");var b=pn.querySelector("button");if(b)b.focus()}
 function closeMore(){if(!mo.classList.contains("on"))return;mo.classList.remove("on");try{f.contentWindow.focus()}catch(e){}}
-mo.addEventListener("click",function(e){if(e.target===mo){closeMore();return}var b=e.target.closest("[data-r]");if(b){var r=b.getAttribute("data-r");closeMore();navigateTo(r)}});
+mo.addEventListener("click",function(e){if(e.target===mo){closeMore();return}var b=e.target.closest("[data-r]");if(b){var r=b.getAttribute("data-r");closeMore();navigateTo(r,false,r==="quiz")}});
 var deskToggle=deskNav.querySelector(".desk-nav-toggle"),deskMore=document.getElementById("desk-nav-more"),deskMoreKey="kite.sidebarMoreOpen";
 function syncDeskGroup(){if(deskToggle)deskToggle.classList.toggle("has-current",Boolean(deskMore&&deskMore.hidden&&deskMore.querySelector("[aria-current]")))}
 function setDeskGroup(open){if(!deskToggle||!deskMore)return;deskToggle.setAttribute("aria-expanded",String(open));deskMore.hidden=!open;try{localStorage.setItem(deskMoreKey,open?"1":"0")}catch(e){}syncDeskGroup()}
 try{if(localStorage.getItem(deskMoreKey)==="0")setDeskGroup(false)}catch(e){}
-deskNav.addEventListener("click",function(e){if(e.target.closest(".desk-nav-toggle")){setDeskGroup(deskMore.hidden);return}var b=e.target.closest("[data-r]");if(b)navigateTo(b.getAttribute("data-r"))});
+deskNav.addEventListener("click",function(e){if(e.target.closest(".desk-nav-toggle")){setDeskGroup(deskMore.hidden);return}var b=e.target.closest("[data-r]");if(b)navigateTo(b.getAttribute("data-r"),false,b.getAttribute("data-r")==="quiz")});
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeMore()});
 window.addEventListener("message",function(e){
  if(e.source!==f.contentWindow||!e.data||!e.data.kite)return;
@@ -268,7 +278,7 @@ show();
 })();
 </script>
 <script src="/assets/config.js?v=config-1" defer></script>
-<script src="/assets/app.js?v=loading-state-23" defer></script>
+<script src="/assets/app.js?v=quiz-notifications-34" defer></script>
 <script src="/assets/pwa.js?v=pwa-2" defer></script>
 </body>
 </html>

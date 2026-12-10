@@ -604,6 +604,17 @@ class Notice(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
+class NotificationDelivery(Base):
+    __tablename__ = "notification_deliveries"
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True,
+    )
+    event_key: Mapped[str] = mapped_column(String(160), primary_key=True)
+    delivered_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc),
+    )
+
+
 class PasswordReset(Base):
     __tablename__ = "password_resets"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -1344,9 +1355,10 @@ def create_notification(
     body: str,
     category: str,
     target_route: str,
+    respect_preferences: bool = True,
 ) -> Notice | None:
     settings = json.loads(user.settings or "{}")
-    if settings.get("notifications") is False:
+    if respect_preferences and settings.get("notifications") is False:
         return None
     existing = db.scalar(select(Notice.id).where(
         Notice.user_id == user.id,
@@ -1370,6 +1382,45 @@ def create_notification(
     except IntegrityError:
         return None
     return notice
+
+
+def load_notification_announcements() -> list[dict[str, str]]:
+    path = Path(__file__).resolve().parents[1] / "web" / "data" / "announcements.json"
+    try:
+        with path.open(encoding="utf-8") as file:
+            announcements = json.load(file)
+    except (OSError, json.JSONDecodeError) as error:
+        log.exception("Could not load the in-app announcements feed.")
+        raise HTTPException(
+            status_code=503,
+            detail="Kite updates are temporarily unavailable.",
+        ) from error
+    if not isinstance(announcements, list) or any(
+        not isinstance(item, dict)
+        or not all(isinstance(item.get(key), str) and item[key] for key in ("id", "title", "body", "target_route"))
+        for item in announcements
+    ):
+        log.error("The in-app announcements feed has an invalid shape.")
+        raise HTTPException(status_code=503, detail="Kite updates are temporarily unavailable.")
+    return announcements
+
+
+def deliver_notification_once(user: User, db: Session, notice: dict[str, str]) -> None:
+    try:
+        with db.begin_nested():
+            db.add(NotificationDelivery(user_id=user.id, event_key=notice["event_key"]))
+            db.flush()
+    except IntegrityError:
+        return
+    create_notification(
+        user,
+        db,
+        event_key=notice["event_key"],
+        title=notice["title"],
+        body=notice["body"],
+        category=notice["category"],
+        target_route=notice["target_route"],
+    )
 
 
 def update_streak(user: User, db: Session) -> None:
@@ -1814,6 +1865,7 @@ RUNTIME_TABLE_OPERATIONS: dict[str, tuple[str, ...]] = {
     "lesson_progress": ("SELECT", "INSERT", "UPDATE", "DELETE"),
     "lessons": ("SELECT",),
     "mobile_money_payments": ("SELECT", "INSERT", "UPDATE", "DELETE"),
+    "notification_deliveries": ("SELECT", "INSERT", "DELETE"),
     "notifications": ("SELECT", "INSERT", "UPDATE", "DELETE"),
     "password_resets": ("SELECT", "INSERT", "UPDATE", "DELETE"),
     "payment_attempts": ("SELECT", "INSERT", "UPDATE", "DELETE"),
@@ -3286,6 +3338,55 @@ def notifications(user: User = Depends(current_user), db: Session = Depends(get_
              "target_route": n.target_route, "created_at": n.created_at.isoformat()} for n in rows]
 
 
+@app.get("/api/notifications/updates")
+def notification_updates():
+    return JSONResponse(
+        load_notification_announcements(),
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.post("/api/notifications/sync")
+def synchronize_notifications(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    user = db.scalar(
+        select(User).where(User.id == user.id).with_for_update().execution_options(populate_existing=True)
+    )
+    if user is None:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    settings = json.loads(user.settings or "{}")
+    if settings.get("notifications") is not False:
+        for announcement in load_notification_announcements():
+            deliver_notification_once(user, db, {
+                "event_key": "announcement:" + announcement["id"],
+                "title": announcement["title"],
+                "body": announcement["body"],
+                "category": "updates",
+                "target_route": announcement["target_route"],
+            })
+
+        now = utcnow()
+        last_active = user.last_active
+        if last_active is not None:
+            if last_active.tzinfo is None:
+                last_active = last_active.replace(tzinfo=timezone.utc)
+            if last_active.astimezone(timezone.utc).date() < now.date():
+                day = now.date().isoformat()
+                deliver_notification_once(user, db, {
+                    "event_key": "daily-reminder:" + day,
+                    "title": "Your daily Python practice",
+                    "body": "A short practice session today keeps your skills moving. Pick up where you left off.",
+                    "category": "reminders",
+                    "target_route": "learn",
+                })
+
+    count = db.scalar(select(func.count(Notice.id)).where(
+        Notice.user_id == user.id,
+        Notice.read.is_(False),
+    )) or 0
+    db.commit()
+    return {"count": int(count)}
+
+
 @app.get("/api/notifications/unread-count")
 def unread_notification_count(user: User | None = Depends(optional_user), db: Session = Depends(get_db)):
     if user is None:
@@ -3635,6 +3736,7 @@ def settle_mobile_money_payment(payment: MobileMoneyPayment, details: dict[str, 
             body="Your " + period_name + " prepaid access is active through "
             + subscription.expires_at.astimezone(timezone.utc).date().isoformat() + ".",
             category="subscription", target_route="preferences",
+            respect_preferences=False,
         )
     payment.status = "COMPLETED"
     payment.failure_code = None
@@ -3882,6 +3984,7 @@ def activate_verified_payment(
             + " access is active through "
             + subscription.expires_at.astimezone(timezone.utc).date().isoformat() + ".",
             category="subscription", target_route="preferences",
+            respect_preferences=False,
         )
 
 
@@ -4669,6 +4772,7 @@ def verify_subscription(payload: GooglePurchaseIn, user: User = Depends(current_
             body="Your " + ("monthly" if "monthly" in payload.product_id else "annual")
             + " subscription is active through " + expiry.astimezone(timezone.utc).date().isoformat() + ".",
             category="subscription", target_route="preferences",
+            respect_preferences=False,
         )
     elif not was_active and verified["state"] == "SUBSCRIPTION_STATE_ACTIVE":
         create_notification(
@@ -4677,6 +4781,7 @@ def verify_subscription(payload: GooglePurchaseIn, user: User = Depends(current_
             title="Kite Premium is active again",
             body="Your verified subscription has restored premium access.",
             category="subscription", target_route="preferences",
+            respect_preferences=False,
         )
     db.commit()
     return {"plan": "premium", "premium": True, "status": sub.state, "expires_at": sub.expires_at.isoformat(),
@@ -4992,11 +5097,10 @@ def list_quizzes(lesson_id: str | None = Query(default=None),
             if len(quiz_attempts) < 5:
                 quiz_attempts.append(attempt)
 
-    metadata_items = QUIZ_METADATA
+    metadata_items = list(QUIZ_METADATA) + list(LESSON_ONLY_QUIZ_METADATA)
     if lesson_id is not None:
         if lesson_id not in LESSON_MODULES:
             raise HTTPException(status_code=404, detail="Lesson not found.")
-        metadata_items = QUIZ_METADATA + LESSON_ONLY_QUIZ_METADATA
         metadata_items = [
             item for item in metadata_items if lesson_id in item["lesson_ids"]
         ]
@@ -5035,8 +5139,8 @@ def list_quizzes(lesson_id: str | None = Query(default=None),
 
 def validate_quiz_lesson_scope(metadata: dict[str, Any], lesson_id: str | None) -> None:
     lesson_ids = metadata["lesson_ids"]
-    if metadata.get("lesson_only") and lesson_id not in lesson_ids:
-        raise HTTPException(status_code=404, detail="Quiz not found.")
+    if metadata.get("lesson_only") and lesson_id is None:
+        return
     if lesson_id is not None and lesson_id not in lesson_ids:
         raise HTTPException(status_code=404, detail="Quiz not found.")
 

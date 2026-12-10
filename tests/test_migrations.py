@@ -21,7 +21,7 @@ os.environ.update(_ORIGINAL_ENVIRONMENT)
 
 ROOT = Path(__file__).parent.parent
 BASELINE_REVISION = "d9f9f9ebbced"
-HEAD_REVISION = "f4c2a1b8d7e1"
+HEAD_REVISION = "e37d09a6b412"
 
 
 def migration_environment(database_url: str) -> dict[str, str]:
@@ -98,6 +98,7 @@ class MigrationTests(unittest.TestCase):
             with patch.dict(os.environ, migration_environment(database_url), clear=True):
                 config = alembic_config()
                 command.upgrade(config, "head")
+                command.downgrade(config, "f4c2a1b8d7e1")
                 engine = create_engine(database_url)
                 try:
                     with engine.begin() as connection:
@@ -119,13 +120,51 @@ class MigrationTests(unittest.TestCase):
                             text("SELECT version_num FROM alembic_version")
                         ).scalar_one()
                     self.assertEqual(audit_count, 1)
-                    self.assertEqual(revision, HEAD_REVISION)
+                    self.assertEqual(revision, "f4c2a1b8d7e1")
 
                     with engine.begin() as connection:
                         connection.execute(text("DELETE FROM account_deletions"))
                     command.downgrade(config, "e85bcc461ab0")
                 finally:
                     engine.dispose()
+
+    def test_notification_delivery_downgrade_refuses_to_drop_deduplication_records(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database_url = "sqlite:///" + (Path(directory) / "preserve-deliveries.db").as_posix()
+            with patch.dict(os.environ, migration_environment(database_url), clear=True):
+                    config = alembic_config()
+                    command.upgrade(config, "head")
+                    engine = create_engine(database_url)
+                    try:
+                        with Session(engine) as session:
+                            user = User(
+                                email="delivery@example.test",
+                                name="Delivery",
+                                password_hash="hash",
+                            )
+                            session.add(user)
+                            session.flush()
+                            session.execute(text(
+                                "INSERT INTO notification_deliveries "
+                                "(user_id, event_key, delivered_at) "
+                                "VALUES (:user_id, 'announcement:one', CURRENT_TIMESTAMP)"
+                            ), {"user_id": user.id})
+                            session.commit()
+
+                        with self.assertRaisesRegex(RuntimeError, "delivery records exist"):
+                            command.downgrade(config, "f4c2a1b8d7e1")
+
+                        with engine.connect() as connection:
+                            delivery_count = connection.execute(
+                                text("SELECT count(*) FROM notification_deliveries")
+                            ).scalar_one()
+                            revision = connection.execute(
+                                text("SELECT version_num FROM alembic_version")
+                            ).scalar_one()
+                        self.assertEqual(delivery_count, 1)
+                        self.assertEqual(revision, HEAD_REVISION)
+                    finally:
+                        engine.dispose()
 
     def test_existing_schema_can_be_stamped_without_losing_data(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -1,11 +1,11 @@
 "use strict";
 
-const CACHE_NAME = "kite-shell-v11";
+const CACHE_NAME = "kite-shell-v12";
 const CACHE_PREFIX = "kite-shell-";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
-  "/assets/app.js?v=loading-state-23",
+  "/assets/app.js?v=quiz-notifications-34",
   "/assets/config.js?v=config-1",
   "/assets/pwa.js?v=pwa-2",
   "/assets/pwa.css?v=pwa-2",
@@ -17,7 +17,7 @@ const APP_SHELL = [
 ];
 const PUBLIC_ASSETS = new Set([
   "/manifest.webmanifest",
-  "/assets/app.js?v=loading-state-23",
+  "/assets/app.js?v=quiz-notifications-34",
   "/assets/config.js?v=config-1",
   "/assets/playground-shortcut.js?v=playground-shortcut-1",
   "/assets/playground-shortcut.css?v=playground-shortcut-1",

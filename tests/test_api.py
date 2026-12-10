@@ -47,8 +47,8 @@ import backend.app as backend_app
 from backend.app import (
     AccountDeletion, Activity, AuthSession, Base, CHALLENGES, GuestPlaygroundExecution, LESSONS, Lesson, LessonProgress,
     MobileMoneyPayment, PaymentAttempt, PaymentProviderConfiguration, PaymentStatusHistory,
-    PaymentTransaction, PlaygroundError, PlaygroundExecution, Subscription, MODULES, QUIZZES,
-    QUIZ_METADATA, QuizAttempt, SessionLocal, SubscriptionRegistration, User, app, engine, issue_token,
+    NotificationDelivery, PaymentTransaction, PlaygroundError, PlaygroundExecution, Subscription, MODULES, QUIZZES,
+    QUIZ_METADATA, LESSON_ONLY_QUIZ_METADATA, QuizAttempt, SessionLocal, SubscriptionRegistration, User, app, engine, issue_token,
     cookie_settings, database_engine_options, database_url, decrypt_subscription_phone, startup,
     validate_runtime_configuration,
     validate_postgres_ssl_url,
@@ -1361,6 +1361,60 @@ class KiteApiTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/notifications", headers=self.headers).json(), [])
         self.assertEqual(self.client.post("/api/notifications/999999/read", headers=self.headers).status_code, 404)
 
+    def test_notification_sync_delivers_announcements_and_daily_reminders_once(self):
+        updates = self.client.get("/api/notifications/updates")
+        self.assertEqual(updates.status_code, 200, updates.text)
+        self.assertTrue(updates.json())
+        self.assertEqual(
+            self.client.post("/api/notifications/sync", headers=self.headers).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.post("/api/notifications/sync", headers=self.headers).status_code,
+            200,
+        )
+        notices = self.client.get("/api/notifications", headers=self.headers).json()
+        announcement_title = updates.json()[0]["title"]
+        announcements = [item for item in notices if item["title"] == announcement_title]
+        self.assertEqual(len(announcements), 1)
+
+        with SessionLocal() as db:
+            user = db.query(User).filter_by(email=self.email).one()
+            user.last_active = datetime.now(timezone.utc) - timedelta(days=1)
+            db.commit()
+        self.client.post("/api/notifications/sync", headers=self.headers)
+        self.client.post("/api/notifications/sync", headers=self.headers)
+        notices = self.client.get("/api/notifications", headers=self.headers).json()
+        reminders = [item for item in notices if item["category"] == "reminders"]
+        self.assertEqual(len(reminders), 1)
+
+        self.client.delete("/api/notifications", headers=self.headers)
+        self.client.post("/api/notifications/sync", headers=self.headers)
+        self.assertEqual(self.client.get("/api/notifications", headers=self.headers).json(), [])
+        with SessionLocal() as db:
+            delivered = db.query(NotificationDelivery).filter_by(
+                user_id=self.client.get("/api/me", headers=self.headers).json()["id"],
+            ).count()
+        self.assertEqual(delivered, 2)
+
+    def test_notification_sync_respects_optional_preferences(self):
+        self.client.patch("/api/settings", headers=self.headers, json={"notifications": False})
+        response = self.client.post("/api/notifications/sync", headers=self.headers)
+        self.assertEqual(response.status_code, 200, response.text)
+        notices = self.client.get("/api/notifications", headers=self.headers).json()
+        update_titles = {
+            item["title"] for item in self.client.get("/api/notifications/updates").json()
+        }
+        self.assertFalse(any(
+            item["title"] in update_titles or item["category"] == "reminders"
+            for item in notices
+        ))
+        user_id = self.client.get("/api/me", headers=self.headers).json()["id"]
+        with SessionLocal() as db:
+            self.assertEqual(
+                db.query(NotificationDelivery).filter_by(user_id=user_id).count(), 0,
+            )
+
     def test_activity_notifications_are_real_deduplicated_and_preference_aware(self):
         complete_url = "/api/lessons/python-variables/complete"
         self.assertEqual(self.client.post(complete_url, headers=self.headers).status_code, 200)
@@ -1440,7 +1494,7 @@ class KiteApiTests(unittest.TestCase):
         self.assertTrue(all(lesson["locked"] for module in modules[6:] for lesson in module["lessons"]))
         quizzes = self.client.get("/api/quizzes", headers=self.headers).json()
         challenges = self.client.get("/api/challenges", headers=self.headers).json()
-        self.assertEqual(len(quizzes), len(QUIZZES))
+        self.assertEqual(len(quizzes), len(QUIZZES) + len(LESSON_ONLY_QUIZ_METADATA))
         self.assertEqual(len(challenges), len(CHALLENGES))
         self.assertTrue(all(item["locked"] for item in quizzes if item["module_id"] == modules[6]["id"]))
         self.assertTrue(all(item["locked"] for item in challenges if item["module_id"] == modules[6]["id"]))
@@ -1706,7 +1760,7 @@ class KiteApiTests(unittest.TestCase):
             for module in modules
         }
         challenges_by_id = {challenge["id"]: challenge for challenge in challenges}
-        self.assertEqual(len(catalog), len(QUIZ_METADATA))
+        self.assertEqual(len(catalog), len(QUIZ_METADATA) + len(LESSON_ONLY_QUIZ_METADATA))
         for quiz in catalog:
             self.assertTrue(quiz["topic"])
             self.assertTrue(quiz["difficulty"])
@@ -1719,10 +1773,10 @@ class KiteApiTests(unittest.TestCase):
             self.assertIsNotNone(challenge)
             self.assertEqual(challenge["module_id"], quiz["module_id"])
 
-    def test_every_lesson_has_a_contextual_assessment_without_changing_quiz_catalog(self):
+    def test_every_lesson_assessment_is_available_in_the_main_catalog_and_lesson_context(self):
         catalog = self.client.get("/api/quizzes").json()
-        self.assertEqual(len(catalog), 25)
-        self.assertFalse(any(item.get("lesson_only") for item in catalog))
+        self.assertEqual(len(catalog), 38)
+        self.assertTrue(any(item.get("lesson_only") for item in catalog))
         lessons = self.client.get("/api/lessons").json()
         self.assertEqual(len(lessons), 101)
 
@@ -1754,16 +1808,14 @@ class KiteApiTests(unittest.TestCase):
                 )
                 self.assertNotIn("answer", detail.json()["questions"][0])
 
-        self.assertEqual(
-            self.client.get("/api/quizzes/lesson-first-errors").status_code, 404,
+        standalone = self.client.get("/api/quizzes/lesson-first-errors")
+        self.assertEqual(standalone.status_code, 200, standalone.text)
+        submitted = self.client.post(
+            "/api/quizzes/lesson-first-errors/submit",
+            json={"answers": [0, 0, 0, 1]},
         )
-        self.assertEqual(
-            self.client.post(
-                "/api/quizzes/lesson-first-errors/submit",
-                json={"answers": [0, 0, 0, 1]},
-            ).status_code,
-            404,
-        )
+        self.assertEqual(submitted.status_code, 200, submitted.text)
+        self.assertEqual(submitted.json()["score"], 4)
 
     def test_lesson_only_quiz_attempt_persists_against_its_lesson(self):
         lesson_id = "python-foundations-first-errors"
@@ -1786,7 +1838,7 @@ class KiteApiTests(unittest.TestCase):
         self.assertEqual(assessment["attempt_count"], 1)
         self.assertEqual(assessment["best_score"], 4)
         self.assertEqual(len(assessment["attempts"]), 1)
-        self.assertFalse(any(
+        self.assertTrue(any(
             item["id"] == quiz_id for item in self.client.get("/api/quizzes").json()
         ))
         progress = self.client.get("/api/progress", headers=self.headers).json()
@@ -1946,6 +1998,9 @@ class KiteApiTests(unittest.TestCase):
         product_id = "kite_premium_monthly"
         purchase_token = "test-google-play-purchase-token"
         expires_at = datetime.now(timezone.utc) + timedelta(days=30)
+        self.client.patch(
+            "/api/settings", headers=self.headers, json={"notifications": False},
+        )
         active = {
             "state": "SUBSCRIPTION_STATE_ACTIVE",
             "expires_at": expires_at,
@@ -1989,6 +2044,9 @@ class KiteApiTests(unittest.TestCase):
             "expires_at": datetime.now(timezone.utc) - timedelta(days=1),
             "auto_renew": False,
         }
+        self.client.patch(
+            "/api/settings", headers=self.headers, json={"notifications": True},
+        )
         with patch.dict(os.environ, {"KITE_PLAY_MONTHLY_PRODUCT_ID": product_id}), \
                 patch("backend.app.fetch_google_purchase", return_value=expired):
             refreshed = self.client.post("/api/subscription/refresh", headers=self.headers)

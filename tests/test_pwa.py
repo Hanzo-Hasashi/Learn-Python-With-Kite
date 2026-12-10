@@ -117,13 +117,13 @@ class ProgressiveWebAppTests(unittest.TestCase):
 
         self.assertIn('src="/assets/config.js?v=config-1"', html)
         self.assertIn('"/assets/config.js?v=config-1"', worker)
-        self.assertIn('src="/assets/app.js?v=loading-state-23"', html)
-        self.assertIn('"/assets/app.js?v=loading-state-23"', worker)
+        self.assertIn('src="/assets/app.js?v=quiz-notifications-34"', html)
+        self.assertIn('"/assets/app.js?v=quiz-notifications-34"', worker)
         self.assertIn("/assets/playground-shortcut.js?v=playground-shortcut-1", app)
         self.assertNotIn('src="/assets/playground-shortcut.js"', html)
         shell = re.search(r"const APP_SHELL = \[(.*?)\];", worker, re.DOTALL).group(1)
         self.assertNotIn("playground-shortcut", shell)
-        self.assertIn('const CACHE_NAME = "kite-shell-v11";', worker)
+        self.assertIn('const CACHE_NAME = "kite-shell-v12";', worker)
         self.assertIn("/index.html", headers)
         self.assertEqual(vercel["functions"]["api/proxy.js"]["maxDuration"], 75)
 

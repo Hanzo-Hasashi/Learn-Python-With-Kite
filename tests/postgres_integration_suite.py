@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE_REVISION = "d9f9f9ebbced"
-HEAD_REVISION = "f4c2a1b8d7e1"
+HEAD_REVISION = "e37d09a6b412"
 TEST_DATABASE = "kite_integration_test"
 TEST_PORT = 55432
 SAFETY_MARKER = "KITE_DISPOSABLE_POSTGRES_TEST_ONLY"
