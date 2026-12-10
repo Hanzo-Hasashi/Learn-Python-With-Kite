@@ -38,7 +38,7 @@
   border: 0;
   border-radius: 11px;
   padding: 10px 16px;
-  background: var(--blue);
+  background: var(--blue-fill, var(--blue));
   color: #fff;
   font: 700 14px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
   cursor: pointer;

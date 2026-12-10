@@ -1,0 +1,50 @@
+[
+  {
+    "id": "free",
+    "name": "Kite Free",
+    "display_price": "Free",
+    "amount": "0.00",
+    "currency": "ZMW",
+    "period": null,
+    "premium": false,
+    "summary": "Start learning Python at your own pace.",
+    "features": [
+      "Core learning path",
+      "Guest quizzes and challenges",
+      "Progress saved on this device"
+    ],
+    "sort_order": 0
+  },
+  {
+    "id": "premium_monthly",
+    "name": "Kite Premium · Monthly",
+    "display_price": "K19.99",
+    "amount": "19.99",
+    "currency": "ZMW",
+    "period": "month",
+    "premium": true,
+    "summary": "Full access for 30 days, prepaid with no automatic renewal.",
+    "features": [
+      "All 12 learning modules",
+      "Premium lessons, quizzes, and challenges",
+      "30 days of access"
+    ],
+    "sort_order": 1
+  },
+  {
+    "id": "premium_annual",
+    "name": "Kite Premium · Annual",
+    "display_price": "K99.99",
+    "amount": "99.99",
+    "currency": "ZMW",
+    "period": "year",
+    "premium": true,
+    "summary": "Full access for 365 days, prepaid with no automatic renewal.",
+    "features": [
+      "All 12 learning modules",
+      "Premium lessons, quizzes, and challenges",
+      "365 days of access"
+    ],
+    "sort_order": 2
+  }
+]

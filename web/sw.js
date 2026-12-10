@@ -1,34 +1,50 @@
 "use strict";
 
-const CACHE_NAME = "kite-shell-v11";
+const CACHE_NAME = "kite-shell-v23";
 const CACHE_PREFIX = "kite-shell-";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
-  "/assets/app.js?v=loading-state-23",
+  "/assets/app.js?v=quiz-notifications-33",
   "/assets/config.js?v=config-1",
-  "/assets/pwa.js?v=pwa-2",
-  "/assets/pwa.css?v=pwa-2",
+  "/assets/pwa.js?v=pwa-5",
+  "/assets/pwa.css?v=pwa-3",
   "/assets/icons/kite.svg",
   "/assets/icons/kite-192.png",
   "/assets/icons/kite-512.png",
   "/assets/icons/kite-512-maskable.png",
-  "/assets/icons/apple-touch-icon.png"
+  "/assets/icons/apple-touch-icon.png",
+  "/assets/achievements/first-lesson.svg",
+  "/assets/achievements/quiz-master.svg",
+  "/assets/achievements/coding-star.svg",
+  "/assets/achievements/python-pro.svg",
+  "/assets/achievements/12-day-streak.svg",
+  "/assets/achievements/bug-hunter.svg",
+  "/assets/achievements/top-10.svg",
+  "/assets/achievements/certified.svg"
 ];
 const PUBLIC_ASSETS = new Set([
   "/manifest.webmanifest",
-  "/assets/app.js?v=loading-state-23",
+  "/assets/app.js?v=quiz-notifications-33",
   "/assets/config.js?v=config-1",
-  "/assets/playground-shortcut.js?v=playground-shortcut-1",
-  "/assets/playground-shortcut.css?v=playground-shortcut-1",
-  "/assets/pwa.js?v=pwa-2",
-  "/assets/pwa.css?v=pwa-2",
+  "/assets/playground-shortcut.js?v=playground-shortcut-2",
+  "/assets/playground-shortcut.css?v=playground-shortcut-3",
+  "/assets/pwa.js?v=pwa-5",
+  "/assets/pwa.css?v=pwa-3",
   "/assets/python_logo.webp",
   "/assets/icons/kite.svg",
   "/assets/icons/kite-192.png",
   "/assets/icons/kite-512.png",
   "/assets/icons/kite-512-maskable.png",
-  "/assets/icons/apple-touch-icon.png"
+  "/assets/icons/apple-touch-icon.png",
+  "/assets/achievements/first-lesson.svg",
+  "/assets/achievements/quiz-master.svg",
+  "/assets/achievements/coding-star.svg",
+  "/assets/achievements/python-pro.svg",
+  "/assets/achievements/12-day-streak.svg",
+  "/assets/achievements/bug-hunter.svg",
+  "/assets/achievements/top-10.svg",
+  "/assets/achievements/certified.svg"
 ]);
 
 self.addEventListener("install", function (event) {

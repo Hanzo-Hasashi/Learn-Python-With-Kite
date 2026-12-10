@@ -1,0 +1,270 @@
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { db } from './db.js';
+
+const COOKIE_ACCESS = 'kite_access';
+const COOKIE_REFRESH = 'kite_refresh';
+const COOKIE_SESSION = 'kite_session';
+const SESSION_HOURS = 8;
+const REMEMBER_DAYS = 30;
+const requestRefreshes = new WeakMap();
+
+function secret() {
+  const value = process.env.KITE_SECRET_KEY || process.env.KITE_TOKEN_SECRET || '';
+  if (value.length < 32) throw new Error('KITE_SECRET_KEY must contain at least 32 characters.');
+  return value;
+}
+
+function authConfig() {
+  const url = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+  const key = process.env.SUPABASE_ANON_KEY || '';
+  if (!url || !key) throw Object.assign(new Error('Authentication is not configured.'), { status: 503 });
+  return { url, key };
+}
+
+export async function supabaseAuth(path, { method = 'GET', data, accessToken } = {}) {
+  const { url, key } = authConfig();
+  let response;
+  try {
+    response = await fetch(`${url}/auth/v1${path}`, {
+      method,
+      headers: {
+        apikey: key,
+        'Content-Type': 'application/json',
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
+      ...(data === undefined ? {} : { body: JSON.stringify(data) }),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(12_000),
+    });
+  } catch {
+    throw Object.assign(new Error('Authentication service is unavailable.'), { status: 503 });
+  }
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = String(body.msg || body.message || body.error_description || '').toLowerCase();
+    let status = response.status >= 500 ? 503 : response.status;
+    let detail = 'Authentication service could not complete the request.';
+    if (response.status === 429) {
+      status = 429;
+      detail = 'Too many attempts. Please wait a little while and try again.';
+    } else if (path.startsWith('/token?grant_type=password')) {
+      status = message.includes('confirm') && message.includes('email') ? 403 : 401;
+      detail = status === 403 ? 'Confirm your email address before signing in.' : 'Email or password is incorrect.';
+    } else if (path.startsWith('/signup')) {
+      status = /password|weak|length/.test(message) ? 422 : 400;
+      detail = status === 422 ? 'Choose a stronger password and try again.'
+        : 'We couldn\'t complete registration. If you already have an account, try signing in.';
+    } else if (path.startsWith('/resend')) {
+      status = 400;
+      detail = 'Verification email could not be sent. Please try again later.';
+    } else if (path.startsWith('/recover')) {
+      status = 503;
+      detail = 'Password recovery is temporarily unavailable. Please try again later.';
+    } else if (path.startsWith('/token?grant_type=pkce')) {
+      status = 401;
+      detail = 'The sign-in or password-reset link expired or could not be completed. Please try again.';
+    } else if (path.startsWith('/token?grant_type=refresh_token')) {
+      status = 401;
+      detail = 'Your session has expired. Sign in again.';
+    } else if (path.startsWith('/user') && method === 'PUT') {
+      status = 400;
+      detail = "We couldn't update your account. The link may be expired; request a new one and try again.";
+    } else if (path.startsWith('/user') || path.startsWith('/logout')) {
+      status = 401;
+      detail = 'Your session has expired. Sign in again.';
+    }
+    throw Object.assign(new Error(detail), { status });
+  }
+  return body;
+}
+
+export function csrfToken(userId) {
+  return createHmac('sha256', secret()).update(`kite-csrf-v1:${userId}`).digest('hex');
+}
+
+export function verifiedEmail(user) {
+  return Boolean(user?.email_confirmed_at || user?.confirmed_at || user?.email_verified === true);
+}
+
+export async function localUser(authUser) {
+  const subject = String(authUser?.id || '');
+  const email = String(authUser?.email || '').trim().toLowerCase();
+  if (!subject || !email || !verifiedEmail(authUser)) {
+    throw Object.assign(new Error('Confirm your email address before signing in.'), { status: 403 });
+  }
+  const sql = db();
+  const metadata = authUser.user_metadata || {};
+  const [existing] = await sql`select id, auth_subject, email, name, xp, streak, best_streak,
+                                     last_active, settings
+                                from users where auth_subject = ${subject} limit 1`;
+  let user = existing;
+  if (!user) {
+    [user] = await sql`select id, auth_subject, email, name, xp, streak, best_streak,
+                              last_active, settings
+                         from users where lower(email) = ${email} limit 1`;
+  }
+  if (user?.auth_subject && user.auth_subject !== subject) {
+    throw Object.assign(new Error('This email is already connected to another Kite sign-in method.'), { status: 409 });
+  }
+  if (!user) {
+    const name = String(metadata.name || email.split('@')[0]).slice(0, 80);
+    [user] = await sql`insert into users (email, auth_subject, name, password_hash, xp, streak,
+                                          best_streak, settings, auth_session_version, created_at)
+                        values (${email}, ${subject}, ${name}, ${`supabase:${randomBytes(32).toString('hex')}`},
+                                0, 0, 0, '{}', 0, now())
+                        returning id, auth_subject, email, name, xp, streak, best_streak, last_active, settings`;
+  } else {
+    const name = metadata.name ? String(metadata.name).slice(0, 80) : user.name;
+    [user] = await sql`update users set auth_subject = ${subject}, email = ${email}, name = ${name}
+                        where id = ${user.id}
+                        returning id, auth_subject, email, name, xp, streak, best_streak, last_active, settings`;
+  }
+  return user;
+}
+
+export async function userPayload(user) {
+  const premium = await premiumEntitled(user.id);
+  const settings = typeof user.settings === 'string' ? JSON.parse(user.settings || '{}') : (user.settings || {});
+  let streak = Number(user.streak || 0);
+  if (user.last_active) {
+    const lastActive = new Date(user.last_active);
+    const yesterday = new Date();
+    yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+    if (lastActive < new Date(Date.UTC(yesterday.getUTCFullYear(), yesterday.getUTCMonth(), yesterday.getUTCDate()))) streak = 0;
+  } else streak = 0;
+  return { id: user.id, email: user.email, name: user.name, xp: Number(user.xp || 0), streak,
+    premium, settings };
+}
+
+export async function premiumEntitled(userId) {
+  const [subscription] = await db()`select 1 from subscriptions
+    where user_id = ${userId}
+      and state in ('SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD', 'SUBSCRIPTION_STATE_CANCELED')
+      and expires_at > now() limit 1`;
+  return Boolean(subscription);
+}
+
+function cookieOptions(request, remember) {
+  const sameSite = (process.env.KITE_COOKIE_SAMESITE || 'lax').toLowerCase();
+  if (!['lax', 'none'].includes(sameSite)) throw new Error("KITE_COOKIE_SAMESITE must be 'lax' or 'none'.");
+  const secure = sameSite === 'none' || new URL(request.url).protocol === 'https:' || process.env.KITE_COOKIE_SECURE === 'true';
+  return { httpOnly: true, secure, sameSite, path: '/', ...(remember ? { maxAge: REMEMBER_DAYS * 86400 } : {}) };
+}
+
+export async function establishSession(request, response, user, accessToken, refreshToken, remember) {
+  const sql = db();
+  const sessionId = randomBytes(24).toString('hex');
+  const durationSeconds = remember ? REMEMBER_DAYS * 86400 : SESSION_HOURS * 3600;
+  const userAgent = (request.headers.get('user-agent') || 'Browser').slice(0, 200);
+  await sql`insert into auth_sessions (id, user_id, token_hash, created_at, last_seen_at, expires_at,
+                                       remember_me, user_agent)
+            values (${sessionId}, ${user.id}, ${createHash('sha256').update(accessToken).digest('hex')},
+                    now(), now(), now() + (${durationSeconds} * interval '1 second'), ${remember}, ${userAgent})`;
+  const options = cookieOptions(request, remember);
+  response.cookies.set(COOKIE_ACCESS, accessToken, options);
+  if (refreshToken) response.cookies.set(COOKIE_REFRESH, refreshToken, options);
+  else response.cookies.delete(COOKIE_REFRESH);
+  response.cookies.set(COOKIE_SESSION, sessionId, options);
+  return csrfToken(user.id);
+}
+
+export async function currentUser(request, { write = false } = {}) {
+  const authorization = request.headers.get('authorization') || '';
+  const bearer = authorization.startsWith('Bearer ');
+  let accessToken = bearer ? authorization.slice(7) : request.cookies.get(COOKIE_ACCESS)?.value;
+  if (!accessToken) throw Object.assign(new Error('Sign in to continue.'), { status: 401 });
+  const usingCookie = !bearer;
+  const sql = db();
+  let session = null;
+  if (usingCookie) {
+    const sessionId = request.cookies.get(COOKIE_SESSION)?.value;
+    [session] = sessionId ? await sql`select * from auth_sessions where id = ${sessionId} limit 1` : [];
+    if (!session || session.revoked_at || new Date(session.expires_at) <= new Date()) {
+      throw Object.assign(new Error('Your session has expired. Sign in again.'), { status: 401 });
+    }
+    const suppliedHash = createHash('sha256').update(accessToken).digest('hex');
+    if (session.token_hash !== suppliedHash) throw Object.assign(new Error('Your session has expired. Sign in again.'), { status: 401 });
+  }
+  let authUser;
+  let refresh = null;
+  try {
+    authUser = await supabaseAuth('/user', { accessToken });
+  } catch (error) {
+    const refreshToken = request.cookies.get(COOKIE_REFRESH)?.value;
+    if (error.status !== 401 || !usingCookie || !refreshToken || !session) throw error;
+    const updated = await supabaseAuth('/token?grant_type=refresh_token', {
+      method: 'POST', data: { refresh_token: refreshToken },
+    });
+    accessToken = updated.access_token || '';
+    const nextRefreshToken = updated.refresh_token || refreshToken;
+    authUser = updated.user || {};
+    if (!accessToken || !authUser.id || !authUser.email) {
+      throw Object.assign(new Error('Your session has expired. Sign in again.'), { status: 401 });
+    }
+    await sql`update auth_sessions set token_hash = ${createHash('sha256').update(accessToken).digest('hex')},
+      last_seen_at = now(), expires_at = now() + (${session.remember_me ? REMEMBER_DAYS * 86400 : SESSION_HOURS * 3600} * interval '1 second')
+      where id = ${session.id}`;
+    refresh = { accessToken, refreshToken: nextRefreshToken, sessionId: session.id,
+      remember: Boolean(session.remember_me) };
+    requestRefreshes.set(request, refresh);
+  }
+  if (!authUser?.id || !authUser?.email) throw Object.assign(new Error('Your session has expired. Sign in again.'), { status: 401 });
+  if (usingCookie && write) {
+    const supplied = request.headers.get('x-kite-csrf') || '';
+    const user = await localUser(authUser);
+    const expected = csrfToken(user.id);
+    const a = Buffer.from(supplied); const b = Buffer.from(expected);
+    if (a.length !== b.length || !timingSafeEqual(a, b)) {
+      throw Object.assign(new Error('This request could not be verified. Refresh the page and try again.'), { status: 403 });
+    }
+  }
+  const user = await localUser(authUser);
+  if (usingCookie && session) {
+    await sql`update auth_sessions set last_seen_at = now() where id = ${session.id} and revoked_at is null`;
+  }
+  return { user, accessToken, usingCookie, session, refresh };
+}
+
+export function applyAuthRefresh(request, response, auth) {
+  if (!auth?.refresh) return response;
+  const options = cookieOptions(request, auth.refresh.remember);
+  const attributes = [`Path=${options.path}`, 'HttpOnly', `SameSite=${options.sameSite}`];
+  if (options.secure) attributes.push('Secure');
+  if (options.maxAge !== undefined) attributes.push(`Max-Age=${options.maxAge}`);
+  for (const [name, value] of [
+    [COOKIE_ACCESS, auth.refresh.accessToken],
+    [COOKIE_REFRESH, auth.refresh.refreshToken],
+    [COOKIE_SESSION, auth.refresh.sessionId],
+  ]) response.headers.append('Set-Cookie', `${name}=${value}; ${attributes.join('; ')}`);
+  return response;
+}
+
+export function authResponse(request, response) {
+  const refresh = request && requestRefreshes.get(request);
+  return refresh ? applyAuthRefresh(request, response, { refresh }) : response;
+}
+
+export function authJson(request, body, init) {
+  return authResponse(request, Response.json(body, init));
+}
+
+export function authJsonError(request, status, detail, headers = {}) {
+  return authJson(request, { detail }, {
+    status,
+    headers: { 'Cache-Control': 'private, no-store', ...headers },
+  });
+}
+
+export function authError(error, request) {
+  const status = error instanceof SyntaxError ? 422 : Number(error?.status) || 503;
+  const detail = status >= 500
+    ? 'The service is temporarily unavailable. Please try again shortly.'
+    : error?.message || 'Please check the submitted details and try again.';
+  const response = Response.json({ detail }, {
+    status,
+    headers: { 'Cache-Control': 'private, no-store', ...(status === 429 && error?.retryAfter ? { 'Retry-After': String(error.retryAfter) } : {}) },
+  });
+  return authResponse(request, response);
+}
+
+export { COOKIE_ACCESS, COOKIE_REFRESH, COOKIE_SESSION };

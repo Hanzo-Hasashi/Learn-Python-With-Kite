@@ -20,6 +20,8 @@
   var rememberMeKey = "kite.rememberMe";
   var guestProgressKey = "kite.guestProgress.v1";
   var guestNotificationsKey = "kite.guestNotifications.v1";
+  var guestAnnouncementsKey = "kite.guestAnnouncements.v1";
+  var guestReminderKey = "kite.guestReminderDay.v1";
   var pendingPlaygroundCodeKey = "kite.pendingPlaygroundCode";
   var playgroundCodeKey = "kite.playgroundCode";
   var playgroundOutputKey = "kite.playgroundOutput";
@@ -81,10 +83,10 @@
 
     var stylesheet = document.createElement("link");
     stylesheet.rel = "stylesheet";
-    stylesheet.href = "/assets/playground-shortcut.css?v=playground-shortcut-1";
+    stylesheet.href = "/assets/playground-shortcut.css?v=playground-shortcut-3";
     function loadShortcutScript() {
       var script = document.createElement("script");
-      script.src = "/assets/playground-shortcut.js?v=playground-shortcut-1";
+      script.src = "/assets/playground-shortcut.js?v=playground-shortcut-2";
       script.async = false;
       script.onerror = function () {
         console.warn("Could not load the Playground shortcut.");
@@ -165,6 +167,11 @@
     }
     if (typeof window.kiteNavigate === "function") window.kiteNavigate(route, replace);
     else window.location.hash = "#" + route;
+  }
+  function refreshVisibleNotificationBadge(doc) {
+    if (typeof window.kiteRefreshNotifications === "function") {
+      window.kiteRefreshNotifications(doc);
+    }
   }
   function clearAuthTokens() {
     authStateVersion += 1;
@@ -371,7 +378,7 @@
     if (status === 503 || status === 504 || code === "service_unavailable" || code === "database_unavailable") {
       if (operation.indexOf("/api/auth/logout") === 0) return "We couldn't complete sign-out. Please try again.";
       if (operation.indexOf("/api/auth/password-reset") === 0) return "Password recovery is temporarily unavailable. Please try again shortly.";
-      if (operation.indexOf("/api/execution") === 0) return "The Python runner is unavailable right now. Please try again shortly.";
+      if (operation.indexOf("/api/playground") === 0) return "We couldn't save Playground progress right now. Please try again shortly.";
       if (operation.indexOf("/api/auth") === 0) return "Authentication is temporarily unavailable. Please try again shortly.";
       if (operation.indexOf("/api/plans") === 0 || operation.indexOf("/api/subscription") === 0 ||
           operation.indexOf("/api/payment") === 0) return "We couldn't complete or verify the payment right now. Please try again.";
@@ -534,7 +541,7 @@
     var button = doc.createElement("button");
     button.type = "button";
     button.textContent = "Retry";
-    button.style.cssText = "min-height:44px;margin-top:8px;padding:8px 14px;border:0;border-radius:10px;background:var(--blue,#1d6bf0);color:#fff;font:inherit;cursor:pointer";
+    button.style.cssText = "min-height:44px;margin-top:8px;padding:8px 14px;border:0;border-radius:10px;background:var(--blue-fill,var(--blue,#1d6bf0));color:#fff;font:inherit;cursor:pointer";
     button.addEventListener("click", retry);
     notice.append(message, button);
     target.appendChild(notice);
@@ -655,7 +662,9 @@
         xp: Number.isSafeInteger(progress.xp) && progress.xp >= 0
           ? Math.min(progress.xp, 1000000000) : 0,
         last_lesson: typeof progress.last_lesson === "string" && progress.last_lesson.length <= 60
-          ? progress.last_lesson : null
+          ? progress.last_lesson : null,
+        updated_at: typeof progress.updated_at === "string" &&
+          Number.isFinite(Date.parse(progress.updated_at)) ? progress.updated_at : null
       };
     } catch (error) {
       console.error("Guest progress on this device is invalid.", error);
@@ -699,19 +708,28 @@
       return false;
     }
   }
-  function recordGuestNotification(id, title, body, targetRoute) {
+  function recordGuestNotification(id, title, body, targetRoute, category) {
     var items = readGuestNotifications();
     if (items.some(function (item) { return item.id === id; })) return;
     items.unshift({
       id: id,
       title: title,
       body: body,
-      category: "learning",
+      category: category || "learning",
       read: false,
       target_route: targetRoute,
       created_at: new Date().toISOString()
     });
     writeGuestNotifications(items);
+  }
+  function guestNotificationsEnabled() {
+    try {
+      var settings = JSON.parse(window.localStorage.getItem("kiteset") || "{}");
+      return settings.notif !== false;
+    } catch (error) {
+      console.error("Could not read guest notification preferences.", error);
+      return true;
+    }
   }
   function recordGuestLesson(doc, lessonId, completed, xpReward) {
     if (token()) return;
@@ -727,7 +745,7 @@
       progress.started_lessons.push(lessonId);
     }
     progress.last_lesson = lessonId;
-    if (writeGuestProgress(doc, progress) && completed) {
+    if (writeGuestProgress(doc, progress) && completed && guestNotificationsEnabled()) {
       recordGuestNotification(
         "lesson-completed:" + lessonId,
         "Free lesson completed",
@@ -1244,15 +1262,47 @@
       addToHeading("header h1");
     }
   }
-  function createPlaygroundExecutionId(win, byteLength) {
-    if (!win.crypto || typeof win.crypto.getRandomValues !== "function") {
-      throw new Error("Secure random IDs are unavailable in this browser.");
+  function startPythonWorker(doc, codes) {
+    var worker;
+    var rejectRun;
+    var settled = false;
+    var timeout;
+    var promise = new Promise(function (resolve, reject) {
+      rejectRun = reject;
+      try {
+        worker = new doc.defaultView.Worker("/assets/python-worker.js");
+      } catch (error) {
+        reject(new Error("Your browser couldn't start the Python runtime."));
+        return;
+      }
+      worker.onmessage = function (event) {
+        if (event.data && Array.isArray(event.data.results)) finish(resolve, event.data.results);
+        else finish(reject, new Error(event.data?.error || "The Python runtime returned an invalid response."));
+      };
+      worker.onerror = function (event) {
+        event.preventDefault();
+        finish(reject, new Error("The browser Python runtime failed. Reload the page and try again."));
+      };
+      timeout = setTimeout(function () {
+        finish(reject, new Error("Execution timed out after 15 seconds."));
+      }, 15000);
+      worker.postMessage({ codes: codes });
+    });
+
+    function finish(callback, value) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      if (worker) worker.terminate();
+      callback(value);
     }
-    var bytes = new Uint8Array(byteLength || 16);
-    win.crypto.getRandomValues(bytes);
-    return Array.prototype.map.call(bytes, function (value) {
-      return value.toString(16).padStart(2, "0");
-    }).join("");
+
+    return {
+      promise: promise,
+      cancel: function () {
+        if (!settled) finish(rejectRun, new Error("Execution stopped."));
+      }
+    };
   }
   function enhancePlayground(doc) {
     var editor = doc.getElementById("code");
@@ -1467,23 +1517,9 @@
       if (!active || active.doc !== doc) return;
       stop.disabled = true;
       stop.textContent = "Stopping…";
-      api("/api/execution/cancel", {
-        execution_id: active.id,
-        guest_token: active.guestToken
-      }).then(function (result) {
-        if (!result.cancelled) {
-          stop.disabled = false;
-          stop.textContent = "Stop";
-          tell(doc, "Execution has already finished.", false);
-          return;
-        }
-        active.cancelled = true;
-        setOutput("Execution stopped.");
-      }).catch(function (error) {
-        stop.disabled = false;
-        stop.textContent = "Stop";
-        tell(doc, error.message, true);
-      });
+      active.cancelled = true;
+      if (active.workerRun) active.workerRun.cancel();
+      setOutput("Execution stopped.");
     });
     if (run) run.title = "Run code (Ctrl/Command+Enter)";
     save.title = "Save code (Ctrl/Command+S)";
@@ -1518,7 +1554,7 @@
           title: "4. Lessons, code and other content",
           paragraphs: [
             "Kite’s software, brand, lessons and interface are provided for your personal learning use. Rights in those materials remain with their respective owners; these Terms do not transfer ownership or permit you to republish or commercially exploit them.",
-            "You retain any rights you have in original code or other content you submit. To provide a feature you choose to use, you allow Kite to receive, transmit, process and, where requested, execute that content and return its result. You are responsible for the content you submit and for having the rights to use it. Code execution depends on a configured runner and may be limited or unavailable."
+            "You retain any rights you have in original code or other content you submit. Playground code runs in your browser and is not sent to Kite. When you submit a coding challenge, the app sends the test output to Kite to record your result; it does not send your source code. You are responsible for the content you submit and for having the rights to use it."
           ]
         },
         {
@@ -1570,7 +1606,7 @@
             "Learning and activity information: lesson completion and scores, quiz or challenge activity, XP, streaks, achievement progress and activity timestamps. Quiz answers are processed to calculate a result; the app records each quiz's best score and XP rather than keeping the submitted answer list. Challenge results may be recorded as activity.",
             "Profile and preferences: account name and settings such as theme, language and the notification preference. The browser may also retain display-only profile customizations, such as a nickname or avatar color.",
             "Subscription information: selected plan, registration and payment status, expiry and renewal state. When Google Play verification is configured, the server receives the purchase token for verification and stores a hash and an encrypted copy for subscription checks. For a mobile-money registration, Kite stores the normalized Zambian phone number encrypted at rest and returns only its last four digits; when a payment provider is connected and a payment is initiated, the number and payment details are sent to that provider. Kite stores the transaction reference, selected plan, amount, status and timestamps needed to reconcile payment and entitlement. Kite never requests or stores a mobile-money PIN.",
-            "Code and technical information: code is sent to the configured execution service when you choose Run or submit a coding challenge. The Kite database records challenge results and counts of Playground runs that fail and are later corrected, but not the submitted source code. The hosting or web server may log operational request information such as IP address, requested path, time and response status.",
+            "Code and technical information: Playground code runs in your browser and is not sent to Kite. When you submit a coding challenge, the app sends the test output and result to Kite to record your progress, not the submitted source code. The hosting or web server may log ordinary request information such as IP address, requested path, time and response status.",
             "Support information: if you contact us by email or telephone, the details and message you choose to provide are handled by the relevant communications provider. Contact Us does not submit a message to or store one in the Kite app."
           ]
         },
@@ -1589,7 +1625,7 @@
         {
           title: "5. Storage and service providers",
           paragraphs: [
-            "Account and learning records are stored in the database configured for the deployment. Local development defaults to SQLite; a deployment may use a configured PostgreSQL database. The app can also use Supabase for authentication, Google for OAuth sign-in when enabled, Google Play for purchase verification, PawaPay and the selected mobile-money provider for payments when enabled, an SMTP provider for password-reset email, and a separate runner for code execution. The app also requests fonts from Google Fonts; that request can expose ordinary connection details such as your IP address to Google.",
+            "Account and learning records are stored in Supabase PostgreSQL. The app can also use Supabase for authentication, Google for OAuth sign-in when enabled, Google Play for purchase verification, PawaPay and the selected mobile-money provider for payments when enabled, and an SMTP provider for password-reset email. Python code runs in a browser Web Worker using WebAssembly and is not sent to a separate execution service. The app also requests fonts from Google Fonts; that request can expose ordinary connection details such as your IP address to Google.",
             "Authentication tokens and short-lived sign-in/navigation state are kept in browser session storage. Some interface preferences and profile customizations are kept in browser local storage. These are browser storage mechanisms, not a Kite account export or backup. Other providers may use their own cookies or storage under their own policies.",
             "These providers receive information only as needed for the feature they provide, or where disclosure is required by law. Their processing, security practices and data locations are governed by their own terms and configuration. The current app code contains no advertising or analytics integration and does not sell personal information."
           ]
@@ -1827,10 +1863,12 @@
     summary.textContent = subscriptionPlanDescription(plan);
     review.hidden = false;
     var billing = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.KiteBilling;
-    continueButton.textContent = billing && typeof billing.purchase === "function"
-      ? "Continue to Google Play" : "Continue to mobile-money details";
+    var checkoutAvailable = group.dataset.checkoutAvailable !== "false";
+    continueButton.textContent = !checkoutAvailable ? "Checkout unavailable"
+      : billing && typeof billing.purchase === "function"
+        ? "Continue to Google Play" : "Continue to mobile-money details";
     continueButton.hidden = Boolean(registered);
-    continueButton.disabled = false;
+    continueButton.disabled = !checkoutAvailable;
 
     Array.prototype.forEach.call(doc.querySelectorAll("#kite-plan-options article"), function (card) {
       var selected = card.dataset.planId === plan.id;
@@ -1926,12 +1964,12 @@
     var actionStyles = doc.createElement("style");
     actionStyles.textContent =
       "#kite-subscription .kite-subscription-action{appearance:none;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 18px;border:1px solid transparent;border-radius:10px;font-family:inherit;font-size:15px;font-weight:650;line-height:1.2;text-align:center;cursor:pointer;transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,filter .18s ease,transform .18s ease}" +
-      "#kite-subscription .kite-subscription-action-primary{background:var(--blue,#1d6bf0);border-color:var(--blue,#1d6bf0);color:#fff;box-shadow:0 2px 6px rgba(29,107,240,.18)}" +
+      "#kite-subscription .kite-subscription-action-primary{background:var(--blue-fill,var(--blue,#1d6bf0));border-color:var(--blue-fill,var(--blue,#1d6bf0));color:#fff;box-shadow:0 2px 6px rgba(29,107,240,.18)}" +
       "#kite-subscription .kite-subscription-action-primary:hover:not(:disabled){filter:brightness(.94);box-shadow:0 4px 10px rgba(29,107,240,.24);transform:translateY(-1px)}" +
       "#kite-subscription .kite-subscription-action-secondary{background:var(--card,#fff);border-color:var(--line,#dbe4f3);color:var(--blue,#1d6bf0)}" +
       "#kite-subscription .kite-subscription-action-secondary:hover:not(:disabled){background:var(--soft,#e8f0fe);border-color:var(--blue,#1d6bf0);box-shadow:0 3px 8px rgba(29,107,240,.12);transform:translateY(-1px)}" +
       "#kite-subscription .kite-subscription-action:focus-visible{outline:3px solid rgba(29,107,240,.35);outline-offset:2px}" +
-      "#kite-subscription .kite-subscription-action:disabled{cursor:wait;opacity:.65;box-shadow:none;transform:none}" +
+      "#kite-subscription .kite-subscription-action:disabled{background:var(--soft,#e8f0fe);border-color:var(--line,#dbe4f3);color:var(--mut,#66758d);cursor:not-allowed;opacity:1;box-shadow:none;transform:none}" +
       "#kite-subscription #kite-continue-registration{min-width:220px;max-width:100%}" +
       "#kite-subscription #kite-registration-actions .kite-subscription-action{flex:1 1 180px}" +
       "@media(max-width:420px){#kite-subscription .kite-subscription-action{min-height:62px}}" +
@@ -1948,11 +1986,14 @@
     if (manage) manage.style.display = token() ? "flex" : "none";
     api("/api/plans").then(function (result) {
       renderSubscriptionPlans(doc, result.plans);
+      group.dataset.checkoutAvailable = String(result.subscription_ready !== false);
       if (!token()) {
         var planState = doc.getElementById("kite-plan-state");
         var planSummary = doc.getElementById("kite-plan-summary");
-        if (planState) planState.textContent = "Sign in required";
-        if (planSummary) planSummary.textContent = "Sign in to check your current subscription status.";
+        if (planState) planState.textContent = result.subscription_ready === false ? "Plan preview" : "Sign in required";
+        if (planSummary) planSummary.textContent = result.subscription_ready === false
+          ? result.availability_message
+          : "Sign in to check your current subscription status.";
       }
       var mobileMoney = doc.getElementById("kite-mobile-money");
       if (mobileMoney && result.mobile_money) {
@@ -2108,6 +2149,7 @@
           status.textContent = "Payment confirmed. Prepaid Premium access is active" +
             (result.expires_at ? " until " + new Date(result.expires_at).toLocaleDateString() : "") +
             ". It will not auto-renew.";
+          refreshVisibleNotificationBadge(doc);
           var billingNote = doc.getElementById("kite-billing-note");
           if (billingNote) {
             billingNote.textContent = "Prepaid, does not auto-renew. Access ends" +
@@ -2325,6 +2367,18 @@
       }
       status.textContent = result.message +
         (payment.failure_code ? " Code: " + payment.failure_code : "");
+      if (result.subscription_status === "ACTIVE" && payment.status === "SUCCESSFUL") {
+        if (!token()) {
+          recordGuestNotification(
+            "payment-confirmed:" + registrationId,
+            "Payment confirmed — Kite Premium active",
+            result.message,
+            "preferences",
+            "payments"
+          );
+        }
+        refreshVisibleNotificationBadge(doc);
+      }
       if (payment.status === "FAILED" || payment.status === "CANCELLED" || payment.status === "EXPIRED" ||
           payment.status === "SUCCESSFUL") {
         sessionStorage.removeItem(subscriptionPaymentIdempotencyKey);
@@ -2595,6 +2649,7 @@
         }
         badge.textContent = count > 99 ? "99+" : String(count);
       }
+      window.kiteRefreshNotifications = refreshNotificationBadge;
       function hydrateShellUser(doc, me) {
         try {
           if (!me && token()) {
@@ -2735,6 +2790,17 @@
           if (note) note.textContent = me
             ? completed + " of " + total + " published lessons completed"
             : completed + " of " + total + " free lessons completed · progress is on this device";
+          var welcomeMessage = doc.querySelector("main h1 + p");
+          if (welcomeMessage) {
+            if (!completed) {
+              welcomeMessage.textContent = "Your first Python lesson is ready. Start at your own pace—your progress saves here.";
+            } else if (completed >= total) {
+              welcomeMessage.textContent = "You’ve completed every published lesson. Keep growing with coding challenges.";
+            } else {
+              welcomeMessage.textContent = "You’ve completed " + completed + " lesson" +
+                (completed === 1 ? "" : "s") + ". Pick up where you left off.";
+            }
+          }
           if (me) {
             api("/api/notifications/unread-count").then(function (value) {
               updateNotificationBadge(doc, Number(value.count) || 0);
@@ -2759,11 +2825,19 @@
         });
       }
       function hydrateLearn(doc) {
+        var premiumPreview = isPremiumLessonPreview();
         api("/api/modules").then(function (modules) {
           var list = doc.getElementById("mods");
           if (!list) return;
           var guestProgress = token() ? null : readGuestProgress(doc);
           list.textContent = "";
+          if (premiumPreview) {
+            var previewNotice = doc.createElement("li");
+            previewNotice.setAttribute("role", "status");
+            previewNotice.style.cssText = "list-style:none;padding:12px 14px;margin:0 0 12px;border-radius:12px;background:#fff7e6;color:#74551a";
+            previewNotice.textContent = "Preview only: premium lesson cards are shown without lock indicators. Lesson content and progress remain protected.";
+            list.appendChild(previewNotice);
+          }
           modules.forEach(function (module) {
             var heading = doc.createElement("li");
             heading.className = "kite-module-heading";
@@ -2793,9 +2867,10 @@
                 guestProgress.started_lessons.indexOf(lesson.id) >= 0;
               var completed = lesson.completed || guestCompleted;
               var started = lesson.started || guestStarted;
+              var locked = lesson.locked && !premiumPreview;
               var item = doc.createElement("li");
               var row = doc.createElement("div");
-              row.className = "m " + (lesson.locked ? "lock" : (completed ? "done" : (started ? "cur" : "")));
+              row.className = "m " + (locked ? "lock" : (completed ? "done" : (started ? "cur" : "")));
               var number = doc.createElement("span");
               number.className = "n";
               number.textContent = String(index + 1);
@@ -2808,8 +2883,15 @@
               text.append(lessonTitle, description);
               var state = doc.createElement("span");
               state.className = "st";
-              if (lesson.locked) {
+              if (locked) {
                 state.textContent = "Premium";
+              } else if (lesson.locked && premiumPreview) {
+                var previewButton = doc.createElement("button");
+                previewButton.className = "go";
+                previewButton.textContent = "Open preview";
+                previewButton.dataset.kiteLesson = lesson.id;
+                previewButton.dataset.kitePreview = "true";
+                state.appendChild(previewButton);
               } else {
                 var button = doc.createElement("button");
                 button.className = "go";
@@ -2833,7 +2915,9 @@
           "Learning objectives", "Core concept", "Why it matters", "How it works",
           "Syntax", "Read the syntax", "Worked example", "Step-by-step walkthrough",
           "Expected output", "Understand the result", "Practical application",
-          "Common mistakes", "Practice exercises", "Knowledge check"
+          "Common mistakes", "Practice exercises", "Knowledge check", "Deep dive",
+          "Worked variant and boundary test", "Debugging scenarios", "Engineering checklist",
+          "Transfer challenge", "Deeper review questions", "Further study"
         ];
         var sections = {};
         var current = null;
@@ -2850,8 +2934,96 @@
         });
         return sections;
       }
+      function ensureLessonStyles(doc) {
+        if (doc.getElementById("kite-lesson-styles")) return;
+        var style = doc.createElement("style");
+        style.id = "kite-lesson-styles";
+        style.textContent =
+          ".kite-knowledge-check{margin:22px 0;padding:18px;border:1px solid var(--line,#dbe4f2);border-left:5px solid var(--blue-fill,var(--blue,#2864cf));border-radius:16px;background:var(--soft,#eef3fb);color:var(--ink,#172338)}" +
+          ".kite-knowledge-check h3{margin:0 0 12px;font-size:19px;line-height:1.3;letter-spacing:-.2px}" +
+          ".kite-knowledge-check p{margin:11px 0 0;font-size:15px;line-height:1.7}" +
+          ".kite-knowledge-check p:first-of-type{margin-top:0;color:var(--mut,#68768c)}" +
+          ".kite-knowledge-check strong{color:var(--blue,#2864cf);font-weight:750}" +
+          ".kite-lesson-inline-code{padding:1px 5px;border-radius:5px;background:var(--card,#fff);font: .92em ui-monospace,SFMono-Regular,Consolas,monospace}" +
+          ".kite-lesson-link{color:var(--blue,#2864cf);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;overflow-wrap:anywhere}" +
+          ".kite-lesson-link:hover{color:var(--blue-strong,#174ca8)}" +
+          ".kite-lesson-link:focus-visible{outline:2px solid var(--blue,#2864cf);outline-offset:3px;border-radius:2px}" +
+          ".kite-example-intro{margin:0 0 16px;padding:19px;border:1px solid var(--line,#dbe4f2);border-radius:18px;background:linear-gradient(135deg,#eef4ff,#fff)}" +
+          ".kite-example-intro h2{margin:4px 0 6px;font-size:22px;line-height:1.3;letter-spacing:-.3px}.kite-example-intro>p{margin:0;color:var(--mut,#66758d);line-height:1.55}" +
+          ".kite-example-kicker{display:block;color:var(--blue,#2864cf);font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}" +
+          ".kite-example-prompt{margin-top:13px!important;padding:10px 12px;border-left:3px solid var(--blue,#2864cf);border-radius:8px;background:var(--card,#fff);color:var(--ink,#172338)!important;font-size:13px;line-height:1.5}" +
+          ".kite-example-sample-grid{display:grid;gap:14px;margin:16px 0}" +
+          ".kite-example-code-card,.kite-example-output-card{min-width:0;margin:0;padding:15px;border:1px solid var(--line,#dbe4f2);border-radius:16px;background:var(--card,#fff)}" +
+          ".kite-example-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px}.kite-example-card-head h3{margin:3px 0 0;font-size:16px}" +
+          ".kite-example-copy{min-height:40px;padding:8px 12px;border:1px solid var(--line,#dbe4f2);border-radius:10px;background:var(--card,#fff);color:var(--ink,#172338);font:650 13px system-ui,sans-serif;cursor:pointer}" +
+          ".kite-example-copy:hover{border-color:var(--blue,#2864cf);color:var(--blue,#2864cf)}.kite-example-copy:focus-visible{outline:2px solid var(--blue,#2864cf);outline-offset:2px}" +
+          ".kite-example-code{overflow:auto;max-height:420px;margin:0;padding:15px;border-radius:12px;background:#101b2d;color:#eef4ff;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}" +
+          ".kite-example-output-card{background:#101b2d;color:#eef4ff}.kite-example-output-card .kite-example-kicker{color:#b4c8ee}.kite-example-output-card h3{color:#fff}.kite-example-output{min-height:48px;margin:0;padding:13px;border:1px solid rgba(184,204,242,.2);border-radius:11px;background:#162844;color:#edfff5;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}" +
+          ".kite-example-section{margin:22px 0}.kite-example-section>h3{margin:0 0 11px;font-size:18px;line-height:1.35}.kite-example-section>p{margin:0 0 11px;color:var(--mut,#66758d);line-height:1.5}" +
+          ".kite-example-steps,.kite-example-practice-list{display:grid;gap:9px;margin:0;padding:0;list-style:none}" +
+          ".kite-example-steps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;padding:12px;border:1px solid var(--line,#e3eaf5);border-radius:14px;background:var(--card,#fff);line-height:1.55}" +
+          ".kite-example-step-number{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--soft,#e8f0fe);color:var(--blue,#2864cf);font-size:11px;font-weight:800}" +
+          ".kite-example-practice-list li{padding:14px;border:1px solid var(--line,#e3eaf5);border-left:4px solid var(--blue,#2864cf);border-radius:13px;background:var(--card,#fff);line-height:1.55}" +
+          "@media(min-width:900px){.kite-example-sample-grid{grid-template-columns:minmax(0,1.3fr) minmax(220px,.7fr);align-items:stretch}}";
+        doc.head.appendChild(style);
+      }
+      function appendLessonInlineMarkup(doc, target, text) {
+        var source = String(text || "");
+        var pattern = /(\[[^\]]+\]\(https?:\/\/[^)\s]+\)|\*\*[^*]+\*\*|`[^`]+`)/g;
+        var cursor = 0;
+        var match;
+        while ((match = pattern.exec(source))) {
+          if (match.index > cursor) target.appendChild(doc.createTextNode(source.slice(cursor, match.index)));
+          var token = match[0];
+          var linkMatch = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/.exec(token);
+          if (linkMatch) {
+            var url = new URL(linkMatch[2]);
+            if (url.protocol === "http:" || url.protocol === "https:") {
+              var link = doc.createElement("a");
+              link.className = "kite-lesson-link";
+              link.href = url.href;
+              link.target = "_blank";
+              link.rel = "noopener noreferrer";
+              link.textContent = linkMatch[1];
+              target.appendChild(link);
+            } else {
+              target.appendChild(doc.createTextNode(token));
+            }
+          } else if (token.slice(0, 2) === "**") {
+            var strong = doc.createElement("strong");
+            strong.textContent = token.slice(2, -2);
+            target.appendChild(strong);
+          } else {
+            var code = doc.createElement("code");
+            code.className = "kite-lesson-inline-code";
+            code.textContent = token.slice(1, -1);
+            target.appendChild(code);
+          }
+          cursor = pattern.lastIndex;
+        }
+        if (cursor < source.length) target.appendChild(doc.createTextNode(source.slice(cursor)));
+      }
       function appendLessonSection(doc, panel, title, value) {
         if (!value) return;
+        ensureLessonStyles(doc);
+        if (title === "Knowledge check") {
+          var card = doc.createElement("section");
+          card.className = "kite-knowledge-check";
+          var heading = doc.createElement("h3");
+          heading.textContent = title;
+          heading.id = "kite-knowledge-check-title";
+          card.setAttribute("aria-labelledby", heading.id);
+          card.appendChild(heading);
+          value.split(/\n\s*\n/).forEach(function (block) {
+            var text = block.trim();
+            if (!text) return;
+            var paragraph = doc.createElement("p");
+            appendLessonInlineMarkup(doc, paragraph, text);
+            card.appendChild(paragraph);
+          });
+          panel.appendChild(card);
+          return;
+        }
         var heading = doc.createElement("h3");
         heading.textContent = title;
         panel.appendChild(heading);
@@ -2868,15 +3040,22 @@
           var items = doc.createElement(title === "Step-by-step walkthrough" ? "ol" : "ul");
           lines.forEach(function (line) {
             var item = doc.createElement("li");
-            item.textContent = line.replace(/^\s*(?:-\s+|\d+\.\s+)/, "").replace(/`/g, "");
+            appendLessonInlineMarkup(doc, item, line.replace(/^\s*(?:-\s+|\d+\.\s+)/, ""));
             items.appendChild(item);
           });
           panel.appendChild(items);
           return;
         }
-        var paragraph = doc.createElement("p");
-        paragraph.textContent = value;
-        panel.appendChild(paragraph);
+        value.split(/\n\s*\n/).forEach(function (block) {
+          var text = block.trim();
+          if (!text) return;
+          var paragraph = doc.createElement("p");
+          text.split("\n").forEach(function (line, index) {
+            if (index) paragraph.appendChild(doc.createElement("br"));
+            appendLessonInlineMarkup(doc, paragraph, line);
+          });
+          panel.appendChild(paragraph);
+        });
       }
       function readLessonQuizContext() {
         try {
@@ -3005,25 +3184,150 @@
         panel.textContent = "";
         panel.dataset.kiteActiveLessonTab = tab;
         panel.setAttribute("aria-labelledby", "tb-" + tab);
+        if (lesson.preview_only) {
+          var previewNotice = doc.createElement("p");
+          previewNotice.setAttribute("role", "status");
+          previewNotice.style.cssText = "padding:12px 14px;border-radius:12px;background:#fff7e6;color:#74551a";
+          previewNotice.textContent = "Read-only premium preview. Progress, quizzes, and lesson completion remain unavailable.";
+          panel.appendChild(previewNotice);
+        }
         Array.prototype.forEach.call(doc.querySelectorAll("[data-tab]"), function (button) {
           var selected = button.getAttribute("data-tab") === tab;
           button.setAttribute("aria-selected", String(selected));
           button.tabIndex = selected ? 0 : -1;
         });
         if (tab === "example") {
+          ensureLessonStyles(doc);
+          var intro = doc.createElement("section");
+          intro.className = "kite-example-intro";
+          var kicker = doc.createElement("span");
+          kicker.className = "kite-example-kicker";
+          kicker.textContent = "Follow the code";
           var title = doc.createElement("h2");
-          title.textContent = "Worked example: " + lesson.title;
-          panel.appendChild(title);
+          title.textContent = lesson.title;
           var summary = doc.createElement("p");
           summary.textContent = lesson.description;
-          panel.appendChild(summary);
-          appendLessonSection(doc, panel, "Worked example", sections["Worked example"]);
-          appendLessonSection(doc, panel, "Step-by-step walkthrough", sections["Step-by-step walkthrough"]);
-          appendLessonSection(doc, panel, "Expected output", sections["Expected output"]);
-          appendLessonSection(doc, panel, "Practice exercises", sections["Practice exercises"]);
+          var prompt = doc.createElement("p");
+          prompt.className = "kite-example-prompt";
+          prompt.textContent = "Before you read the walkthrough, predict what the code will do.";
+          intro.append(kicker, title, summary, prompt);
+          panel.appendChild(intro);
+
+          var sampleGrid = doc.createElement("div");
+          sampleGrid.className = "kite-example-sample-grid";
+          var exampleCode = sections["Worked example"] || "";
+          if (exampleCode) {
+            var codeCard = doc.createElement("section");
+            codeCard.className = "kite-example-code-card";
+            var codeHeader = doc.createElement("div");
+            codeHeader.className = "kite-example-card-head";
+            var codeTitle = doc.createElement("div");
+            var codeLabel = doc.createElement("span");
+            codeLabel.className = "kite-example-kicker";
+            codeLabel.textContent = "Python";
+            var codeHeading = doc.createElement("h3");
+            codeHeading.textContent = "Worked example";
+            codeTitle.append(codeLabel, codeHeading);
+            var copyButton = doc.createElement("button");
+            copyButton.type = "button";
+            copyButton.className = "kite-example-copy";
+            copyButton.setAttribute("aria-label", "Copy worked example code");
+            copyButton.textContent = "Copy code";
+            var code = doc.createElement("pre");
+            code.className = "kite-example-code";
+            code.textContent = exampleCode;
+            codeHeader.append(codeTitle, copyButton);
+            codeCard.append(codeHeader, code);
+            copyButton.addEventListener("click", function () {
+              var clipboard = doc.defaultView && doc.defaultView.navigator.clipboard;
+              if (!clipboard || typeof clipboard.writeText !== "function") {
+                tell(doc, "Clipboard access is unavailable here. Select the code and copy it manually.", true);
+                return;
+              }
+              clipboard.writeText(exampleCode).then(function () {
+                copyButton.textContent = "Copied";
+                doc.defaultView.setTimeout(function () { copyButton.textContent = "Copy code"; }, 1600);
+              }).catch(function (error) {
+                console.error("Could not copy the lesson example.", error);
+                tell(doc, "Could not copy the example. Select the code and copy it manually.", true);
+              });
+            });
+            sampleGrid.appendChild(codeCard);
+          }
+          var expectedOutput = sections["Expected output"] || "";
+          if (expectedOutput) {
+            var outputCard = doc.createElement("section");
+            outputCard.className = "kite-example-output-card";
+            var outputHeader = doc.createElement("div");
+            outputHeader.className = "kite-example-card-head";
+            var outputLabel = doc.createElement("span");
+            outputLabel.className = "kite-example-kicker";
+            outputLabel.textContent = "Compare your prediction";
+            var outputTitle = doc.createElement("h3");
+            outputTitle.textContent = "Expected output";
+            var outputHeading = doc.createElement("div");
+            outputHeading.append(outputLabel, outputTitle);
+            var output = doc.createElement("pre");
+            output.className = "kite-example-output";
+            output.textContent = expectedOutput;
+            outputHeader.appendChild(outputHeading);
+            outputCard.append(outputHeader, output);
+            sampleGrid.appendChild(outputCard);
+          }
+          if (sampleGrid.childNodes.length) panel.appendChild(sampleGrid);
+
+          var walkthroughText = sections["Step-by-step walkthrough"] || "";
+          if (walkthroughText) {
+            var walkthrough = doc.createElement("section");
+            walkthrough.className = "kite-example-section";
+            var walkthroughTitle = doc.createElement("h3");
+            walkthroughTitle.textContent = "How it works";
+            var walkthroughIntro = doc.createElement("p");
+            walkthroughIntro.textContent = "Follow each line and connect the Python operation to its result.";
+            var steps = doc.createElement("ol");
+            steps.className = "kite-example-steps";
+            var stepCount = 0;
+            walkthroughText.split("\n").forEach(function (line) {
+              var text = line.replace(/^\s*(?:\d+\.\s+|-\s+)/, "").trim();
+              if (!text) return;
+              stepCount++;
+              var item = doc.createElement("li");
+              var number = doc.createElement("span");
+              number.className = "kite-example-step-number";
+              number.textContent = String(stepCount).padStart(2, "0");
+              var explanation = doc.createElement("div");
+              appendLessonInlineMarkup(doc, explanation, text);
+              item.append(number, explanation);
+              steps.appendChild(item);
+            });
+            walkthrough.append(walkthroughTitle, walkthroughIntro, steps);
+            panel.appendChild(walkthrough);
+          }
+
+          var practiceText = sections["Practice exercises"] || "";
+          if (practiceText) {
+            var practice = doc.createElement("section");
+            practice.className = "kite-example-section";
+            var practiceTitle = doc.createElement("h3");
+            practiceTitle.textContent = "Your turn";
+            var practiceIntro = doc.createElement("p");
+            practiceIntro.textContent = "Try these small variations to check your understanding.";
+            var exercises = doc.createElement("ul");
+            exercises.className = "kite-example-practice-list";
+            practiceText.split("\n").forEach(function (line) {
+              var text = line.replace(/^\s*(?:\d+\.\s+|-\s+)/, "").trim();
+              if (!text) return;
+              var exercise = doc.createElement("li");
+              appendLessonInlineMarkup(doc, exercise, text);
+              exercises.appendChild(exercise);
+            });
+            practice.append(practiceTitle, practiceIntro, exercises);
+            panel.appendChild(practice);
+          }
           return;
         }
         if (tab === "quiz") {
+          if (lesson.preview_only) return;
           ensureQuizStyles(doc);
           var quizTitle = doc.createElement("h2");
           quizTitle.textContent = "Lesson assessment";
@@ -3063,7 +3367,7 @@
         [
           "Learning objectives", "Core concept", "Why it matters", "How it works",
           "Syntax", "Read the syntax", "Practical application", "Common mistakes",
-          "Practice exercises", "Knowledge check"
+          "Practice exercises", "Knowledge check", "Further study"
         ].forEach(function (name) {
           appendLessonSection(doc, panel, name, sections[name]);
         });
@@ -3087,13 +3391,23 @@
       function hydrateLesson(doc) {
         prepareLessonLoading(doc);
         var id = sessionStorage.getItem("kite.lessonId") || "python-variables";
-        api("/api/lessons/" + encodeURIComponent(id)).then(function (lesson) {
-          recordGuestLesson(doc, lesson.id, false);
+        var lessonPath = "/api/lessons/" + encodeURIComponent(id);
+        if (isPremiumLessonPreview()) lessonPath += "?preview=1";
+        api(lessonPath).then(function (lesson) {
+          if (!lesson.preview_only) recordGuestLesson(doc, lesson.id, false);
           setText(doc, "header h1", lesson.title);
           var nextButton = doc.getElementById("next");
           if (nextButton) {
             nextButton.hidden = false;
             nextButton.style.display = "";
+          }
+          if (lesson.preview_only) {
+            if (nextButton) {
+              nextButton.disabled = true;
+              nextButton.textContent = "Read-only preview";
+            }
+            var quizTab = doc.querySelector('[data-tab="quiz"]');
+            if (quizTab) quizTab.hidden = true;
           }
           doc.documentElement.kiteLesson = lesson;
           doc.addEventListener("click", function (event) {
@@ -3101,6 +3415,7 @@
             if (!tab || !tab.closest(".tabs")) return;
             var tabName = tab.getAttribute("data-tab");
             if (["lesson", "example", "quiz"].indexOf(tabName) < 0) return;
+            if (lesson.preview_only && tabName === "quiz") return;
             event.preventDefault();
             event.stopImmediatePropagation();
             renderLessonTab(doc, lesson, tabName);
@@ -3119,6 +3434,7 @@
           } catch (error) {
             console.error("Could not restore the lesson section after leaving Playground.", error);
           }
+          if (lesson.preview_only) initialTab = "lesson";
           renderLessonTab(doc, lesson, initialTab);
         }).catch(function (error) {
           setText(doc, "header h1", "Lesson unavailable");
@@ -3184,23 +3500,46 @@
           ".kite-assessment-hero h2{margin:0 0 6px;font-size:22px;letter-spacing:-.3px}.kite-assessment-hero p{margin:0;color:var(--mut,#66758d);line-height:1.5}" +
           ".kite-assessment-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:16px}" +
           ".kite-assessment-stat{padding:11px;border-radius:13px;background:var(--soft,#e8f0fe)}.kite-assessment-stat b{display:block;font-size:18px}.kite-assessment-stat span{font-size:12px;color:var(--mut,#66758d)}" +
-          ".kite-assessment-section{margin:24px 0}.kite-assessment-section h2{margin:0 0 12px;font-size:18px}.kite-assessment-grid{display:grid;gap:12px}" +
-          ".kite-assessment-card{min-width:0;padding:16px;border:1px solid var(--line,#e3eaf5);border-radius:17px;background:var(--card,#fff)}" +
-          ".kite-assessment-card h3{margin:0;font-size:17px}.kite-assessment-card p{margin:7px 0;color:var(--mut,#66758d);font-size:13px;line-height:1.5}" +
+          ".kite-assessment-section{margin:24px 0}.kite-assessment-section h2{margin:0 0 12px;font-size:18px}.kite-assessment-grid{display:grid;gap:12px;align-items:stretch}" +
+          ".kite-assessment-card{display:flex;flex-direction:column;min-width:0;padding:17px;border:1px solid var(--line,#e3eaf5);border-radius:18px;background:var(--card,#fff);box-shadow:0 4px 16px rgba(20,46,87,.045);transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}" +
+          ".kite-assessment-card:hover{transform:translateY(-2px);border-color:#b7c8e8;box-shadow:0 12px 28px rgba(20,46,87,.1)}" +
+          ".kite-assessment-card-head{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:11px;align-items:start}" +
+          ".kite-assessment-mark{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#dceaff,#edf3ff);color:#2059af;font-size:13px;font-weight:800;letter-spacing:-.3px}" +
+          ".kite-assessment-heading{min-width:0}.kite-assessment-eyebrow{display:block;overflow:hidden;margin:1px 0 4px;color:var(--blue,#2864cf);font-size:10px;font-weight:800;letter-spacing:.08em;text-overflow:ellipsis;text-transform:uppercase;white-space:nowrap}" +
+          ".kite-assessment-card h3{margin:0;font-size:17px;line-height:1.3;letter-spacing:-.2px}.kite-assessment-status{max-width:125px;padding:5px 8px;border-radius:999px;background:var(--soft,#e8f0fe);color:#35537e;font-size:10px;font-weight:750;line-height:1.25;text-align:center}" +
+          ".kite-assessment-status.is-review{background:#fff2d6;color:#805714}.kite-assessment-status.is-passed{background:#e8f7ef;color:#176b42}.kite-assessment-status.is-draft{background:#e7f6f5;color:#17665f}.kite-assessment-status.is-locked{background:#f0f1f4;color:#596579}" +
+          ".kite-assessment-description{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;min-height:38px;overflow:hidden;margin:12px 0 0!important;color:var(--mut,#66758d);font-size:13px;line-height:1.5}" +
+          ".kite-assessment-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0 0}.kite-assessment-meta>div{min-width:0;padding:8px 9px;border-radius:11px;background:var(--soft,#f3f6fb)}" +
+          ".kite-assessment-meta b{display:block;overflow:hidden;color:var(--ink,#0e1b36);font-size:13px;line-height:1.25;text-overflow:ellipsis;white-space:nowrap}.kite-assessment-meta span{display:block;margin-top:3px;color:var(--mut,#66758d);font-size:10px;line-height:1.25}" +
+          ".kite-assessment-best{margin:11px 0 0!important;padding:9px 11px;border-radius:11px;background:#eff8f2;color:#176b42!important;font-size:12px!important;font-weight:700}.kite-assessment-best.is-review{background:#fff7e8;color:#805714!important}" +
+          ".kite-assessment-card p{margin:7px 0;color:var(--mut,#66758d);font-size:13px;line-height:1.5}" +
           ".kite-assessment-badges{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}.kite-assessment-badge{padding:4px 8px;border-radius:999px;background:var(--soft,#e8f0fe);font-size:11px;font-weight:700}" +
           ".kite-assessment-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.kite-assessment-button{min-height:44px;padding:10px 14px;border:1px solid var(--line,#e3eaf5);border-radius:12px;background:var(--card,#fff);color:var(--ink,#0e1b36);font:600 14px system-ui,sans-serif;cursor:pointer}" +
-          ".kite-assessment-button.primary{background:var(--blue,#1d6bf0);border-color:var(--blue,#1d6bf0);color:#fff}.kite-assessment-button:disabled{opacity:.55;cursor:not-allowed}" +
+          ".kite-assessment-button.primary{background:var(--blue-fill,var(--blue,#1d6bf0));border-color:var(--blue-fill,var(--blue,#1d6bf0));color:#fff}.kite-assessment-button:disabled{opacity:.55;cursor:not-allowed}" +
           ".kite-assessment-details{margin-top:11px;border-top:1px solid var(--line,#e3eaf5);padding-top:10px;font-size:13px}.kite-assessment-details summary{cursor:pointer;font-weight:650;padding:5px 0}" +
           ".kite-assessment-details li{margin:6px 0;color:var(--mut,#66758d)}.kite-assessment-empty{padding:14px;border-radius:13px;background:var(--soft,#e8f0fe);color:var(--mut,#66758d)}" +
           ".kite-quiz-type{display:inline-block;margin:0 0 10px;padding:5px 9px;border-radius:999px;background:var(--soft,#e8f0fe);font-size:12px;font-weight:700}" +
           ".kite-quiz-code{overflow:auto;padding:14px;border-radius:12px;background:#101b2d;color:#eef4ff;white-space:pre-wrap;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}" +
-          ".kite-quiz-intro{padding:12px;border-radius:13px;background:var(--soft,#e8f0fe);margin-bottom:16px}.kite-quiz-validation{min-height:20px;color:var(--red,#d64545);font-size:13px}" +
-          ".kite-quiz-feedback{padding:13px 0;border-top:1px solid var(--line,#e3eaf5)}.kite-quiz-feedback h3{margin:8px 0;font-size:15px}" +
+          ".kite-quiz-intro{padding:12px;border-radius:13px;background:var(--soft,#e8f0fe);margin-bottom:16px}.kite-quiz-validation{min-height:0;color:var(--mut,#66758d);font-size:13px}" +
+          ".kite-quiz-runner{max-width:860px;margin:0 auto}.kite-quiz-question-card{margin:8px 0 28px;padding:clamp(18px,3vw,30px);border:1px solid var(--line,#e3eaf5);border-radius:20px;background:var(--card,#fff);box-shadow:0 10px 30px rgba(20,46,87,.07)}" +
+          ".kite-quiz-context{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 18px}.kite-quiz-context span{padding:6px 9px;border-radius:999px;background:var(--soft,#e8f0fe);color:#435675;font-size:11px;font-weight:700}.kite-quiz-context span:first-child{background:#e5efff;color:#2059af}" +
+          ".kite-quiz-question-card .kite-quiz-type{margin:0 0 8px;background:#f1edff;color:#6042a2;font-size:11px}.kite-quiz-question-card h2{margin:4px 0 10px;font-size:clamp(22px,3vw,29px);line-height:1.3;letter-spacing:-.4px}" +
+          ".kite-quiz-instruction{margin:0;color:var(--mut,#66758d);font-size:13px;line-height:1.5}.kite-quiz-options{display:grid;gap:10px;margin:18px 0 0}" +
+          ".kite-quiz-runner .opt{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:12px;width:100%;min-height:54px;padding:13px 15px;border:1px solid var(--line,#dbe4f2);border-radius:14px;background:var(--card,#fff);color:var(--ink,#172338);font:500 15px/1.45 system-ui,sans-serif;text-align:left;cursor:pointer;transition:background .15s ease,border-color .15s ease,box-shadow .15s ease}" +
+          ".kite-quiz-runner .opt:hover{border-color:#9bb8ec;background:#f8faff}.kite-quiz-runner .opt[aria-checked=\"true\"]{border-color:var(--blue,#2864cf);background:#eef4ff;box-shadow:0 0 0 2px rgba(40,100,207,.12)}" +
+          ".kite-quiz-runner .opt .rd{display:grid;place-items:center;width:18px;height:18px;border:2px solid #9aa8bd;border-radius:50%}.kite-quiz-runner .opt[aria-checked=\"true\"] .rd{border-color:var(--blue,#2864cf)}.kite-quiz-runner .opt[aria-checked=\"true\"] .rd:after{width:8px;height:8px;border-radius:50%;background:var(--blue,#2864cf);content:\"\"}.kite-quiz-runner .opt:focus-visible{outline:3px solid rgba(40,100,207,.35);outline-offset:2px}" +
+          "#pb{height:8px;overflow:hidden;border-radius:999px;background:#e8edf5}#bar{height:100%;border-radius:inherit;background:linear-gradient(90deg,#2864cf,#68a6ff);transition:width .25s ease}" +
+          ".kite-quiz-results{max-width:900px;margin:0 auto;padding-bottom:24px}.kite-quiz-result-hero{display:grid;grid-template-columns:124px minmax(0,1fr);gap:20px;align-items:center;margin:8px 0 24px;padding:22px;border:1px solid var(--line,#e3eaf5);border-radius:20px;background:var(--card,#fff);box-shadow:0 10px 30px rgba(20,46,87,.07)}" +
+          ".kite-quiz-result-score{display:grid;place-items:center;width:112px;height:112px;border-radius:50%;background:conic-gradient(var(--score-color,#2864cf) var(--quiz-score,0%),#e8edf5 0);position:relative}.kite-quiz-result-score:before{position:absolute;inset:9px;border-radius:50%;background:var(--card,#fff);content:\"\"}.kite-quiz-result-score strong,.kite-quiz-result-score span{position:relative}.kite-quiz-result-score strong{font-size:27px;line-height:1}.kite-quiz-result-score span{margin-top:-22px;color:var(--mut,#66758d);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}" +
+          ".kite-quiz-result-hero h2{margin:0 0 7px;font-size:24px;line-height:1.25}.kite-quiz-result-hero p{margin:5px 0;line-height:1.5}.kite-quiz-result-hero .kite-quiz-result-pass{color:#176b42;font-weight:750}.kite-quiz-result-hero .kite-quiz-result-fail{color:#9a5800;font-weight:750}.kite-quiz-result-stats{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.kite-quiz-result-stats span{padding:6px 9px;border-radius:9px;background:var(--soft,#e8f0fe);font-size:12px;font-weight:700}" +
+          ".kite-quiz-feedback{margin:12px 0;padding:16px;border:1px solid var(--line,#e3eaf5);border-left:4px solid #d59a38;border-radius:15px;background:var(--card,#fff)}.kite-quiz-feedback.is-correct{border-left-color:#23935b}.kite-quiz-feedback h3{margin:0 0 10px;font-size:15px}.kite-quiz-feedback-question{font-weight:700;color:var(--ink,#172338)}.kite-quiz-feedback-answer{padding:8px 10px;border-radius:9px;background:var(--soft,#f3f6fb)}.kite-quiz-feedback-explanation{margin-top:10px!important;padding-top:10px;border-top:1px solid var(--line,#e3eaf5);line-height:1.6}" +
+          ".kite-quiz-recommendations{margin:20px 0;padding:17px;border:1px solid var(--line,#e3eaf5);border-radius:16px;background:var(--soft,#f3f6fb)}.kite-quiz-recommendations h3{margin:0 0 10px}.kite-quiz-recommendations ul{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}.kite-quiz-recommendations li{margin:0}" +
           ".kite-quiz-feedback p{margin:6px 0;line-height:1.5}.kite-quiz-result-pass{color:#16824b}.kite-quiz-result-fail{color:var(--red,#d64545)}" +
           ".kite-quiz-navigation{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))}" +
           ".kite-quiz-navigation button{min-height:46px}.kite-quiz-back{margin-bottom:14px}" +
-          "@media(min-width:640px){.kite-assessment-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.kite-assessment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kite-assessment-dashboard{padding:24px 24px 38px}}" +
-          "@media(prefers-reduced-motion:reduce){.kite-assessment-button{scroll-behavior:auto}}";
+          "@media(min-width:760px){.kite-assessment-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.kite-assessment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kite-assessment-dashboard{padding:24px 24px 38px}}" +
+          "@media(max-width:520px){.kite-quiz-result-hero{grid-template-columns:1fr;text-align:center}.kite-quiz-result-score{margin:0 auto}.kite-quiz-result-stats{justify-content:center}.kite-quiz-navigation{gap:6px;padding-right:10px;padding-left:10px}.kite-quiz-navigation button{padding:9px 10px;font-size:13px}}" +
+          "@media(prefers-reduced-motion:reduce){.kite-assessment-button,.kite-assessment-card,.kite-quiz-runner .opt,#bar{scroll-behavior:auto;transition:none}}";
         doc.head.appendChild(style);
       }
       function readGuestQuizAttempts() {
@@ -3333,26 +3672,8 @@
       function renderQuizCard(doc, item, modulesById, challengesById, signedIn, draftId) {
         var card = doc.createElement("article");
         card.className = "kite-assessment-card";
-        var heading = doc.createElement("h3");
-        heading.textContent = item.title;
-        var summary = doc.createElement("p");
-        summary.textContent = item.question_count + " questions · " + item.difficulty +
-          " · Pass mark " + item.pass_threshold + "%";
-        card.append(heading, summary);
-
-        var badges = doc.createElement("div");
-        badges.className = "kite-assessment-badges";
-        [
-          item.locked ? "Premium · Locked" : "Available",
-          item.completed || (!signedIn && guestQuizHistory(item).length) ? "Completed before" : "Not attempted"
-        ].forEach(function (value) {
-          var badge = doc.createElement("span");
-          badge.className = "kite-assessment-badge";
-          badge.textContent = value;
-          badges.appendChild(badge);
-        });
-        card.appendChild(badges);
-
+        var module = modulesById[item.module_id];
+        var hasDraft = !item.locked && quizHasDraft(item);
         var signedScore = quizScore(item, signedIn);
         var attempts = quizHistory(item, signedIn);
         var attemptCount = signedIn ? item.attempt_count : attempts.length;
@@ -3360,9 +3681,72 @@
           return best === null || attempt.score > best ? attempt.score : best;
         }, null);
         var savedTotal = signedIn ? item.best_total : (attempts[0] && attempts[0].total);
+        var statusText;
+        var statusClass;
+        if (item.locked) {
+          statusText = "Premium";
+          statusClass = "is-locked";
+        } else if (hasDraft) {
+          statusText = "In progress";
+          statusClass = "is-draft";
+        } else if (signedScore !== null && signedScore !== undefined) {
+          var passed = signedScore >= item.pass_threshold;
+          statusText = passed ? "Passed" : "Review suggested";
+          statusClass = passed ? "is-passed" : "is-review";
+        } else {
+          statusText = "Not started";
+          statusClass = "";
+        }
+
+        var header = doc.createElement("div");
+        header.className = "kite-assessment-card-head";
+        var mark = doc.createElement("span");
+        mark.className = "kite-assessment-mark";
+        mark.setAttribute("aria-hidden", "true");
+        mark.textContent = "M" + String(item.module_order).padStart(2, "0");
+        var identity = doc.createElement("div");
+        identity.className = "kite-assessment-heading";
+        var eyebrow = doc.createElement("span");
+        eyebrow.className = "kite-assessment-eyebrow";
+        eyebrow.textContent = module && module.title ? module.title : "Module " + item.module_order;
+        eyebrow.title = eyebrow.textContent;
+        var heading = doc.createElement("h3");
+        heading.textContent = item.title;
+        identity.append(eyebrow, heading);
+        var status = doc.createElement("span");
+        status.className = "kite-assessment-status" + (statusClass ? " " + statusClass : "");
+        status.textContent = statusText;
+        header.append(mark, identity, status);
+        card.appendChild(header);
+
+        var description = doc.createElement("p");
+        description.className = "kite-assessment-description";
+        description.textContent = module && module.description
+          ? module.description
+          : (item.topic || "Review the key ideas and skills from this Python module.");
+        card.appendChild(description);
+
+        var metadata = doc.createElement("div");
+        metadata.className = "kite-assessment-meta";
+        [
+          [item.question_count, "Questions"],
+          [item.difficulty, "Level"],
+          [item.pass_threshold + "%", "Pass mark"]
+        ].forEach(function (entry) {
+          var value = doc.createElement("div");
+          var strong = doc.createElement("b");
+          strong.textContent = entry[0];
+          var label = doc.createElement("span");
+          label.textContent = entry[1];
+          value.append(strong, label);
+          metadata.appendChild(value);
+        });
+        card.appendChild(metadata);
+
         if (savedScore !== null && savedScore !== undefined && savedTotal) {
           var best = doc.createElement("p");
-          best.textContent = "Best score: " + savedScore + " / " + savedTotal + " (" + signedScore + "%)" +
+          best.className = "kite-assessment-best" + (signedScore >= item.pass_threshold ? "" : " is-review");
+          best.textContent = "Best score · " + savedScore + " / " + savedTotal + " (" + signedScore + "%)" +
             (attemptCount ? " · " + attemptCount + (attemptCount === 1 ? " attempt" : " attempts") : "");
           card.appendChild(best);
         } else if (attemptCount) {
@@ -3378,7 +3762,6 @@
             navigate("preferences");
           }, false, false));
         } else {
-          var hasDraft = quizHasDraft(item);
           actions.appendChild(makeQuizButton(doc, hasDraft ? "Resume quiz" : "Start quiz", function () {
             sessionStorage.setItem("kite.quizId", item.id);
             sessionStorage.setItem(quizEntryModeKey, "runner");
@@ -3425,7 +3808,6 @@
           card.appendChild(historyDetails);
         }
 
-        var module = modulesById[item.module_id];
         var lessons = (item.lesson_ids || []).map(function (id) {
           return module && (module.lessons || []).find(function (lesson) { return lesson.id === id; });
         }).filter(Boolean);
@@ -3546,6 +3928,8 @@
 
         var anchor = doc.getElementById("pb");
         if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(root, anchor);
+        var scrollRegion = doc.querySelector(".scroll");
+        if (scrollRegion) scrollRegion.scrollTop = 0;
         ["pb", "sc", "ft"].forEach(function (id) {
           var element = doc.getElementById(id);
           if (element) element.style.display = "none";
@@ -3568,14 +3952,17 @@
             }, error);
           });
       }
-      function showQuizDashboard(doc) {
-        if (readLessonQuizContext() && returnToLessonFromQuiz()) return;
+      function showQuizDashboard(doc, force) {
+        if (!force && readLessonQuizContext() && returnToLessonFromQuiz()) return;
         sessionStorage.removeItem(lessonQuizContextKey);
         sessionStorage.removeItem(quizEntryModeKey);
         sessionStorage.removeItem(completedQuizResultKey);
         doc.documentElement.kiteQuizState = null;
         hydrateQuizDashboard(doc);
       }
+      doc.defaultView.kiteOpenQuizList = function () {
+        showQuizDashboard(doc, true);
+      };
       function ensureQuizNavigation(doc, state) {
         var footer = doc.getElementById("ft");
         if (!footer) return;
@@ -3610,10 +3997,9 @@
           validation.setAttribute("role", "status");
           footer.parentNode.insertBefore(validation, footer);
         }
-        validation.textContent = next.disabled ? "Select an answer to continue." :
-          (isFinalQuestion && !Number.isInteger(state.answers[state.index])
-            ? "Unanswered questions will be marked incorrect if you submit."
-            : "");
+        validation.textContent = isFinalQuestion && !Number.isInteger(state.answers[state.index])
+          ? "Unanswered questions will be marked incorrect if you submit."
+          : "";
         footer.style.display = "";
       }
       function quizQuestionTypeLabel(type) {
@@ -3631,6 +4017,8 @@
         var panel = doc.getElementById("sc");
         if (!panel || !state || !state.questions.length) return;
         ensureQuizStyles(doc);
+        panel.classList.remove("kite-quiz-results");
+        panel.classList.add("kite-quiz-runner");
         var dashboard = doc.getElementById("kite-quiz-dashboard");
         if (dashboard) dashboard.style.display = "none";
         ["pb", "sc", "ft"].forEach(function (id) {
@@ -3652,27 +4040,43 @@
           if (!returnToLessonFromQuiz()) showQuizDashboard(doc);
         });
         panel.appendChild(back);
-        var intro = doc.createElement("div");
-        intro.className = "kite-quiz-intro";
-        intro.textContent = state.quiz.module_title + " · " + state.quiz.difficulty +
-          " · Pass mark " + state.quiz.pass_threshold + "%";
-        panel.appendChild(intro);
+        var questionCard = doc.createElement("section");
+        questionCard.className = "kite-quiz-question-card";
+        questionCard.setAttribute("role", "region");
+        questionCard.setAttribute("aria-labelledby", "qt");
+        var context = doc.createElement("div");
+        context.className = "kite-quiz-context";
+        [
+          state.quiz.module_title,
+          state.quiz.difficulty,
+          "Pass mark " + state.quiz.pass_threshold + "%"
+        ].forEach(function (value) {
+          var item = doc.createElement("span");
+          item.textContent = value;
+          context.appendChild(item);
+        });
+        questionCard.appendChild(context);
         var kind = doc.createElement("span");
         kind.className = "kite-quiz-type";
         kind.textContent = quizQuestionTypeLabel(question.type);
-        panel.appendChild(kind);
+        questionCard.appendChild(kind);
         var heading = doc.createElement("h2");
         heading.id = "qt";
         heading.textContent = question.question;
-        panel.appendChild(heading);
+        questionCard.appendChild(heading);
+        var instruction = doc.createElement("p");
+        instruction.className = "kite-quiz-instruction";
+        instruction.textContent = "Choose the best answer, then continue. Your work saves on this device.";
+        questionCard.appendChild(instruction);
         if (question.code) {
           var code = doc.createElement("pre");
           code.className = "kite-quiz-code";
           code.setAttribute("aria-label", "Python code example");
           code.textContent = question.code;
-          panel.appendChild(code);
+          questionCard.appendChild(code);
         }
         var choices = doc.createElement("div");
+        choices.className = "kite-quiz-options";
         choices.setAttribute("role", "radiogroup");
         choices.setAttribute("aria-labelledby", "qt");
         question.options.forEach(function (optionText, index) {
@@ -3689,13 +4093,8 @@
           option.append(radio, label);
           choices.appendChild(option);
         });
-        panel.appendChild(choices);
-        if (state.index < state.questions.length - 1 && !Number.isInteger(state.answers[state.index])) {
-          var reminder = doc.createElement("p");
-          reminder.className = "kite-quiz-validation";
-          reminder.textContent = "Choose an answer before continuing. Your work is saved on this device.";
-          panel.appendChild(reminder);
-        }
+        questionCard.appendChild(choices);
+        panel.appendChild(questionCard);
         var count = doc.getElementById("cnt");
         if (count) count.textContent = (state.index + 1) + " / " + state.questions.length;
         var bar = doc.getElementById("bar");
@@ -3711,40 +4110,73 @@
       function renderQuizResult(doc, state, result) {
         var panel = doc.getElementById("sc");
         if (!panel) return;
+        panel.classList.remove("kite-quiz-runner");
+        panel.classList.add("kite-quiz-results");
         panel.textContent = "";
+        var hero = doc.createElement("section");
+        hero.className = "kite-quiz-result-hero";
+        var score = doc.createElement("div");
+        score.className = "kite-quiz-result-score";
+        score.setAttribute("role", "img");
+        score.setAttribute("aria-label", result.percentage + " percent, " + result.score + " of " + result.total + " correct");
+        score.style.setProperty("--quiz-score", Math.max(0, Math.min(100, result.percentage)) + "%");
+        score.style.setProperty("--score-color", result.passed ? "#23935b" : "#d59a38");
+        var percentage = doc.createElement("strong");
+        percentage.textContent = result.percentage + "%";
+        var scoreLabel = doc.createElement("span");
+        scoreLabel.textContent = "Your score";
+        score.append(percentage, scoreLabel);
+        var summaryCard = doc.createElement("div");
         var heading = doc.createElement("h2");
-        heading.textContent = result.score + " / " + result.total + " correct · " + result.percentage + "%";
-        panel.appendChild(heading);
+        heading.textContent = "Quiz complete";
+        summaryCard.appendChild(heading);
         var status = doc.createElement("p");
         status.className = result.passed ? "kite-quiz-result-pass" : "kite-quiz-result-fail";
         status.textContent = result.passed ? "Passed — you met the " + result.pass_threshold + "% pass mark." :
           "Not passed yet — review the lessons below and try again.";
-        panel.appendChild(status);
+        summaryCard.appendChild(status);
         var summary = doc.createElement("p");
         summary.textContent = result.guest ?
           "This guest result is saved in this browser on this device." :
           "Attempt " + result.attempt_number + " is saved to your learning progress." +
             (result.xp_awarded ? " You earned " + result.xp_awarded + " XP." : "");
-        panel.appendChild(summary);
+        summaryCard.appendChild(summary);
+        var resultStats = doc.createElement("div");
+        resultStats.className = "kite-quiz-result-stats";
+        [
+          result.score + " / " + result.total + " correct",
+          "Pass mark " + result.pass_threshold + "%"
+        ].concat(result.xp_awarded ? ["+" + result.xp_awarded + " XP"] : []).forEach(function (value) {
+          var stat = doc.createElement("span");
+          stat.textContent = value;
+          resultStats.appendChild(stat);
+        });
+        summaryCard.appendChild(resultStats);
+        hero.append(score, summaryCard);
+        panel.appendChild(hero);
         (result.feedback || []).forEach(function (item, index) {
           var section = doc.createElement("section");
-          section.className = "kite-quiz-feedback";
+          section.className = "kite-quiz-feedback" + (item.correct ? " is-correct" : " is-review");
           var question = doc.createElement("h3");
           question.textContent = "Question " + (index + 1) + " · " +
             (item.correct ? "Correct" : "Review");
           var prompt = doc.createElement("p");
+          prompt.className = "kite-quiz-feedback-question";
           prompt.textContent = item.question;
           var selected = doc.createElement("p");
+          selected.className = "kite-quiz-feedback-answer";
           selected.textContent = "Your answer: " + (item.your_answer === null ? "No answer" : item.your_answer);
           var correct = doc.createElement("p");
+          correct.className = "kite-quiz-feedback-answer";
           correct.textContent = "Correct answer: " + item.correct_option;
           var explanation = doc.createElement("p");
+          explanation.className = "kite-quiz-feedback-explanation";
           explanation.textContent = item.explanation;
           section.append(question, prompt, selected, correct, explanation);
           panel.appendChild(section);
         });
         var recommendations = doc.createElement("section");
-        recommendations.className = "kite-assessment-section";
+        recommendations.className = "kite-quiz-recommendations";
         var recommendationHeading = doc.createElement("h3");
         recommendationHeading.textContent = "Recommended revision";
         recommendations.appendChild(recommendationHeading);
@@ -3929,6 +4361,57 @@
           if (error.message.indexOf("Kite Premium") >= 0) navigate("preferences");
         });
       }
+      function ensureChallengeStyles(doc) {
+        if (doc.getElementById("kite-challenge-styles")) return;
+        var style = doc.createElement("style");
+        style.id = "kite-challenge-styles";
+        style.textContent =
+          "#q.card{color:#f2f6ff;background:linear-gradient(145deg,#142449,#0c1733);border-color:#344b78;box-shadow:0 10px 24px rgba(2,8,24,.18)}" +
+          "#q .challenge-topic{display:inline-flex;max-width:100%;padding:5px 9px;border:1px solid rgba(146,183,255,.25);border-radius:999px;background:rgba(105,151,238,.12);color:#c6d9ff;font-size:11px;font-weight:700;line-height:1.35}" +
+          "#q .challenge-task{margin:11px 0 0;color:#f2f6ff;font-size:16px;font-weight:650;line-height:1.55}" +
+          "#q .challenge-plan{margin-top:13px;padding-top:11px;border-top:1px solid rgba(184,204,242,.2)}" +
+          "#q .challenge-plan h2{margin:0 0 7px;color:#dbe7ff;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}" +
+          "#q .challenge-plan ol{display:grid;gap:5px;margin:0;padding-left:20px;color:#c2d0eb;font-size:12px;line-height:1.45}" +
+          "#q .challenge-plan li{padding-left:2px}";
+        doc.head.appendChild(style);
+      }
+      function renderChallengeBrief(doc, challenge) {
+        var panel = doc.getElementById("q");
+        if (!panel) return;
+        var planMarker = " Plan before coding:";
+        var markerIndex = challenge.description.indexOf(planMarker);
+        var task = markerIndex >= 0
+          ? challenge.description.slice(0, markerIndex).trim()
+          : challenge.description;
+        panel.textContent = "";
+        panel.setAttribute("role", "region");
+        panel.setAttribute("aria-label", "Challenge instructions");
+        var topic = doc.createElement("span");
+        topic.className = "challenge-topic";
+        topic.textContent = challenge.module_title || "Python challenge";
+        var description = doc.createElement("p");
+        description.className = "challenge-task";
+        description.textContent = task;
+        panel.append(topic, description);
+        if (markerIndex >= 0) {
+          var plan = doc.createElement("div");
+          plan.className = "challenge-plan";
+          var heading = doc.createElement("h2");
+          heading.textContent = "A simple plan";
+          var steps = doc.createElement("ol");
+          [
+            "Identify the inputs and expected output; trace the example by hand.",
+            "Test the example and, when inputs vary, a boundary case. Compute from the provided data instead of hard-coding.",
+            "After it passes, explain which Python rule made your solution work."
+          ].forEach(function (step) {
+            var item = doc.createElement("li");
+            item.textContent = step;
+            steps.appendChild(item);
+          });
+          plan.append(heading, steps);
+          panel.appendChild(plan);
+        }
+      }
       function hydrateChallenge(doc, selectedId) {
         api("/api/challenges").then(function (catalog) {
           var requested = selectedId || sessionStorage.getItem("kite.challengeId") || "hello-world";
@@ -3943,8 +4426,9 @@
           });
           sessionStorage.setItem("kite.challengeId", selected.id);
           doc.documentElement.kiteChallenge = selected;
+          ensureChallengeStyles(doc);
           setText(doc, "header h1", selected.title);
-          setText(doc, "#q", selected.description);
+          renderChallengeBrief(doc, selected);
           setText(doc, "#pts", selected.xp + " pts");
           setText(doc, "#tc", "0 / " + selected.test_count);
           var editor = doc.getElementById("ed");
@@ -4074,6 +4558,82 @@
         };
       }
 
+      var achievementArtwork = [
+        "/assets/achievements/first-lesson.svg",
+        "/assets/achievements/quiz-master.svg",
+        "/assets/achievements/coding-star.svg",
+        "/assets/achievements/python-pro.svg",
+        "/assets/achievements/12-day-streak.svg",
+        "/assets/achievements/bug-hunter.svg",
+        "/assets/achievements/top-10.svg",
+        "/assets/achievements/certified.svg"
+      ];
+      var achievementPreviewColors = [
+        ["#ffd75e", "#e8960c"],
+        ["#ffa24d", "#e2641a"],
+        ["#6aa8ff", "#1d55d6"],
+        ["#e7684f", "#9c2a1a"],
+        ["#ffb347", "#e2501a"],
+        ["#9a8cff", "#5a3fd0"],
+        ["#4cd0a0", "#168a63"],
+        ["#5ab0ff", "#1a5fd0"]
+      ];
+      function isLocalPreviewEnabled(parameter) {
+        var host = parent.location.hostname;
+        return (host === "localhost" || host === "127.0.0.1") &&
+          new URLSearchParams(parent.location.search).get(parameter) === "all";
+      }
+      function isAchievementPreview() {
+        return isLocalPreviewEnabled("achievementPreview");
+      }
+      function isPremiumLessonPreview() {
+        return isLocalPreviewEnabled("premiumPreview");
+      }
+      function addAchievementArtwork(doc, badgeSvg, index) {
+        var imagePath = achievementArtwork[index];
+        if (!badgeSvg || !imagePath || badgeSvg.querySelector("image[data-kite-art]")) return;
+        var backing = doc.createElementNS("http://www.w3.org/2000/svg", "circle");
+        backing.setAttribute("data-kite-art-background", "true");
+        backing.setAttribute("cx", "32");
+        backing.setAttribute("cy", "30");
+        backing.setAttribute("r", "16");
+        backing.setAttribute("fill", "#fff");
+        backing.setAttribute("fill-opacity", ".92");
+        var image = doc.createElementNS("http://www.w3.org/2000/svg", "image");
+        image.setAttribute("data-kite-art", "true");
+        image.setAttribute("href", imagePath);
+        image.setAttribute("x", "17");
+        image.setAttribute("y", "15");
+        image.setAttribute("width", "30");
+        image.setAttribute("height", "30");
+        image.setAttribute("preserveAspectRatio", "xMidYMid meet");
+        var lock = badgeSvg.querySelector('circle[cx="50"][cy="48"]');
+        badgeSvg.insertBefore(backing, lock || null);
+        badgeSvg.insertBefore(image, lock || null);
+      }
+      function applyAchievementPreviewArtwork(badgeSvg, index) {
+        var colors = achievementPreviewColors[index];
+        if (!badgeSvg || !colors) return;
+        var stops = badgeSvg.querySelectorAll("linearGradient stop");
+        if (stops.length >= 2) {
+          stops[0].setAttribute("stop-color", colors[0]);
+          stops[1].setAttribute("stop-color", colors[1]);
+        }
+        Array.prototype.filter.call(badgeSvg.children, function (child) {
+          return child.localName === "path";
+        }).slice(0, 2).forEach(function (ribbon) {
+          ribbon.setAttribute("fill", colors[1]);
+        });
+        var artwork = badgeSvg.querySelector("image[data-kite-art]");
+        if (!artwork) return;
+        var next = artwork.nextElementSibling;
+        while (next) {
+          var following = next.nextElementSibling;
+          next.remove();
+          next = following;
+        }
+      }
+
       function hydrateProgress(doc, me) {
         var dataRequest = me
           ? Promise.all([api("/api/progress"), api("/api/modules")]).then(function (values) {
@@ -4099,6 +4659,11 @@
           var percent = Number(data.completion_percent) || 0;
           var catalog = Array.isArray(data.achievement_catalog) ? data.achievement_catalog : [];
           var names = catalog.map(function (item) { return item.name; });
+          var achievementPreview = isAchievementPreview();
+          if (achievementPreview) {
+            data.achievements = names;
+            data.achievement_count = names.length;
+          }
           var earned = new Set(data.achievements);
           doc.documentElement.dataset.kiteAchievements = JSON.stringify(data.achievements);
           function applyProgress() {
@@ -4117,13 +4682,24 @@
               skillValue.textContent = data.completed_modules + " / " + data.total_modules;
             }
             Array.prototype.forEach.call(doc.querySelectorAll("[data-b]"), function (badge) {
-              var name = names[Number(badge.getAttribute("data-b"))];
+              var index = Number(badge.getAttribute("data-b"));
+              var name = names[index];
               var on = earned.has(name);
+              var badgeSvg = badge.querySelector("svg");
+              addAchievementArtwork(doc, badgeSvg, index);
+              if (achievementPreview) {
+                badge.classList.remove("off");
+                applyAchievementPreviewArtwork(badgeSvg, index);
+              }
               badge.style.opacity = on ? "1" : "0.5";
-              badge.setAttribute("aria-label", name + (on ? ", earned" : ", locked"));
+              badge.setAttribute("aria-label", name +
+                (on ? achievementPreview ? ", earned in preview" : ", earned" : ", locked"));
             });
             var summary = doc.querySelector(".lead");
-            if (summary) summary.textContent = data.guest
+            if (summary && achievementPreview) {
+              summary.textContent = "Preview only — all " + names.length +
+                " badges shown as earned. Your progress is unchanged.";
+            } else if (summary) summary.textContent = data.guest
               ? data.achievement_count + " of " + data.total_achievements +
                 " badges earned from progress saved on this device."
               : data.achievement_count + " of " + data.total_achievements +
@@ -4397,6 +4973,90 @@
           true
         );
       }
+      function refreshNotificationBadge(doc) {
+        if (!token()) {
+          var guestUnread = readGuestNotifications().filter(function (item) { return !item.read; }).length;
+          updateNotificationBadge(doc, guestUnread);
+          return Promise.resolve(guestUnread);
+        }
+        return api("/api/notifications/unread-count").then(function (value) {
+          var count = Number(value.count) || 0;
+          updateNotificationBadge(doc, count);
+          return count;
+        }).catch(function (error) {
+          console.error("Could not refresh the notification badge.", error);
+          return null;
+        });
+      }
+      function syncGuestNotificationCenter(doc) {
+        var existing = readGuestNotifications();
+        if (!guestNotificationsEnabled()) {
+          updateNotificationBadge(doc, existing.filter(function (item) { return !item.read; }).length);
+          return;
+        }
+        var today = new Date().toISOString().slice(0, 10);
+        var progress = readGuestProgress(doc);
+        var lastActivityDay = progress.updated_at ? progress.updated_at.slice(0, 10) : null;
+        var remindedDay = null;
+        try { remindedDay = window.localStorage.getItem(guestReminderKey); }
+        catch (error) { console.error("Could not read guest reminder history.", error); }
+        if (lastActivityDay && lastActivityDay < today && remindedDay !== today) {
+          recordGuestNotification(
+            "daily-reminder:" + today,
+            "Your daily Python practice",
+            "A short practice session today keeps your skills moving. Pick up where you left off.",
+            "learn",
+            "reminders"
+          );
+          try { window.localStorage.setItem(guestReminderKey, today); }
+          catch (error) { console.error("Could not save guest reminder history.", error); }
+        }
+        var delivered = [];
+        try {
+          var saved = JSON.parse(window.localStorage.getItem(guestAnnouncementsKey) || "[]");
+          if (Array.isArray(saved)) delivered = saved.filter(function (id) {
+            return typeof id === "string" && id.length <= 120;
+          });
+        } catch (error) {
+          console.error("Could not read guest update history.", error);
+        }
+        api("/api/notifications/updates").then(function (announcements) {
+          if (!Array.isArray(announcements)) throw new Error("The Kite updates feed returned an invalid response.");
+          announcements.forEach(function (announcement) {
+            if (!announcement || typeof announcement.id !== "string" ||
+                typeof announcement.title !== "string" || typeof announcement.body !== "string" ||
+                delivered.indexOf(announcement.id) >= 0) return;
+            recordGuestNotification(
+              "announcement:" + announcement.id,
+              announcement.title,
+              announcement.body,
+              announcement.target_route,
+              "updates"
+            );
+            delivered.push(announcement.id);
+          });
+          try { window.localStorage.setItem(guestAnnouncementsKey, JSON.stringify(delivered.slice(-100))); }
+          catch (error) { console.error("Could not save guest update history.", error); }
+          refreshNotificationBadge(doc);
+          if (route === "notifications") hydrateGuestNotifications(doc, "all");
+        }).catch(function (error) {
+          console.error("Could not load Kite updates.", error);
+          refreshNotificationBadge(doc);
+        });
+      }
+      function syncNotificationCenter(doc, me) {
+        if (!me) {
+          syncGuestNotificationCenter(doc);
+          return;
+        }
+        api("/api/notifications/sync", {}, "POST").then(function (result) {
+          updateNotificationBadge(doc, Number(result.count) || 0);
+          if (route === "notifications") hydrateNotifications(doc, "all");
+        }).catch(function (error) {
+          console.error("Could not synchronize Kite notifications.", error);
+          refreshNotificationBadge(doc);
+        });
+      }
       function quizQuestionIndex(doc) {
         var match = (doc.getElementById("cnt") || {}).textContent.match(/(\d+)\s*\/\s*(\d+)/);
         return match ? Number(match[1]) - 1 : -1;
@@ -4633,6 +5293,7 @@
           sessionStorage.removeItem(pendingPlanKey);
           var state = doc.getElementById("kite-plan-state");
           if (state) state.textContent = subscription.premium ? "Kite Premium" : "Kite Free";
+          refreshVisibleNotificationBadge(doc);
           tell(doc, subscription.premium ? "Kite Premium is active." : "Purchase verification is pending.", false);
         });
       }).catch(function (error) {
@@ -4717,20 +5378,29 @@
       }
       if (route === "learn" && target.dataset.kiteLesson) {
         sessionStorage.setItem("kite.lessonId", target.dataset.kiteLesson);
-        recordGuestLesson(doc, target.dataset.kiteLesson, false);
+        if (target.dataset.kitePreview !== "true") {
+          recordGuestLesson(doc, target.dataset.kiteLesson, false);
+        }
       }
       if (route === "home" && target.getAttribute("data-t") && target.getAttribute("data-t").indexOf("Lesson:") === 0) {
         if (!sessionStorage.getItem("kite.lessonId")) sessionStorage.setItem("kite.lessonId", "python-variables");
         recordGuestLesson(doc, sessionStorage.getItem("kite.lessonId"), false);
       }
       if (route === "lesson" && target.id === "next") {
+        var currentLesson = doc.documentElement.kiteLesson;
+        if (currentLesson && currentLesson.preview_only) return;
         var activeLesson = sessionStorage.getItem("kite.lessonId") || "python-variables";
         if (token()) {
           api("/api/lessons/" + encodeURIComponent(activeLesson) + "/complete", {}, "POST")
+            .then(function () {
+              refreshNotificationBadge(doc);
+              tell(doc, "Lesson completed. Your learning progress has been saved.", false);
+            })
             .catch(function (error) { tell(doc, error.message, true); });
         } else {
           var lessonData = doc.documentElement.kiteLesson;
           recordGuestLesson(doc, activeLesson, true, lessonData && lessonData.xp_reward);
+          refreshNotificationBadge(doc);
           tell(doc, "Lesson progress is stored on this device only until you sign in.", false);
         }
       }
@@ -5133,21 +5803,10 @@
           return;
         }
         if (activePlaygroundRun) return;
-        var executionId;
-        var guestExecutionToken;
-        try {
-          executionId = createPlaygroundExecutionId(doc.defaultView);
-          guestExecutionToken = createPlaygroundExecutionId(doc.defaultView, 32);
-        }
-        catch (error) {
-          tell(doc, "The Python editor couldn't prepare this run. Please reload and try again.", true);
-          return;
-        }
         var runState = {
-          id: executionId,
           doc: doc,
           cancelled: false,
-          guestToken: guestExecutionToken
+          workerRun: startPythonWorker(doc, [submittedCode])
         };
         activePlaygroundRun = runState;
         var stopButton = doc.getElementById("kite-stop");
@@ -5162,17 +5821,10 @@
         target.disabled = true;
         output.textContent = "Running…";
         sessionStorage.setItem(playgroundOutputKey, "Running…");
-        api("/api/execution/run", {
-          code: submittedCode,
-          execution_id: executionId,
-          guest_token: guestExecutionToken
-        }).then(function (result) {
+        runState.workerRun.promise.then(function (results) {
           if (runState.cancelled) output.textContent = "Execution stopped.";
           else {
-            if (!result || typeof result.stdout !== "string" || typeof result.stderr !== "string" ||
-                !(result.error === null || typeof result.error === "string")) {
-              throw new Error("The Python runner returned an invalid response.");
-            }
+            var result = results[0];
             var outputParts = [];
             if (result.stdout) outputParts.push(result.stdout);
             if (result.stderr) outputParts.push("stderr:\n" + result.stderr);
@@ -5181,10 +5833,12 @@
               ? "Execution completed."
               : "Execution completed with no output.");
             output.textContent = outputParts.join("\n\n");
+            api("/api/playground/result", { error: Boolean(result.error) })
+              .catch(function (error) { console.warn("Could not save Playground error progress.", error); });
           }
           sessionStorage.setItem(playgroundOutputKey, output.textContent);
         }).catch(function (error) {
-          output.textContent = error.message;
+          output.textContent = runState.cancelled ? "Execution stopped." : error.message;
           sessionStorage.setItem(playgroundOutputKey, output.textContent);
         }).finally(function () {
           if (activePlaygroundRun === runState) activePlaygroundRun = null;
@@ -5225,9 +5879,19 @@
         var editor = doc.getElementById("ed");
         var results = doc.getElementById("res");
         if (!editor || !results) return;
+        if (!challenge || !Array.isArray(challenge.tests) || !challenge.tests.length) {
+          setText(doc, "#tc", "Challenge tests are unavailable. Reload and try again.");
+          return;
+        }
         results.textContent = "";
         setText(doc, "#tc", "Running tests...");
-        api("/api/challenges/" + encodeURIComponent(challengeId) + "/submit", { code: editor.value }).then(function (result) {
+        var code = editor.value;
+        var tests = challenge.tests.map(function (prelude) { return (prelude ? prelude + "\n" : "") + code; });
+        startPythonWorker(doc, tests).promise.then(function (executionResults) {
+          return api("/api/challenges/" + encodeURIComponent(challengeId) + "/submit", {
+            results: executionResults
+          });
+        }).then(function (result) {
           var passed = result.results.filter(function (item) { return item.passed; }).length;
           setText(doc, "#tc", passed + " / " + result.results.length);
           result.results.forEach(function (item, index) {
@@ -5237,6 +5901,16 @@
             results.appendChild(line);
           });
           if (result.passed) {
+            if (result.guest && guestNotificationsEnabled()) {
+              recordGuestNotification(
+                "challenge-completed:" + challengeId,
+                "Coding challenge complete",
+                "You passed " + challenge.title + ". Your result is saved on this device.",
+                "challenge",
+                "learning"
+              );
+            }
+            refreshNotificationBadge(doc);
             setText(doc, "#wt", result.guest ? "Challenge passed!" : "Challenge complete!");
             setText(doc, "#wp", result.guest ? "Guest attempt · 0 XP" : "+" + result.xp_awarded + " XP");
             setText(doc, "#wtot", result.guest
@@ -5335,12 +6009,24 @@
           }),
           submission_id: submissionId
         }).then(function (result) {
-          if (result.guest) storeGuestQuizAttempt(quizState.id, result);
+          if (result.guest) {
+            storeGuestQuizAttempt(quizState.id, result);
+            if (guestNotificationsEnabled()) {
+              recordGuestNotification(
+                "quiz-result:" + quizState.id + ":" + submissionId,
+                "Quiz result saved",
+                "You scored " + result.score + "/" + result.total + " (" + result.percentage + "%).",
+                "quiz",
+                "learning"
+              );
+            }
+          }
           removeQuizDraft(quizState.id);
           if (validation) validation.textContent = "";
           target.removeAttribute("aria-busy");
           sessionStorage.setItem(completedQuizResultKey, JSON.stringify({ id: quizState.id, result: result }));
           renderQuizResult(doc, quizState, result);
+          refreshNotificationBadge(doc);
           tell(doc, result.guest ? "Quiz result saved on this device." :
             "Quiz score saved." + (result.xp_awarded ? " +" + result.xp_awarded + " XP." : ""), false);
         }).catch(function (error) {
@@ -5382,7 +6068,19 @@
         setTimeout(function () {
           var data = doc.documentElement.dataset.kiteAchievements;
           var earned = data ? JSON.parse(data) : [];
-          setText(doc, "#bs", earned.indexOf(doc.getElementById("bn").textContent) >= 0 ? "Earned" : "Locked");
+          var index = Number(target.getAttribute("data-b"));
+          var badgeSvg = doc.querySelector("#bsv svg");
+          addAchievementArtwork(doc, badgeSvg, index);
+          if (isAchievementPreview()) {
+            applyAchievementPreviewArtwork(badgeSvg, index);
+            var status = doc.getElementById("bs");
+            if (status) {
+              status.textContent = "Preview earned";
+              status.className = "pill ok";
+            }
+          } else {
+            setText(doc, "#bs", earned.indexOf(doc.getElementById("bn").textContent) >= 0 ? "Earned" : "Locked");
+          }
         }, 0);
       }
       if (route === "preferences" && target.id === "sw") {
@@ -5404,6 +6102,7 @@
     function hydrateRouteData(me) {
       routeUser = me;
       hydrateShellUser(doc, me);
+      syncNotificationCenter(doc, me);
       if (route === "preferences") addSubscriptionSection(doc);
       if (route === "preferences") hydratePreferences(doc);
       if (route === "home") hydrateHome(doc, me);
