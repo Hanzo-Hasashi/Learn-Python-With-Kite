@@ -5873,8 +5873,27 @@
         setTimeout(function () { hydrateProfilePanel(doc, "achievements"); }, 0);
         return;
       }
-      if (route === "preferences" && target.dataset.v && token()) {
-        api("/api/settings", { theme: target.dataset.v }, "PATCH").catch(function (error) { tell(doc, error.message, true); });
+      if (route === "preferences" && ["light", "dark", "system"].indexOf(target.dataset.v) >= 0) {
+        var selectedTheme = target.dataset.v;
+        var shellRoot = parent.document.documentElement;
+        if (selectedTheme === "system") {
+          shellRoot.removeAttribute("data-theme");
+          doc.documentElement.removeAttribute("data-theme");
+        } else {
+          shellRoot.setAttribute("data-theme", selectedTheme);
+          doc.documentElement.setAttribute("data-theme", selectedTheme);
+        }
+        try {
+          var settings = JSON.parse(parent.localStorage.getItem("kiteset") || "{}");
+          settings.theme = selectedTheme;
+          parent.localStorage.setItem("kiteset", JSON.stringify(settings));
+        } catch (error) {
+          console.error("Could not save Kite theme preference locally.", error);
+        }
+        if (token()) {
+          api("/api/settings", { theme: selectedTheme }, "PATCH")
+            .catch(function (error) { tell(doc, error.message, true); });
+        }
       }
       if (route === "playground" && target.id === "run") {
         event.preventDefault();

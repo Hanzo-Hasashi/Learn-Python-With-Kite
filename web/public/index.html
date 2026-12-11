@@ -207,6 +207,8 @@ var CH='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="curr
  var b=document.createElement("button");b.className=x[2]||"";b.setAttribute("data-r",x[1]);b.innerHTML="<span>"+x[0].replace("&","&amp;")+"</span>"+CH;pn.appendChild(b)});
 function theme(){try{return JSON.parse(localStorage.getItem("kiteset")||"{}").theme||"system"}catch(e){return"system"}}
 function syncThemeChrome(){var t=theme(),dark=t==="dark"||(t==="system"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches),m=document.querySelector('meta[name="theme-color"]');if(m)m.content=dark?"#080e1b":"#edf3fc"}
+function syncThemePreference(){var t=theme(),root=document.documentElement;if(t==="system")root.removeAttribute("data-theme");else root.setAttribute("data-theme",t);syncThemeChrome()}
+window.addEventListener("storage",function(e){if(e.key==="kiteset"||e.key===null)syncThemePreference()});
 function polishLaunch(html){return html.replace("var TA=3.4,TB=1.2","var TA=2.9,TB=.9").replace("cl((t-6.8)/1)","cl((t-5.1)/.85)").replace("cl((t-4)/.9)","cl((t-3.25)/.7)").replace("cl((t-4.9)/.7)","cl((t-4.15)/.75)").replace("cl((t-5.1)/.6)","cl((t-4.2)/.6)").replace("(t-5.3)%7","(t-4.2)%7").replace("t>5.3&&sp<1","t>4.2&&sp<1")}
 syncThemeChrome();
 if(window.MutationObserver)new MutationObserver(syncThemeChrome).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
