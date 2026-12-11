@@ -37,6 +37,8 @@
   var completedQuizResultKey = "kite.completedQuizResult";
   var guestQuizAttemptsKey = "kite.guestQuizAttempts.v1";
   var quizDraftsKey = "kite.quizDrafts.v1";
+  var pythonRuntimeTimeout = 120000;
+  var pythonExecutionTimeout = 60000;
   var launchViews = ["sign-up", "log-in", "reset", "welcome", "done"];
   var knownRoutes = ["about", "challenge", "home", "launch", "leaderboard", "learn", "lesson",
     "notifications", "playground", "preferences", "profile", "progress", "quiz"];
@@ -49,6 +51,9 @@
   var busy = false;
   var oauthCallbackStarted = false;
   var activePlaygroundRun = null;
+  var pythonWorker = null;
+  var activePythonWorkerRequest = null;
+  var queuedPythonWorkerRequests = [];
   var routeUser = null;
   var shellUserRequest = null;
   var playgroundShortcutRequested = false;
@@ -1262,45 +1267,117 @@
       addToHeading("header h1");
     }
   }
-  function startPythonWorker(doc, codes) {
-    var worker;
-    var rejectRun;
-    var settled = false;
-    var timeout;
-    var promise = new Promise(function (resolve, reject) {
-      rejectRun = reject;
+  function finishPythonWorkerRequest(request, callback, value, terminateWorker) {
+    if (request.settled) return;
+    request.settled = true;
+    clearTimeout(request.timeout);
+    if (activePythonWorkerRequest === request) {
+      activePythonWorkerRequest = null;
+    } else {
+      var queuedIndex = queuedPythonWorkerRequests.indexOf(request);
+      if (queuedIndex >= 0) queuedPythonWorkerRequests.splice(queuedIndex, 1);
+    }
+    if (terminateWorker && pythonWorker) {
+      var workerToTerminate = pythonWorker;
+      pythonWorker = null;
+      workerToTerminate.terminate();
+    }
+    callback(value);
+    processNextPythonWorkerRequest();
+  }
+  function setPythonWorkerTimeout(request, delay, message) {
+    clearTimeout(request.timeout);
+    request.timeout = setTimeout(function () {
+      finishPythonWorkerRequest(request, request.reject, new Error(message), true);
+    }, delay);
+  }
+  function processNextPythonWorkerRequest() {
+    if (activePythonWorkerRequest || !queuedPythonWorkerRequests.length) return;
+    var request = queuedPythonWorkerRequests.shift();
+    activePythonWorkerRequest = request;
+    if (!pythonWorker) {
       try {
-        worker = new doc.defaultView.Worker("/assets/python-worker.js");
+        pythonWorker = new window.Worker("/assets/python-worker.js?v=runtime-2");
       } catch (error) {
-        reject(new Error("Your browser couldn't start the Python runtime."));
+        finishPythonWorkerRequest(request, request.reject,
+          new Error("Your browser couldn't start the Python runtime."), false);
         return;
       }
+      var worker = pythonWorker;
       worker.onmessage = function (event) {
-        if (event.data && Array.isArray(event.data.results)) finish(resolve, event.data.results);
-        else finish(reject, new Error(event.data?.error || "The Python runtime returned an invalid response."));
+        if (pythonWorker !== worker) return;
+        var activeRequest = activePythonWorkerRequest;
+        if (!activeRequest) return;
+        var message = event.data;
+        if (message && message.phase === "loading") {
+          setPythonWorkerTimeout(activeRequest, pythonRuntimeTimeout,
+            "The Python runtime timed out while starting. Check your connection and try again.");
+          if (activeRequest.onStatus) {
+            activeRequest.onStatus("Loading Python runtime. The first run may take a little while…");
+          }
+          return;
+        }
+        if (message && message.phase === "running") {
+          setPythonWorkerTimeout(activeRequest, pythonExecutionTimeout,
+            "Execution timed out after 60 seconds. Simplify the code or stop it and try again.");
+          if (activeRequest.onStatus) activeRequest.onStatus("Running Python code…");
+          return;
+        }
+        if (message && Array.isArray(message.results)) {
+          finishPythonWorkerRequest(activeRequest, activeRequest.resolve, message.results, false);
+        } else {
+          finishPythonWorkerRequest(activeRequest, activeRequest.reject,
+            new Error(message?.error || "The Python runtime returned an invalid response."), false);
+        }
       };
       worker.onerror = function (event) {
+        if (pythonWorker !== worker) return;
         event.preventDefault();
-        finish(reject, new Error("The browser Python runtime failed. Reload the page and try again."));
+        var activeRequest = activePythonWorkerRequest;
+        if (activeRequest) {
+          finishPythonWorkerRequest(activeRequest, activeRequest.reject,
+            new Error("The browser Python runtime failed. Reload the page and try again."), true);
+        } else if (pythonWorker) {
+          var failedWorker = pythonWorker;
+          pythonWorker = null;
+          failedWorker.terminate();
+        }
       };
-      timeout = setTimeout(function () {
-        finish(reject, new Error("Execution timed out after 15 seconds."));
-      }, 15000);
-      worker.postMessage({ codes: codes });
-    });
-
-    function finish(callback, value) {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timeout);
-      if (worker) worker.terminate();
-      callback(value);
+      worker.onmessageerror = function () {
+        if (pythonWorker !== worker) return;
+        var activeRequest = activePythonWorkerRequest;
+        if (activeRequest) {
+          finishPythonWorkerRequest(activeRequest, activeRequest.reject,
+            new Error("The browser Python runtime returned an unreadable response."), true);
+        } else if (pythonWorker) {
+          var unreadableWorker = pythonWorker;
+          pythonWorker = null;
+          unreadableWorker.terminate();
+        }
+      };
     }
-
+    setPythonWorkerTimeout(request, pythonRuntimeTimeout,
+      "The Python runtime timed out while starting. Check your connection and try again.");
+    try {
+      pythonWorker.postMessage({ codes: request.codes });
+    } catch (error) {
+      finishPythonWorkerRequest(request, request.reject,
+        new Error("The submitted Python code could not be sent to the runtime."), true);
+    }
+  }
+  function startPythonWorker(codes, onStatus) {
+    var request = { codes: codes, onStatus: onStatus, settled: false, timeout: null };
+    request.promise = new Promise(function (resolve, reject) {
+      request.resolve = resolve;
+      request.reject = reject;
+    });
+    queuedPythonWorkerRequests.push(request);
+    processNextPythonWorkerRequest();
     return {
-      promise: promise,
+      promise: request.promise,
       cancel: function () {
-        if (!settled) finish(rejectRun, new Error("Execution stopped."));
+        finishPythonWorkerRequest(request, request.reject, new Error("Execution stopped."),
+          activePythonWorkerRequest === request);
       }
     };
   }
@@ -1315,6 +1392,7 @@
     editor.dataset.kiteEnhanced = "true";
 
     var initialCode = editor.defaultValue || editor.value;
+    editor.defaultValue = initialCode;
     var pendingCode = sessionStorage.getItem(pendingPlaygroundCodeKey);
     var sessionCode = sessionStorage.getItem(playgroundCodeKey);
     var savedCode = null;
@@ -1325,7 +1403,7 @@
     if (pendingCode !== null) sessionStorage.removeItem(pendingPlaygroundCodeKey);
 
     var style = doc.createElement("style");
-    style.textContent = ".kite-playground-exit{min-width:42px;padding:0 8px}.kite-playground-controls{display:flex;align-items:center;gap:5px;flex:0 0 auto}.kite-playground-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.kite-playground-actions b{flex:1}.kite-playground-actions .kite-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}.kite-playground-actions .btn{height:30px;padding:0 8px;font-size:12px}.kite-playground-actions .btn:disabled{opacity:.55;cursor:default}@media(max-width:420px){header.top{display:grid;grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:'exit logo title' 'controls controls controls';column-gap:5px;row-gap:8px}header.top>.kite-playground-exit{grid-area:exit}header.top>img.kite-python-logo{grid-area:logo}header.top>h1{grid-area:title;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header.top>.kite-playground-controls{grid-area:controls;width:100%;justify-content:space-between}.kite-playground-actions .kite-actions{gap:4px}.kite-playground-actions .btn{padding:0 6px;font-size:11px}}";
+    style.textContent = ".kite-playground-exit{min-width:42px;padding:0 8px}.kite-playground-controls{display:flex;align-items:center;gap:5px;flex:0 0 auto}.kite-playground-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line)}.kite-playground-actions b{flex:1}.kite-playground-actions .kite-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}.kite-playground-actions .btn{height:30px;padding:0 8px;font-size:12px}.kite-playground-actions .btn:disabled{opacity:.55;cursor:default}#out[aria-busy=true]{color:var(--mut);font-style:italic}@media(max-width:420px){header.top{display:grid;grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:'exit logo title' 'controls controls controls';column-gap:5px;row-gap:8px}header.top>.kite-playground-exit{grid-area:exit}header.top>img.kite-python-logo{grid-area:logo}header.top>h1{grid-area:title;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header.top>.kite-playground-controls{grid-area:controls;width:100%;justify-content:space-between}.kite-playground-actions .kite-actions{gap:4px}.kite-playground-actions .btn{padding:0 6px;font-size:11px}}";
     doc.head.appendChild(style);
 
     var exit = doc.createElement("button");
@@ -1398,6 +1476,8 @@
     }
     function setOutput(text) {
       output.textContent = text;
+      output.classList.remove("err");
+      output.removeAttribute("aria-busy");
       persistOutput();
     }
     function saveCode() {
@@ -1519,6 +1599,7 @@
       stop.textContent = "Stopping…";
       active.cancelled = true;
       if (active.workerRun) active.workerRun.cancel();
+      output.classList.remove("err");
       setOutput("Execution stopped.");
     });
     if (run) run.title = "Run code (Ctrl/Command+Enter)";
@@ -1526,6 +1607,7 @@
 
     var savedOutput = sessionStorage.getItem(playgroundOutputKey);
     output.textContent = savedOutput === null ? "Run code to see output." : savedOutput;
+    output.classList.remove("err");
     dispatchEditorInput();
   }
   var legalDocuments = {
@@ -5800,6 +5882,8 @@
         var submittedCode = editor.value;
         if (!submittedCode.trim()) {
           output.textContent = "Enter Python code before running.";
+          output.classList.add("err");
+          output.removeAttribute("aria-busy");
           sessionStorage.setItem(playgroundOutputKey, output.textContent);
           tell(doc, "Enter Python code before running.", true);
           return;
@@ -5808,10 +5892,17 @@
         var runState = {
           doc: doc,
           cancelled: false,
-          workerRun: startPythonWorker(doc, [submittedCode])
+          workerRun: null
         };
         activePlaygroundRun = runState;
+        runState.workerRun = startPythonWorker([submittedCode], function (status) {
+          if (activePlaygroundRun !== runState || runState.cancelled) return;
+          output.textContent = status;
+          sessionStorage.setItem(playgroundOutputKey, status);
+        });
         var stopButton = doc.getElementById("kite-stop");
+        var resetDuringRun = doc.getElementById("reset");
+        var clearDuringRun = doc.getElementById("kite-clear-console");
         if (stopButton) {
           stopButton.hidden = false;
           stopButton.style.display = "flex";
@@ -5821,8 +5912,12 @@
         target.hidden = true;
         target.style.display = "none";
         target.disabled = true;
-        output.textContent = "Running…";
-        sessionStorage.setItem(playgroundOutputKey, "Running…");
+        output.classList.remove("err");
+        output.setAttribute("aria-busy", "true");
+        output.textContent = "Starting Python runtime…";
+        sessionStorage.setItem(playgroundOutputKey, output.textContent);
+        if (resetDuringRun) resetDuringRun.disabled = true;
+        if (clearDuringRun) clearDuringRun.disabled = true;
         runState.workerRun.promise.then(function (results) {
           if (runState.cancelled) output.textContent = "Execution stopped.";
           else {
@@ -5835,18 +5930,23 @@
               ? "Execution completed."
               : "Execution completed with no output.");
             output.textContent = outputParts.join("\n\n");
+            output.classList.toggle("err", Boolean(result.error));
             api("/api/playground/result", { error: Boolean(result.error) })
               .catch(function (error) { console.warn("Could not save Playground error progress.", error); });
           }
           sessionStorage.setItem(playgroundOutputKey, output.textContent);
         }).catch(function (error) {
           output.textContent = runState.cancelled ? "Execution stopped." : error.message;
+          output.classList.toggle("err", !runState.cancelled);
           sessionStorage.setItem(playgroundOutputKey, output.textContent);
         }).finally(function () {
           if (activePlaygroundRun === runState) activePlaygroundRun = null;
+          output.removeAttribute("aria-busy");
           target.hidden = false;
           target.style.display = "flex";
           target.disabled = false;
+          if (resetDuringRun) resetDuringRun.disabled = false;
+          if (clearDuringRun) clearDuringRun.disabled = false;
           if (stopButton) {
             stopButton.hidden = true;
             stopButton.style.display = "none";
@@ -5868,6 +5968,8 @@
           var editor = doc.getElementById("code");
           if (output) {
             output.textContent = "Run code to see output.";
+            output.classList.remove("err");
+            output.removeAttribute("aria-busy");
             sessionStorage.setItem(playgroundOutputKey, output.textContent);
           }
           if (editor) editor.dispatchEvent(new doc.defaultView.Event("input", { bubbles: true }));
@@ -5889,7 +5991,7 @@
         setText(doc, "#tc", "Running tests...");
         var code = editor.value;
         var tests = challenge.tests.map(function (prelude) { return (prelude ? prelude + "\n" : "") + code; });
-        startPythonWorker(doc, tests).promise.then(function (executionResults) {
+        startPythonWorker(tests).promise.then(function (executionResults) {
           return api("/api/challenges/" + encodeURIComponent(challengeId) + "/submit", {
             results: executionResults
           });

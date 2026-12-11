@@ -2,6 +2,7 @@
 
 var MAX_OUTPUT = 20000;
 var MAX_CODE = 22000;
+var pyodidePromise = null;
 
 function appendOutput(current, value) {
   if (current.length >= MAX_OUTPUT) return current;
@@ -21,6 +22,21 @@ function formatResult(result) {
   };
 }
 
+function loadPythonRuntime() {
+  if (!pyodidePromise) {
+    pyodidePromise = Promise.resolve().then(function () {
+      self.importScripts("/pyodide/pyodide.js");
+      return self.loadPyodide({
+        indexURL: new URL("/pyodide/", self.location.origin).href
+      });
+    }).catch(function (error) {
+      pyodidePromise = null;
+      throw error;
+    });
+  }
+  return pyodidePromise;
+}
+
 self.onmessage = async function (event) {
   var codes = event.data && event.data.codes;
   if (!Array.isArray(codes) || !codes.length || codes.length > 10 ||
@@ -30,10 +46,9 @@ self.onmessage = async function (event) {
   }
 
   try {
-    self.importScripts("/pyodide/pyodide.js");
-    var pyodide = await self.loadPyodide({
-      indexURL: new URL("/pyodide/", self.location.origin).href
-    });
+    if (!pyodidePromise) self.postMessage({ phase: "loading" });
+    var pyodide = await loadPythonRuntime();
+    self.postMessage({ phase: "running" });
     var results = [];
 
     for (var code of codes) {

@@ -79,9 +79,9 @@ runtime role.
 - Account deletion uses Supabase Admin Auth and a Vercel Cron route. Keep
   `CRON_SECRET` private and test the reconciliation route in Preview.
 - The Playground worker is served by Vercel with a restrictive Content
-  Security Policy. The browser enforces a 15-second execution timeout and
-  output cap; this is a learning environment, not a server-side isolation
-  guarantee.
+  Security Policy. The runtime has a two-minute startup timeout and a
+  60-second execution timeout, with output capped in the browser. This is a
+  learning environment, not a server-side isolation guarantee.
 - Existing production data and third-party integrations have not been
   migrated or verified by this repository change. Apply database changes
   through the production review process and validate a Preview deployment

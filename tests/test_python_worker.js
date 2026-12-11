@@ -13,6 +13,7 @@ const workerSource = fs.readFileSync(
 
 function createWorker(runPythonAsync) {
   const messages = [];
+  let loadCount = 0;
   let stdout;
   let stderr;
   const scope = {
@@ -22,6 +23,7 @@ function createWorker(runPythonAsync) {
     },
     loadPyodide: async ({ indexURL }) => {
       assert.equal(indexURL, 'https://kite.example/pyodide/');
+      loadCount += 1;
       return {
         setStdout: ({ batched }) => { stdout = batched; },
         setStderr: ({ batched }) => { stderr = batched; },
@@ -33,7 +35,7 @@ function createWorker(runPythonAsync) {
   };
   scope.self = scope;
   vm.runInNewContext(workerSource, { self: scope, URL });
-  return { scope, messages };
+  return { scope, messages, get loadCount() { return loadCount; } };
 }
 
 test('runs submitted code in Pyodide and returns captured output', async () => {
@@ -45,10 +47,15 @@ test('runs submitted code in Pyodide and returns captured output', async () => {
 
   await worker.scope.onmessage({ data: { codes: ['print("Kite")'] } });
 
-  assert.equal(worker.messages.length, 1);
-  assert.equal(worker.messages[0].results[0].stdout, 'Kite\n');
-  assert.equal(worker.messages[0].results[0].stderr, '');
-  assert.equal(worker.messages[0].results[0].error, null);
+  const result = worker.messages.at(-1).results[0];
+  assert.equal(result.stdout, 'Kite\n');
+  assert.equal(result.stderr, '');
+  assert.equal(result.error, null);
+  assert.deepEqual(worker.messages.map((message) => message.phase || 'results'), [
+    'loading',
+    'running',
+    'results',
+  ]);
 });
 
 test('bounds captured output and returns Python exceptions as results', async () => {
@@ -59,10 +66,43 @@ test('bounds captured output and returns Python exceptions as results', async ()
 
   await worker.scope.onmessage({ data: { codes: ['print("large")', 'raise ValueError'] } });
 
-  const [large, failed] = worker.messages[0].results;
+  const [large, failed] = worker.messages.at(-1).results;
   assert.ok(large.stdout.length <= 20020);
   assert.match(large.stdout, /\[Output truncated\]/);
   assert.equal(failed.error, 'Error: ValueError: invalid value');
+});
+
+test('reuses the initialized Pyodide runtime for subsequent runs', async () => {
+  const worker = createWorker(async () => {});
+
+  await worker.scope.onmessage({ data: { codes: ['print("first")'] } });
+  await worker.scope.onmessage({ data: { codes: ['print("second")'] } });
+
+  assert.equal(worker.loadCount, 1);
+  assert.equal(worker.messages.filter((message) => Array.isArray(message.results)).length, 2);
+});
+
+test('retries Pyodide initialization after a startup failure', async () => {
+  const worker = createWorker(async () => {});
+  const loadPyodide = worker.scope.loadPyodide;
+  let shouldFail = true;
+  worker.scope.loadPyodide = async (options) => {
+    if (shouldFail) {
+      shouldFail = false;
+      throw new Error('Temporary runtime download failure');
+    }
+    return loadPyodide(options);
+  };
+
+  await worker.scope.onmessage({ data: { codes: ['print("first")'] } });
+  assert.equal(worker.messages.at(-1).error, 'The browser Python runtime could not be started.');
+
+  await worker.scope.onmessage({ data: { codes: ['print("second")'] } });
+  assert.deepEqual(worker.messages.slice(-3).map((message) => message.phase || 'results'), [
+    'loading',
+    'running',
+    'results',
+  ]);
 });
 
 test('rejects invalid worker payloads without loading the runtime', async () => {
