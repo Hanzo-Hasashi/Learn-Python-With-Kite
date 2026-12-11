@@ -3960,9 +3960,6 @@
         doc.documentElement.kiteQuizState = null;
         hydrateQuizDashboard(doc);
       }
-      doc.defaultView.kiteOpenQuizList = function () {
-        showQuizDashboard(doc, true);
-      };
       function ensureQuizNavigation(doc, state) {
         var footer = doc.getElementById("ft");
         if (!footer) return;
@@ -4988,7 +4985,7 @@
           return null;
         });
       }
-      function syncGuestNotificationCenter(doc) {
+      function syncGuestNotificationCenter(doc, route) {
         var existing = readGuestNotifications();
         if (!guestNotificationsEnabled()) {
           updateNotificationBadge(doc, existing.filter(function (item) { return !item.read; }).length);
@@ -5044,9 +5041,9 @@
           refreshNotificationBadge(doc);
         });
       }
-      function syncNotificationCenter(doc, me) {
+      function syncNotificationCenter(doc, me, route) {
         if (!me) {
-          syncGuestNotificationCenter(doc);
+          syncGuestNotificationCenter(doc, route);
           return;
         }
         api("/api/notifications/sync", {}, "POST").then(function (result) {
@@ -5348,6 +5345,11 @@
       routeKey = "launch";
     }
     if (authCallback) route = "launch";
+    if (route === "quiz") {
+      doc.defaultView.kiteOpenQuizList = function () {
+        showQuizDashboard(doc, true);
+      };
+    }
     var sessionReady = restoreAuthentication();
     if (route.indexOf("access_token=") === 0 || route.indexOf("error=") === 0) route = "launch";
     function isCurrentRouteDocument() {
@@ -6102,7 +6104,7 @@
     function hydrateRouteData(me) {
       routeUser = me;
       hydrateShellUser(doc, me);
-      syncNotificationCenter(doc, me);
+      syncNotificationCenter(doc, me, route);
       if (route === "preferences") addSubscriptionSection(doc);
       if (route === "preferences") hydratePreferences(doc);
       if (route === "home") hydrateHome(doc, me);
