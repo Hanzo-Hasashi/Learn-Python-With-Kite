@@ -132,7 +132,7 @@
   }
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/sw.js?v=pwa-5", { scope: "/" }).catch(function (error) {
+    navigator.serviceWorker.register("/sw.js?v=pwa-6", { scope: "/" }).catch(function (error) {
       console.error("Kite's offline support could not be registered.", error);
     });
   }

@@ -7,7 +7,7 @@
     "build": "npm run sync:public && next build",
     "start": "next start",
     "db:seed": "node scripts/seed-supabase.mjs",
-    "test": "node --test ../tests/test_python_worker.js ../tests/test_notifications.mjs ../tests/test_quiz_catalog.mjs ../tests/test_leaderboard.mjs ../tests/test_db_config.mjs"
+    "test": "node --test ../tests/test_python_worker.js ../tests/test_notifications.mjs ../tests/test_quiz_catalog.mjs ../tests/test_leaderboard.mjs ../tests/test_db_config.mjs ../tests/test_service_worker.mjs"
   },
   "dependencies": {
     "next": "^16.5.1",

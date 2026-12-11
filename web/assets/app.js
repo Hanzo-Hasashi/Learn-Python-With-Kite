@@ -1404,6 +1404,7 @@
 
     var style = doc.createElement("style");
     style.textContent = ".kite-playground-exit{min-width:42px;padding:0 8px}.kite-playground-controls{display:flex;align-items:center;gap:5px;flex:0 0 auto}.kite-playground-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line)}.kite-playground-actions b{flex:1}.kite-playground-actions .kite-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}.kite-playground-actions .btn{height:30px;padding:0 8px;font-size:12px}.kite-playground-actions .btn:disabled{opacity:.55;cursor:default}#out[aria-busy=true]{color:var(--mut);font-style:italic}@media(max-width:420px){header.top{display:grid;grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:'exit logo title' 'controls controls controls';column-gap:5px;row-gap:8px}header.top>.kite-playground-exit{grid-area:exit}header.top>img.kite-python-logo{grid-area:logo}header.top>h1{grid-area:title;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header.top>.kite-playground-controls{grid-area:controls;width:100%;justify-content:space-between}.kite-playground-actions .kite-actions{gap:4px}.kite-playground-actions .btn{padding:0 6px;font-size:11px}}";
+    style.textContent += ".btn:not(.run){color:var(--ink);background:var(--card)}";
     doc.head.appendChild(style);
 
     var exit = doc.createElement("button");
