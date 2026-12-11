@@ -4931,9 +4931,15 @@
             list.appendChild(empty);
           }
           var current = doc.getElementById("you");
-          if (current) current.textContent = data.current
-            ? "You · Rank " + data.current.rank + " · " + data.current.xp.toLocaleString() + " XP"
-            : "Sign in to see your personal rank.";
+          if (current) {
+            var periodLabel = period === "week" ? "this week" :
+              period === "month" ? "this month" : "overall";
+            current.textContent = !data.current
+              ? "Sign in to see your personal rank."
+              : data.current.rank === null
+                ? "Earn XP " + periodLabel + " to join the leaderboard."
+                : "You · Rank " + data.current.rank + " · " + data.current.xp.toLocaleString() + " XP";
+          }
         }).catch(function (error) {
           var list = doc.getElementById("ls");
           if (list) showContentUnavailable(doc, list, "leaderboard",

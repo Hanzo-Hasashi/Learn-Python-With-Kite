@@ -2,6 +2,7 @@ import { authJsonError, applyAuthRefresh, authError, currentUser } from '../../.
 import { db } from '../../../lib/db.js';
 import { jsonError } from '../../../lib/curriculum.js';
 import { hasAuthCredential } from '../../../lib/request-auth.js';
+import { rankLeaderboard } from '../../../lib/leaderboard.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,15 +22,10 @@ export async function GET(request) {
         where created_at >= now() - (${days} * interval '1 day') group by user_id`;
       for (const row of activity) scores.set(row.user_id, Number(row.xp || 0));
     }
-    const ranked = [...users].sort((a, b) => (scores.get(b.id) || 0) - (scores.get(a.id) || 0)
-      || new Date(a.created_at) - new Date(b.created_at) || Number(a.id) - Number(b.id));
-    const index = auth ? ranked.findIndex((item) => item.id === auth.user.id) : -1;
+    const leaderboard = rankLeaderboard(users, scores, period, auth?.user.id);
     const response = Response.json({
       period,
-      leaders: ranked.slice(0, 10).map((user, offset) => ({
-        rank: offset + 1, name: String(user.name || '').split(/\s+/)[0], xp: scores.get(user.id) || 0,
-      })),
-      current: auth ? { rank: index >= 0 ? index + 1 : null, xp: scores.get(auth.user.id) || 0 } : null,
+      ...leaderboard,
     }, { headers: { 'Cache-Control': 'private, no-store' } });
     return applyAuthRefresh(request, response, auth);
   } catch (error) {
