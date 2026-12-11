@@ -37,6 +37,8 @@
   var completedQuizResultKey = "kite.completedQuizResult";
   var guestQuizAttemptsKey = "kite.guestQuizAttempts.v1";
   var quizDraftsKey = "kite.quizDrafts.v1";
+  var pythonRuntimeTimeout = 120000;
+  var pythonExecutionTimeout = 60000;
   var launchViews = ["sign-up", "log-in", "reset", "welcome", "done"];
   var knownRoutes = ["about", "challenge", "home", "launch", "leaderboard", "learn", "lesson",
     "notifications", "playground", "preferences", "profile", "progress", "quiz"];
@@ -1295,7 +1297,7 @@
     activePythonWorkerRequest = request;
     if (!pythonWorker) {
       try {
-        pythonWorker = new window.Worker("/assets/python-worker.js");
+        pythonWorker = new window.Worker("/assets/python-worker.js?v=runtime-2");
       } catch (error) {
         finishPythonWorkerRequest(request, request.reject,
           new Error("Your browser couldn't start the Python runtime."), false);
@@ -1308,13 +1310,16 @@
         if (!activeRequest) return;
         var message = event.data;
         if (message && message.phase === "loading") {
-          setPythonWorkerTimeout(activeRequest, 60000,
+          setPythonWorkerTimeout(activeRequest, pythonRuntimeTimeout,
             "The Python runtime timed out while starting. Check your connection and try again.");
-          if (activeRequest.onStatus) activeRequest.onStatus("Loading Python runtime…");
+          if (activeRequest.onStatus) {
+            activeRequest.onStatus("Loading Python runtime. The first run may take a little while…");
+          }
           return;
         }
         if (message && message.phase === "running") {
-          setPythonWorkerTimeout(activeRequest, 15000, "Execution timed out after 15 seconds.");
+          setPythonWorkerTimeout(activeRequest, pythonExecutionTimeout,
+            "Execution timed out after 60 seconds. Simplify the code or stop it and try again.");
           if (activeRequest.onStatus) activeRequest.onStatus("Running Python code…");
           return;
         }
@@ -1351,7 +1356,7 @@
         }
       };
     }
-    setPythonWorkerTimeout(request, 60000,
+    setPythonWorkerTimeout(request, pythonRuntimeTimeout,
       "The Python runtime timed out while starting. Check your connection and try again.");
     try {
       pythonWorker.postMessage({ codes: request.codes });
