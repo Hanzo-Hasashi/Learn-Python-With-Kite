@@ -43,6 +43,9 @@
   var knownRoutes = ["about", "challenge", "home", "launch", "leaderboard", "learn", "lesson",
     "notifications", "playground", "preferences", "profile", "progress", "quiz"];
   var refreshInFlight = null;
+  var apiReadCache = new Map();
+  var apiReadInFlight = new Map();
+  var apiReadCacheVersion = 0;
   var authRestoration = null;
   var authStateVersion = 0;
   var authUser = null;
@@ -213,6 +216,18 @@
   var defaultRequestTimeout = 70000;
   function apiUrl(path) {
     return String(window.KITE_API_BASE || "").replace(/\/+$/, "") + path;
+  }
+  function cacheableApiRead(path) {
+    var endpoint = path.split("?")[0];
+    return endpoint === "/api/lessons" || /^\/api\/lessons\/[^/]+$/.test(endpoint) ||
+      endpoint === "/api/modules" || endpoint === "/api/quizzes" ||
+      /^\/api\/quizzes\/[^/]+$/.test(endpoint) || endpoint === "/api/challenges" ||
+      endpoint === "/api/plans" || endpoint === "/api/notifications/updates";
+  }
+  function invalidateApiReadCache() {
+    apiReadCacheVersion += 1;
+    apiReadCache.clear();
+    apiReadInFlight.clear();
   }
   // fetch() against the configured API origin with an upper time bound, so an unreachable or
   // stalled backend produces a clear error instead of leaving screens waiting indefinitely.
@@ -469,19 +484,23 @@
     if (logoutInFlight && path !== "/api/auth/logout") {
       return Promise.reject(new Error("Kite is signing you out. Please wait."));
     }
+    var requestMethod = (method || (body ? "POST" : "GET")).toUpperCase();
     var sessionIndependentAuth = path === "/api/auth/login" ||
       path.indexOf("/api/auth/google/") === 0;
     var requestTimeout = sessionIndependentAuth ? 30000 : defaultRequestTimeout;
+    var cacheRead = requestMethod === "GET" && !body &&
+      !Object.keys(extraHeaders || {}).length && cacheableApiRead(path);
     function send(retried) {
-      var headers = { "Content-Type": "application/json" };
+      var headers = {};
+      if (body && requestMethod !== "GET") headers["Content-Type"] = "application/json";
       Object.keys(extraHeaders || {}).forEach(function (name) {
         headers[name] = extraHeaders[name];
       });
-      if (token() && authCsrf && (method || (body ? "POST" : "GET")) !== "GET") {
+      if (token() && authCsrf && requestMethod !== "GET") {
         headers["X-Kite-CSRF"] = authCsrf;
       }
       var fetchOptions = {
-        method: method || (body ? "POST" : "GET"),
+        method: requestMethod,
         headers: headers,
         body: body ? JSON.stringify(body) : undefined
       };
@@ -500,8 +519,44 @@
         });
     }
     var ready = sessionIndependentAuth ? Promise.resolve() : (authRestoration || Promise.resolve());
-    return ready.catch(function () { return null; })
-      .then(function () { return send(false); });
+    var request = ready.catch(function () { return null; }).then(function () {
+      if (!cacheRead) return send(false).then(function (data) {
+        if (requestMethod !== "GET") invalidateApiReadCache();
+        return data;
+      });
+
+      var currentUser = authUser;
+      var cached = apiReadCache.get(path);
+      if (cached && cached.user === currentUser && cached.expiresAt > Date.now()) {
+        return cached.data;
+      }
+      if (cached) apiReadCache.delete(path);
+
+      var inFlight = apiReadInFlight.get(path);
+      if (inFlight && inFlight.user === currentUser) return inFlight.promise;
+      if (inFlight) apiReadInFlight.delete(path);
+
+      var cacheVersion = apiReadCacheVersion;
+      var entry = { user: currentUser, promise: null };
+      entry.promise = send(false).then(function (data) {
+        if (cacheVersion === apiReadCacheVersion && currentUser === authUser) {
+          if (!apiReadCache.has(path) && apiReadCache.size >= 32) {
+            apiReadCache.delete(apiReadCache.keys().next().value);
+          }
+          apiReadCache.set(path, {
+            user: currentUser,
+            expiresAt: Date.now() + 15000,
+            data: data
+          });
+        }
+        return data;
+      }).finally(function () {
+        if (apiReadInFlight.get(path) === entry) apiReadInFlight.delete(path);
+      });
+      apiReadInFlight.set(path, entry);
+      return entry.promise;
+    });
+    return request;
   }
   function tell(doc, text, isError) {
     var target = doc.getElementById("kite-verification-status") ||
@@ -2808,17 +2863,15 @@
         if (lessonCard) lessonCard.style.display = "";
         showContentUnavailable(doc, lessonCard, "learning summary",
           function () { window.location.reload(); }, error);
-        setTimeout(function () {
-          setText(doc, "#pct", "—");
-          var fill = doc.getElementById("fill");
-          if (fill) fill.style.width = "0";
-          var progressBar = doc.querySelector('[role="progressbar"]');
-          if (progressBar) {
-            progressBar.removeAttribute("aria-valuenow");
-            progressBar.setAttribute("aria-valuetext", "Unavailable");
-          }
-          revealHomeProgress(doc);
-        }, 1200);
+        setText(doc, "#pct", "—");
+        var fill = doc.getElementById("fill");
+        if (fill) fill.style.width = "0";
+        var progressBar = doc.querySelector('[role="progressbar"]');
+        if (progressBar) {
+          progressBar.removeAttribute("aria-valuenow");
+          progressBar.setAttribute("aria-valuetext", "Unavailable");
+        }
+        revealHomeProgress(doc);
       }
       function hydrateHome(doc, me) {
         prepareHomeLoading(doc);
@@ -2851,10 +2904,7 @@
             }
           }
           applyProgress();
-          setTimeout(function () {
-            applyProgress();
-            revealHomeProgress(doc);
-          }, 1200);
+          revealHomeProgress(doc);
           var next;
           if (me) {
             next = lessons.find(function (lesson) { return lesson.started && !lesson.locked; }) ||
@@ -4896,7 +4946,6 @@
             progressHost.appendChild(assessmentSummary);
           }
           applyProgress();
-          setTimeout(applyProgress, 1200);
         }).catch(function (error) {
           showContentUnavailable(doc, doc.querySelector(".scroll"), "progress data",
             function () { window.location.reload(); }, error);
