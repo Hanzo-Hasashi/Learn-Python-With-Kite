@@ -4037,9 +4037,6 @@
         doc.documentElement.kiteQuizState = null;
         hydrateQuizDashboard(doc);
       }
-      doc.defaultView.kiteOpenQuizList = function () {
-        showQuizDashboard(doc, true);
-      };
       function ensureQuizNavigation(doc, state) {
         var footer = doc.getElementById("ft");
         if (!footer) return;
@@ -5065,7 +5062,7 @@
           return null;
         });
       }
-      function syncGuestNotificationCenter(doc) {
+      function syncGuestNotificationCenter(doc, route) {
         var existing = readGuestNotifications();
         if (!guestNotificationsEnabled()) {
           updateNotificationBadge(doc, existing.filter(function (item) { return !item.read; }).length);
@@ -5121,9 +5118,9 @@
           refreshNotificationBadge(doc);
         });
       }
-      function syncNotificationCenter(doc, me) {
+      function syncNotificationCenter(doc, me, route) {
         if (!me) {
-          syncGuestNotificationCenter(doc);
+          syncGuestNotificationCenter(doc, route);
           return;
         }
         api("/api/notifications/sync", {}, "POST").then(function (result) {
@@ -6202,7 +6199,7 @@
     function hydrateRouteData(me) {
       routeUser = me;
       hydrateShellUser(doc, me);
-      syncNotificationCenter(doc, me);
+      syncNotificationCenter(doc, me, route);
       if (route === "preferences") addSubscriptionSection(doc);
       if (route === "preferences") hydratePreferences(doc);
       if (route === "home") hydrateHome(doc, me);
