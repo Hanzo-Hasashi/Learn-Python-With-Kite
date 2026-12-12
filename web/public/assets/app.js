@@ -5425,6 +5425,9 @@
       routeKey = "launch";
     }
     if (authCallback) route = "launch";
+    doc.defaultView.kiteOpenQuizList = function () {
+      showQuizDashboard(doc, true);
+    };
     var sessionReady = restoreAuthentication();
     if (route.indexOf("access_token=") === 0 || route.indexOf("error=") === 0) route = "launch";
     function isCurrentRouteDocument() {
