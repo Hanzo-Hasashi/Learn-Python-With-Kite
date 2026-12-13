@@ -1,6 +1,6 @@
 import { authJsonError, applyAuthRefresh, authError, currentUser, premiumEntitled, userPayload } from '../../../lib/auth.js';
 import { db } from '../../../lib/db.js';
-import { challengeData, jsonError, lessonOnlyQuizMetadata, moduleIsLocked, pythonRound, quizMetadata } from '../../../lib/curriculum.js';
+import { challengeData, jsonError, lessonOnlyQuizMetadata, lessonRows, mergeLessonRows, moduleIsLocked, pythonRound, quizMetadata } from '../../../lib/curriculum.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -15,7 +15,7 @@ export async function GET(request) {
     const weekStart = new Date();
     weekStart.setUTCHours(0, 0, 0, 0);
     weekStart.setUTCDate(weekStart.getUTCDate() - 6);
-    const [progress, activity, results, attempts, lessons, fixedErrors, users, weeklyActivityRows] = await Promise.all([
+    const [progress, activity, results, attempts, databaseLessons, fixedErrors, users, weeklyActivityRows] = await Promise.all([
       sql`select lesson_id, completed from lesson_progress where user_id = ${user.id}`,
       sql`select kind, item_id, xp, created_at from activity where user_id = ${user.id} order by created_at desc limit 30`,
       sql`select quiz_id, best_score, total_questions from quiz_results where user_id = ${user.id}`,
@@ -26,6 +26,7 @@ export async function GET(request) {
       sql`select kind, xp, created_at from activity where created_at >= ${weekStart.toISOString()}
         and user_id = ${user.id}`,
     ]);
+    const lessons = mergeLessonRows(lessonRows, databaseLessons);
     const challengeRows = await sql`select distinct item_id from activity where user_id = ${user.id} and kind = 'challenge'`;
     const entitlement = await premiumEntitled(user.id);
     const profile = await userPayload(user);

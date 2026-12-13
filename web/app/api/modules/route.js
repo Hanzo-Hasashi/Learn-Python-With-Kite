@@ -3,7 +3,7 @@ import { authJsonError, applyAuthRefresh, authError, currentUser, premiumEntitle
 import { hasAuthCredential } from '../../../lib/request-auth.js';
 import {
   challengeMetadata, jsonError, lessonPayload, pythonRound,
-  lessonOnlyQuizMetadata, lessonRows, moduleIsLocked, modules, quizMetadata,
+  lessonOnlyQuizMetadata, lessonRows, mergeLessonRows, moduleIsLocked, modules, quizMetadata,
 } from '../../../lib/curriculum.js';
 
 export const runtime = 'nodejs';
@@ -18,7 +18,7 @@ export async function GET(request) {
       ? await sql`select id, title, description, order_num, premium
                   from lessons order by order_num`
       : [];
-    const rows = user && databaseRows.length ? databaseRows : lessonRows;
+    const rows = user ? mergeLessonRows(lessonRows, databaseRows) : lessonRows;
     const progressRows = user ? await sql`select lesson_id, completed from lesson_progress where user_id = ${user.id}` : [];
     const progress = Object.fromEntries(progressRows.map((item) => [item.lesson_id, item]));
     const premium = user ? await premiumEntitled(user.id) : false;

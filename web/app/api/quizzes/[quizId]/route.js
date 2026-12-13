@@ -2,7 +2,7 @@ import { db } from '../../../../lib/db.js';
 import { hasAuthCredential } from '../../../../lib/request-auth.js';
 import { authJsonError, applyAuthRefresh, authError, currentUser, premiumEntitled } from '../../../../lib/auth.js';
 import {
-  jsonError, lessonModuleMap, lessonRows, moduleIsLocked, quizInfo, quizQuestions,
+  jsonError, lessonModuleMap, lessonRows, mergeLessonRows, moduleIsLocked, quizInfo, quizQuestions,
 } from '../../../../lib/curriculum.js';
 
 export const runtime = 'nodejs';
@@ -24,9 +24,10 @@ export async function GET(request, { params }) {
   if (!scopeIsValid(metadata, lessonId)) return authJsonError(request, 404, 'Quiz not found.');
 
   try {
-    const lessons = auth
+    const databaseLessons = auth
       ? await db()`select id, premium from lessons`
-      : lessonRows;
+      : [];
+    const lessons = auth ? mergeLessonRows(lessonRows, databaseLessons) : lessonRows;
     const premium = auth ? await premiumEntitled(auth.user.id) : false;
     if (moduleIsLocked(metadata.module_id, lessons) && !premium) {
       return authJsonError(request, 402, 'This quiz is part of Kite Premium.');

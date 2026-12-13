@@ -3,7 +3,7 @@ import { authJsonError, applyAuthRefresh, authError, currentUser, premiumEntitle
 import { hasAuthCredential } from '../../../lib/request-auth.js';
 import {
   allQuizMetadata, lessonModuleMap, pythonRound,
-  lessonRows, moduleIsLocked,
+  lessonRows, mergeLessonRows, moduleIsLocked,
 } from '../../../lib/curriculum.js';
 
 export const runtime = 'nodejs';
@@ -24,7 +24,8 @@ export async function GET(request) {
   try {
     const user = auth?.user;
     const sql = user ? db() : null;
-    const lessons = user ? await sql`select id, premium from lessons` : lessonRows;
+    const databaseLessons = user ? await sql`select id, premium from lessons` : [];
+    const lessons = user ? mergeLessonRows(lessonRows, databaseLessons) : lessonRows;
     const entitled = user ? await premiumEntitled(user.id) : false;
     let resultByQuiz = {};
     let attemptCounts = {};

@@ -1,6 +1,6 @@
 import { authJson, applyAuthRefresh, authError, currentUser } from '../../../../../lib/auth.js';
 import { db } from '../../../../../lib/db.js';
-import { challengeData, challengeMetadata, lessonRows, moduleIsLocked } from '../../../../../lib/curriculum.js';
+import { challengeData, challengeMetadata, lessonRows, mergeLessonRows, moduleIsLocked } from '../../../../../lib/curriculum.js';
 import { hasAuthCredential } from '../../../../../lib/request-auth.js';
 import { earnedAchievementIds, notifyNewAchievements } from '../../../../../lib/achievements.js';
 
@@ -38,7 +38,8 @@ export async function POST(request, { params }) {
   }
   const sql = auth ? db() : null;
   try {
-    const lessons = auth ? await sql`select id, premium from lessons` : lessonRows;
+    const databaseLessons = auth ? await sql`select id, premium from lessons` : [];
+    const lessons = auth ? mergeLessonRows(lessonRows, databaseLessons) : lessonRows;
     const entitled = auth ? await sql`select 1 from subscriptions where user_id = ${auth.user.id}
       and state in ('SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD', 'SUBSCRIPTION_STATE_CANCELED')
       and expires_at > now() limit 1` : [];

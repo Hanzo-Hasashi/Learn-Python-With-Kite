@@ -1,5 +1,6 @@
 import curriculum from '../data/curriculum.json';
 import lessonSeed from '../data/lessons.json';
+import { mergeLessonRows } from './lesson-catalog.mjs';
 
 export const modules = curriculum.modules;
 export const lessonRows = lessonSeed.map(([id, title, description, content, order_num, premium, xp_reward]) => ({
@@ -14,6 +15,7 @@ export const lessonOnlyQuizMetadata = curriculum.lesson_only_quiz_metadata;
 export const allQuizMetadata = [...quizMetadata, ...lessonOnlyQuizMetadata];
 export const challengeData = curriculum.challenges;
 export const challengeMetadata = curriculum.challenge_metadata;
+export { mergeLessonRows };
 
 export function lessonPayload(row, progress = {}, premium = false) {
   const [moduleId, moduleLessonOrder] = lessonModuleMap[row.id] || ['python-foundations', row.order_num];

@@ -3904,7 +3904,7 @@
         }
         return card;
       }
-      function renderQuizDashboard(doc, catalog, modules, challenges) {
+      function renderQuizDashboard(doc, catalog, modules) {
         ensureQuizStyles(doc);
         var root = doc.getElementById("kite-quiz-dashboard");
         if (root) root.remove();
@@ -3953,7 +3953,11 @@
         var modulesById = {};
         modules.forEach(function (module) { modulesById[module.id] = module; });
         var challengesById = {};
-        challenges.forEach(function (challenge) { challengesById[challenge.id] = challenge; });
+        modules.forEach(function (module) {
+          (module.challenges || []).forEach(function (challenge) {
+            challengesById[challenge.id] = challenge;
+          });
+        });
         var draftId = sessionStorage.getItem(pendingQuizDraftIdKey);
         if (draftId && !sessionStorage.getItem(pendingQuizAnswersKey)) draftId = null;
         var recommendations = available.slice().sort(function (left, right) {
@@ -4017,12 +4021,28 @@
         if (count) count.style.display = "none";
         setText(doc, "#ttl", "Quizzes");
         doc.documentElement.kiteQuizCatalog = catalog;
+        doc.documentElement.kiteModules = modules;
         doc.documentElement.kiteQuizDashboard = true;
       }
+      function loadQuizModules(doc) {
+        if (Array.isArray(doc.documentElement.kiteModules)) {
+          return Promise.resolve(doc.documentElement.kiteModules);
+        }
+        if (!doc.documentElement.kiteModulesRequest) {
+          doc.documentElement.kiteModulesRequest = api("/api/modules").then(function (modules) {
+            doc.documentElement.kiteModules = modules;
+            return modules;
+          }).catch(function (error) {
+            doc.documentElement.kiteModulesRequest = null;
+            throw error;
+          });
+        }
+        return doc.documentElement.kiteModulesRequest;
+      }
       function hydrateQuizDashboard(doc) {
-        Promise.all([api("/api/quizzes"), api("/api/modules"), api("/api/challenges")])
+        Promise.all([api("/api/quizzes"), loadQuizModules(doc)])
           .then(function (data) {
-            renderQuizDashboard(doc, data[0], data[1], data[2]);
+            renderQuizDashboard(doc, data[0], data[1]);
           }).catch(function (error) {
             showContentUnavailable(doc, doc.getElementById("sc"), "quiz catalog", function () {
               hydrateQuizDashboard(doc);
@@ -4319,16 +4339,21 @@
       }
       function hydrateQuiz(doc, selectedId, forceRunner, resetDraft) {
         var initialLessonContext = readLessonQuizContext();
+        var runQuiz = forceRunner || sessionStorage.getItem(quizEntryModeKey) === "runner";
+        if (!runQuiz) {
+          if (initialLessonContext) sessionStorage.removeItem(lessonQuizContextKey);
+          hydrateQuizDashboard(doc);
+          return;
+        }
         var catalogPath = initialLessonContext
           ? "/api/quizzes?lesson_id=" + encodeURIComponent(initialLessonContext.lessonId)
           : "/api/quizzes";
-        api(catalogPath).then(function (catalog) {
-          var runQuiz = forceRunner || sessionStorage.getItem(quizEntryModeKey) === "runner";
+        var cachedCatalog = doc.documentElement.kiteQuizCatalog;
+        var catalogRequest = !initialLessonContext && Array.isArray(cachedCatalog)
+          ? Promise.resolve(cachedCatalog)
+          : api(catalogPath);
+        catalogRequest.then(function (catalog) {
           var lessonQuizContext = readLessonQuizContext();
-          if (lessonQuizContext && !runQuiz) {
-            sessionStorage.removeItem(lessonQuizContextKey);
-            lessonQuizContext = null;
-          }
           var requested = selectedId || sessionStorage.getItem("kite.quizId") || "python-basics";
           var selected = catalog.find(function (item) { return item.id === requested; });
           if (!selected && lessonQuizContext) {
@@ -4343,10 +4368,6 @@
             throw new Error("This quiz is not mapped to the lesson you came from.");
           }
           doc.documentElement.kiteQuizCatalog = catalog;
-          if (!runQuiz) {
-            hydrateQuizDashboard(doc);
-            return;
-          }
           if (selected.locked) throw new Error("This quiz is part of Kite Premium.");
           var sessionDraftMatches = !resetDraft &&
             sessionStorage.getItem(pendingQuizDraftIdKey) === selected.id;
@@ -4383,46 +4404,44 @@
           if (lessonQuizContext) {
             quizPath += "?lesson_id=" + encodeURIComponent(lessonQuizContext.lessonId);
           }
-          return api(quizPath).then(function (quiz) {
-            doc.documentElement.kiteModules = doc.documentElement.kiteModules || [];
-            return api("/api/modules").then(function (modules) {
-              doc.documentElement.kiteModules = modules;
-              var saved = [];
-              for (var answerIndex = 0; answerIndex < quiz.questions.length; answerIndex++) {
-                saved.push(null);
+          return Promise.all([api(quizPath), loadQuizModules(doc)]).then(function (data) {
+            var quiz = data[0];
+            var modules = data[1];
+            var saved = [];
+            for (var answerIndex = 0; answerIndex < quiz.questions.length; answerIndex++) {
+              saved.push(null);
+            }
+            var drafts = readQuizDrafts();
+            var storedDraft = drafts[selected.id];
+            var storedAnswers = storedDraft && storedDraft.answers;
+            if (storedDraft && storedDraft.submission_id &&
+                sessionStorage.getItem(pendingQuizSubmissionIdKey) !== storedDraft.submission_id) {
+              sessionStorage.setItem(pendingQuizSubmissionIdKey, storedDraft.submission_id);
+            }
+            if (!Array.isArray(storedAnswers) && sessionDraftAnswers) {
+              try {
+                storedAnswers = JSON.parse(sessionDraftAnswers);
+              } catch (error) {
+                console.error("Could not restore saved quiz answers.", error);
               }
-              var drafts = readQuizDrafts();
-              var storedDraft = drafts[selected.id];
-              var storedAnswers = storedDraft && storedDraft.answers;
-              if (storedDraft && storedDraft.submission_id &&
-                  sessionStorage.getItem(pendingQuizSubmissionIdKey) !== storedDraft.submission_id) {
-                sessionStorage.setItem(pendingQuizSubmissionIdKey, storedDraft.submission_id);
-              }
-              if (!Array.isArray(storedAnswers) && sessionDraftAnswers) {
-                try {
-                  storedAnswers = JSON.parse(sessionDraftAnswers);
-                } catch (error) {
-                  console.error("Could not restore saved quiz answers.", error);
-                }
-              }
-              if (Array.isArray(storedAnswers) && storedAnswers.length === quiz.questions.length &&
-                  storedAnswers.every(function (answer, index) {
-                    return answer === null || (Number.isInteger(answer) &&
-                      answer >= 0 && answer < quiz.questions[index].options.length);
-                  })) saved = storedAnswers;
-              else if (storedAnswers) {
-                console.warn("An unfinished quiz draft no longer matches the current assessment.");
-                removeQuizDraft(selected.id);
-              }
-              var savedIndex = Number(storedDraft ? storedDraft.index : sessionDraftIndex);
-              if (!Number.isInteger(savedIndex) || savedIndex < 0 || savedIndex >= quiz.questions.length) savedIndex = 0;
-              var state = {
-                id: quiz.id, title: quiz.title, questions: quiz.questions, answers: saved,
-                index: savedIndex, quiz: quiz
-              };
-              doc.documentElement.kiteQuizState = state;
-              renderQuizQuestionOrResult(doc, state);
-            });
+            }
+            if (Array.isArray(storedAnswers) && storedAnswers.length === quiz.questions.length &&
+                storedAnswers.every(function (answer, index) {
+                  return answer === null || (Number.isInteger(answer) &&
+                    answer >= 0 && answer < quiz.questions[index].options.length);
+                })) saved = storedAnswers;
+            else if (storedAnswers) {
+              console.warn("An unfinished quiz draft no longer matches the current assessment.");
+              removeQuizDraft(selected.id);
+            }
+            var savedIndex = Number(storedDraft ? storedDraft.index : sessionDraftIndex);
+            if (!Number.isInteger(savedIndex) || savedIndex < 0 || savedIndex >= quiz.questions.length) savedIndex = 0;
+            var state = {
+              id: quiz.id, title: quiz.title, questions: quiz.questions, answers: saved,
+              index: savedIndex, quiz: quiz
+            };
+            doc.documentElement.kiteQuizState = state;
+            renderQuizQuestionOrResult(doc, state);
           });
         }).catch(function (error) {
           var picker = doc.getElementById("kite-quiz-select");

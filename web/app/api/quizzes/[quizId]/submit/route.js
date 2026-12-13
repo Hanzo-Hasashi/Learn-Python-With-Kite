@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { authJsonError, authJson, applyAuthRefresh, authError, currentUser, premiumEntitled } from '../../../../../lib/auth.js';
 import { db } from '../../../../../lib/db.js';
-import { jsonError, lessonRows, moduleIsLocked, pythonRound, quizInfo, quizQuestions } from '../../../../../lib/curriculum.js';
+import { jsonError, lessonRows, mergeLessonRows, moduleIsLocked, pythonRound, quizInfo, quizQuestions } from '../../../../../lib/curriculum.js';
 import { hasAuthCredential } from '../../../../../lib/request-auth.js';
 import { earnedAchievementIds, notifyNewAchievements } from '../../../../../lib/achievements.js';
 
@@ -37,7 +37,8 @@ export async function POST(request, { params }) {
   }
   const sql = auth ? db() : null;
   try {
-    const lessons = auth ? await sql`select id, premium from lessons` : lessonRows;
+    const databaseLessons = auth ? await sql`select id, premium from lessons` : [];
+    const lessons = auth ? mergeLessonRows(lessonRows, databaseLessons) : lessonRows;
     const premium = auth ? await premiumEntitled(auth.user.id) : false;
     if (moduleIsLocked(metadata.module_id, lessons) && !premium) {
       return authJsonError(request, 402, 'This quiz is part of Kite Premium.');
