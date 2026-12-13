@@ -843,7 +843,7 @@
     setMoreMenuAuthState(Boolean(authUser));
     if (authUser) hydrateShellUser(doc, authUser);
     var requestedDestination = sessionStorage.getItem(authDestinationKey);
-    var nextDestination = requestedDestination || destination;
+    var nextDestination = requestedDestination || destination || "home";
     sessionStorage.removeItem(authDestinationKey);
     sessionStorage.removeItem(authModeKey);
     sessionStorage.removeItem("kite.pendingVerificationEmail");
@@ -1231,8 +1231,7 @@
         flightGroup.appendChild(flightKite);
       }
       var launchLayout = doc.createElement("style");
-      launchLayout.textContent = "@media(max-height:900px){.stage{height:75vh}.sheet{max-height:60vh}}" +
-        "@media(min-width:768px) and (max-width:840px) and (min-height:900px) and (max-height:1200px) and (orientation:portrait){body.kite-email-dashboard .stage svg{position:relative;top:-48px}body.kite-email-dashboard .stage svg #kite-flight{transform-box:view-box;transform-origin:200px 255px;transform:translateY(30px) scale(.7)}body.kite-email-dashboard .sheet{max-height:62vh;max-height:62dvh}}";
+      launchLayout.textContent = "@media(min-width:768px) and (max-width:840px) and (min-height:900px) and (max-height:1200px) and (orientation:portrait){body.kite-email-dashboard .stage svg{position:relative;top:-48px}body.kite-email-dashboard .stage svg #kite-flight{transform-box:view-box;transform-origin:200px 255px;transform:translateY(30px) scale(.7)}body.kite-email-dashboard .sheet{max-height:62vh;max-height:62dvh}}";
       doc.head.appendChild(launchLayout);
       var launchWindow = doc.defaultView;
       function updateEmailDashboardLayout() {
@@ -1241,6 +1240,10 @@
       updateEmailDashboardLayout();
       launchWindow.addEventListener("hashchange", updateEmailDashboardLayout);
     }
+
+    var desktopLayout = doc.createElement("style");
+    desktopLayout.textContent = "@media(min-width:740px){.phone{width:min(100%,1120px);max-width:1120px;height:100%;margin:0 auto;border:0;border-radius:0;box-shadow:none}.phone>.scroll{padding-left:clamp(24px,4vw,48px);padding-right:clamp(24px,4vw,48px)}}";
+    doc.head.appendChild(desktopLayout);
 
     function replaceMark(selector) {
       var mark = doc.querySelector(selector);
@@ -2807,17 +2810,15 @@
         if (lessonCard) lessonCard.style.display = "";
         showContentUnavailable(doc, lessonCard, "learning summary",
           function () { window.location.reload(); }, error);
-        setTimeout(function () {
-          setText(doc, "#pct", "—");
-          var fill = doc.getElementById("fill");
-          if (fill) fill.style.width = "0";
-          var progressBar = doc.querySelector('[role="progressbar"]');
-          if (progressBar) {
-            progressBar.removeAttribute("aria-valuenow");
-            progressBar.setAttribute("aria-valuetext", "Unavailable");
-          }
-          revealHomeProgress(doc);
-        }, 1200);
+        setText(doc, "#pct", "—");
+        var fill = doc.getElementById("fill");
+        if (fill) fill.style.width = "0";
+        var progressBar = doc.querySelector('[role="progressbar"]');
+        if (progressBar) {
+          progressBar.removeAttribute("aria-valuenow");
+          progressBar.setAttribute("aria-valuetext", "Unavailable");
+        }
+        revealHomeProgress(doc);
       }
       function hydrateHome(doc, me) {
         prepareHomeLoading(doc);
@@ -2850,10 +2851,7 @@
             }
           }
           applyProgress();
-          setTimeout(function () {
-            applyProgress();
-            revealHomeProgress(doc);
-          }, 1200);
+          revealHomeProgress(doc);
           var next;
           if (me) {
             next = lessons.find(function (lesson) { return lesson.started && !lesson.locked; }) ||
@@ -5743,7 +5741,7 @@
       form.setAttribute("aria-busy", "true");
       operation.then(function (data) {
         if (data.user) {
-          completeAuthentication(doc, data, kind === "up" ? "home" : undefined);
+          completeAuthentication(doc, data, "home");
         } else if (kind === "up") {
           sessionStorage.setItem("kite.pendingVerificationEmail", fields.em.value.trim());
           showVerificationPending(doc, fields.em.value.trim());
