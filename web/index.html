@@ -209,7 +209,24 @@ function theme(){try{return JSON.parse(localStorage.getItem("kiteset")||"{}").th
 function syncThemeChrome(){var t=theme(),dark=t==="dark"||(t==="system"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches),m=document.querySelector('meta[name="theme-color"]');if(m)m.content=dark?"#080e1b":"#edf3fc"}
 function syncThemePreference(){var t=theme(),root=document.documentElement;if(t==="system")root.removeAttribute("data-theme");else root.setAttribute("data-theme",t);syncThemeChrome()}
 window.addEventListener("storage",function(e){if(e.key==="kiteset"||e.key===null)syncThemePreference()});
-function polishLaunch(html){return html.replace("var TA=3.4,TB=1.2","var TA=2.9,TB=.9").replace("cl((t-6.8)/1)","cl((t-5.1)/.85)").replace("cl((t-4)/.9)","cl((t-3.25)/.7)").replace("cl((t-4.9)/.7)","cl((t-4.15)/.75)").replace("cl((t-5.1)/.6)","cl((t-4.2)/.6)").replace("(t-5.3)%7","(t-4.2)%7").replace("t>5.3&&sp<1","t>4.2&&sp<1")}
+function polishLaunch(html){
+ return html
+  .replace("var TA=3.4,TB=1.2","var TA=2.9,TB=.9")
+  .replace("cl((t-6.8)/1)","cl((t-5.1)/.85)")
+  .replace("cl((t-4)/.9)","cl((t-3.25)/.7)")
+  .replace("cl((t-4.9)/.7)","cl((t-4.15)/.75)")
+  .replace("cl((t-5.1)/.6)","cl((t-4.2)/.6)")
+  .replace("(t-5.3)%7","(t-4.2)%7")
+  .replace("t>5.3&&sp<1","t>4.2&&sp<1")
+  .replace(
+   "var CB=[[60,150],[300,300],[130,470]];",
+   'var CB=[[60,150],[300,300],[130,470]],brandBounds={kite:0,tagline:0,sheet:0};function measureBrand(){var side=window.innerWidth>=740&&window.innerHeight<=700;sheet.style.left=side?"auto":"0";sheet.style.right=side?"24px":"0";sheet.style.width=side?"min(440px,calc(50vw - 40px))":"";sheet.style.maxWidth=side?"none":"440px";sheet.style.margin=side?"0":"0 auto";var transform=sv.style.transform;sv.style.transform="none";brandBounds.kite=kite.getBoundingClientRect().top;brandBounds.tagline=tg.getBoundingClientRect().bottom;brandBounds.sheet=sheet.offsetHeight;sv.style.transform=transform}measureBrand();window.addEventListener("resize",measureBrand);'
+  )
+  .replace(
+   'sv.style.transformOrigin="50% 0";sv.style.transform="translateY("+(-22*o)+"%) scale("+(1-.15*o)+")";',
+   'sv.style.transformOrigin="50% 0";var side=window.innerWidth>=740&&window.innerHeight<=700,sc=1-.15*o,shTop=window.innerHeight-brandBounds.sheet+brandBounds.sheet*1.05*(1-o),fit=side?sc:Math.max(.1,Math.min(sc,(shTop-32)/(brandBounds.tagline-brandBounds.kite))),tx=side?-window.innerWidth*.27:0,ty=-22*o/100*sv.clientHeight;if((!side&&fit<sc)||ty+brandBounds.kite*fit<16)ty=16-brandBounds.kite*fit;sv.style.transform="translate("+tx+"px,"+ty+"px) scale("+fit+")";'
+  )
+}
 syncThemeChrome();
 if(window.MutationObserver)new MutationObserver(syncThemeChrome).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 if(window.matchMedia){var themeMedia=window.matchMedia("(prefers-color-scheme: dark)");if(themeMedia.addEventListener)themeMedia.addEventListener("change",syncThemeChrome);else if(themeMedia.addListener)themeMedia.addListener(syncThemeChrome)}
@@ -322,7 +339,7 @@ show();
 })();
 </script>
 <script src="/assets/config.js?v=config-1" defer></script>
-<script src="/assets/app.js?v=quiz-notifications-36" defer></script>
+<script src="/assets/app.js?v=quiz-notifications-38" defer></script>
 <script src="/assets/pwa.js?v=pwa-5" defer></script>
 </body>
 </html>

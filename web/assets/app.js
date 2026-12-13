@@ -3037,8 +3037,11 @@
           ".kite-example-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px}.kite-example-card-head h3{margin:3px 0 0;font-size:16px}" +
           ".kite-example-copy{min-height:40px;padding:8px 12px;border:1px solid var(--line,#dbe4f2);border-radius:10px;background:var(--card,#fff);color:var(--ink,#172338);font:650 13px system-ui,sans-serif;cursor:pointer}" +
           ".kite-example-copy:hover{border-color:var(--blue,#2864cf);color:var(--blue,#2864cf)}.kite-example-copy:focus-visible{outline:2px solid var(--blue,#2864cf);outline-offset:2px}" +
+          ".kite-example-editor{display:block;width:100%;min-height:190px;max-height:420px;resize:vertical;margin:0;padding:15px;border:1px solid rgba(184,204,242,.2);border-radius:12px;background:#101b2d;color:#eef4ff;tab-size:4;white-space:pre;overflow:auto;font:14px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}.kite-example-editor:focus-visible{outline:2px solid var(--blue,#2864cf);outline-offset:2px}.kite-example-editor:disabled{opacity:.75}" +
+          ".kite-example-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}.kite-example-run,.kite-example-reset,.kite-example-stop{min-height:40px;padding:8px 12px;border:1px solid var(--line,#dbe4f2);border-radius:10px;background:var(--card,#fff);color:var(--ink,#172338);font:650 13px system-ui,sans-serif;cursor:pointer}.kite-example-run{border-color:var(--blue-fill,var(--blue,#2864cf));background:var(--blue-fill,var(--blue,#2864cf));color:#fff}.kite-example-stop{border-color:var(--red,#c83f52);color:var(--red,#c83f52)}.kite-example-run:disabled,.kite-example-reset:disabled,.kite-example-stop:disabled{opacity:.6;cursor:wait}.kite-example-run:focus-visible,.kite-example-reset:focus-visible,.kite-example-stop:focus-visible{outline:2px solid var(--blue,#2864cf);outline-offset:2px}" +
           ".kite-example-code{overflow:auto;max-height:420px;margin:0;padding:15px;border-radius:12px;background:#101b2d;color:#eef4ff;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}" +
           ".kite-example-output-card{background:#101b2d;color:#eef4ff}.kite-example-output-card .kite-example-kicker{color:#b4c8ee}.kite-example-output-card h3{color:#fff}.kite-example-output{min-height:48px;margin:0;padding:13px;border:1px solid rgba(184,204,242,.2);border-radius:11px;background:#162844;color:#edfff5;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}" +
+          ".kite-example-runner{margin:16px 0;padding:15px;border:1px solid var(--line,#dbe4f2);border-radius:16px;background:var(--card,#fff)}.kite-example-runner .kite-example-card-head{margin-bottom:8px}.kite-example-run-status{min-height:1.5em;margin:9px 0 0;color:var(--mut,#66758d);font-size:13px;line-height:1.5}" +
           ".kite-example-section{margin:22px 0}.kite-example-section>h3{margin:0 0 11px;font-size:18px;line-height:1.35}.kite-example-section>p{margin:0 0 11px;color:var(--mut,#66758d);line-height:1.5}" +
           ".kite-example-steps,.kite-example-practice-list{display:grid;gap:9px;margin:0;padding:0;list-style:none}" +
           ".kite-example-steps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;padding:12px;border:1px solid var(--line,#e3eaf5);border-radius:14px;background:var(--card,#fff);line-height:1.55}" +
@@ -3308,15 +3311,40 @@
             var codeHeading = doc.createElement("h3");
             codeHeading.textContent = "Worked example";
             codeTitle.append(codeLabel, codeHeading);
+            var codeActions = doc.createElement("div");
+            codeActions.className = "kite-example-actions";
             var copyButton = doc.createElement("button");
             copyButton.type = "button";
             copyButton.className = "kite-example-copy";
             copyButton.setAttribute("aria-label", "Copy worked example code");
             copyButton.textContent = "Copy code";
-            var code = doc.createElement("pre");
-            code.className = "kite-example-code";
-            code.textContent = exampleCode;
-            codeHeader.append(codeTitle, copyButton);
+            var resetExampleButton = doc.createElement("button");
+            resetExampleButton.type = "button";
+            resetExampleButton.className = "kite-example-reset";
+            resetExampleButton.textContent = "Reset";
+            resetExampleButton.setAttribute("aria-label", "Reset code to the worked example");
+            var stopExampleButton = doc.createElement("button");
+            stopExampleButton.type = "button";
+            stopExampleButton.className = "kite-example-stop";
+            stopExampleButton.textContent = "Stop";
+            stopExampleButton.setAttribute("aria-label", "Stop running Python code");
+            stopExampleButton.hidden = true;
+            var runExampleButton = doc.createElement("button");
+            runExampleButton.type = "button";
+            runExampleButton.className = "kite-example-run";
+            runExampleButton.textContent = "Run code";
+            runExampleButton.setAttribute("aria-label", "Run Python code");
+            var code = doc.createElement("textarea");
+            code.className = "kite-example-editor";
+            code.setAttribute("aria-label", "Editable Python worked example");
+            code.setAttribute("autocapitalize", "off");
+            code.setAttribute("autocomplete", "off");
+            code.setAttribute("autocorrect", "off");
+            code.spellcheck = false;
+            code.maxLength = 22000;
+            code.value = exampleCode;
+            codeActions.append(copyButton, resetExampleButton, stopExampleButton, runExampleButton);
+            codeHeader.append(codeTitle, codeActions);
             codeCard.append(codeHeader, code);
             copyButton.addEventListener("click", function () {
               var clipboard = doc.defaultView && doc.defaultView.navigator.clipboard;
@@ -3324,7 +3352,7 @@
                 tell(doc, "Clipboard access is unavailable here. Select the code and copy it manually.", true);
                 return;
               }
-              clipboard.writeText(exampleCode).then(function () {
+              clipboard.writeText(code.value).then(function () {
                 copyButton.textContent = "Copied";
                 doc.defaultView.setTimeout(function () { copyButton.textContent = "Copy code"; }, 1600);
               }).catch(function (error) {
@@ -3332,6 +3360,106 @@
                 tell(doc, "Could not copy the example. Select the code and copy it manually.", true);
               });
             });
+            var runCard = doc.createElement("section");
+            runCard.className = "kite-example-runner";
+            var runHeader = doc.createElement("div");
+            runHeader.className = "kite-example-card-head";
+            var runTitleGroup = doc.createElement("div");
+            var runKicker = doc.createElement("span");
+            runKicker.className = "kite-example-kicker";
+            runKicker.textContent = "Runs privately in your browser";
+            var runTitle = doc.createElement("h3");
+            runTitle.textContent = "Your output";
+            runTitleGroup.append(runKicker, runTitle);
+            runHeader.appendChild(runTitleGroup);
+            var runOutput = doc.createElement("pre");
+            runOutput.className = "kite-example-output";
+            runOutput.textContent = "Run your code to see its output.";
+            runOutput.setAttribute("aria-label", "Python output");
+            var runStatus = doc.createElement("p");
+            runStatus.className = "kite-example-run-status";
+            runStatus.setAttribute("role", "status");
+            runStatus.setAttribute("aria-live", "polite");
+            runStatus.textContent = "Edit the example, predict the result, then run it. The first run may take longer while Python loads.";
+            var activeExampleRun = null;
+            function resetExample() {
+              code.value = exampleCode;
+              runOutput.textContent = "Run your code to see its output.";
+              runOutput.removeAttribute("aria-busy");
+              runStatus.textContent = "Example reset. Predict the result, then run your code.";
+              code.focus();
+            }
+            function runExample() {
+              if (runExampleButton.disabled) return;
+              if (!code.value.trim()) {
+                runStatus.textContent = "Add some Python code before running it.";
+                code.focus();
+                return;
+              }
+              runExampleButton.disabled = true;
+              resetExampleButton.disabled = true;
+              stopExampleButton.hidden = false;
+              code.disabled = true;
+              runExampleButton.textContent = "Starting…";
+              runOutput.textContent = "Starting Python…";
+              runOutput.setAttribute("aria-busy", "true");
+              runStatus.textContent = "Preparing your code…";
+              var request = startPythonWorker([code.value], function (message) {
+                runStatus.textContent = message;
+                runExampleButton.textContent = message.indexOf("Loading") === 0
+                  ? "Loading Python…" : "Running…";
+              });
+              activeExampleRun = request;
+              request.promise.then(function (results) {
+                var result = results[0];
+                if (!result) throw new Error("Python did not return a result for this example.");
+                var output = result.stdout || "";
+                if (result.stderr) output += (output && !output.endsWith("\n") ? "\n" : "") + result.stderr;
+                if (result.error) {
+                  output += (output && !output.endsWith("\n") ? "\n" : "") + result.error;
+                  runStatus.textContent = "Python raised an error. Read it below, edit your code, and try again.";
+                } else if (expectedOutput) {
+                  var actual = (result.stdout || "").replace(/\r\n/g, "\n").replace(/\n+$/, "");
+                  var expected = expectedOutput.replace(/\r\n/g, "\n").replace(/\n+$/, "");
+                  runStatus.textContent = actual === expected
+                    ? "Your output matches the expected result."
+                    : "Code ran successfully. Compare your output with the expected result.";
+                } else {
+                  runStatus.textContent = "Code ran successfully.";
+                }
+                runOutput.textContent = output || "(No output)";
+              }).catch(function (error) {
+                if (error.message !== "Execution stopped.") {
+                  console.error("Could not run the lesson example.", error);
+                }
+                runOutput.textContent = error.message;
+                runStatus.textContent = error.message;
+              }).finally(function () {
+                if (activeExampleRun === request) activeExampleRun = null;
+                runOutput.removeAttribute("aria-busy");
+                runExampleButton.disabled = false;
+                resetExampleButton.disabled = false;
+                stopExampleButton.disabled = false;
+                stopExampleButton.hidden = true;
+                code.disabled = false;
+                runExampleButton.textContent = "Run code";
+              });
+            }
+            runExampleButton.addEventListener("click", runExample);
+            resetExampleButton.addEventListener("click", resetExample);
+            stopExampleButton.addEventListener("click", function () {
+              if (!activeExampleRun) return;
+              stopExampleButton.disabled = true;
+              activeExampleRun.cancel();
+            });
+            code.addEventListener("keydown", function (event) {
+              if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+                event.preventDefault();
+                runExample();
+              }
+            });
+            runCard.append(runHeader, runOutput, runStatus);
+            codeCard.appendChild(runCard);
             sampleGrid.appendChild(codeCard);
           }
           var expectedOutput = sections["Expected output"] || "";
@@ -3585,7 +3713,7 @@
           ".kite-assessment-card:hover{transform:translateY(-2px);border-color:#b7c8e8;box-shadow:0 12px 28px rgba(20,46,87,.1)}" +
           ".kite-assessment-card-head{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:11px;align-items:start}" +
           ".kite-assessment-mark{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#dceaff,#edf3ff);color:#2059af;font-size:13px;font-weight:800;letter-spacing:-.3px}" +
-          ".kite-assessment-heading{min-width:0}.kite-assessment-eyebrow{display:block;overflow:hidden;margin:1px 0 4px;color:var(--blue,#2864cf);font-size:10px;font-weight:800;letter-spacing:.08em;text-overflow:ellipsis;text-transform:uppercase;white-space:nowrap}" +
+          ".kite-assessment-heading{min-width:0}.kite-assessment-eyebrow{display:block;margin:1px 0 4px;color:var(--blue,#2864cf);font-size:10px;font-weight:800;letter-spacing:.08em;line-height:1.35;overflow-wrap:anywhere;text-transform:uppercase}" +
           ".kite-assessment-card h3{margin:0;font-size:17px;line-height:1.3;letter-spacing:-.2px}.kite-assessment-status{max-width:125px;padding:5px 8px;border-radius:999px;background:var(--soft,#e8f0fe);color:#35537e;font-size:10px;font-weight:750;line-height:1.25;text-align:center}" +
           ".kite-assessment-status.is-review{background:#fff2d6;color:#805714}.kite-assessment-status.is-passed{background:#e8f7ef;color:#176b42}.kite-assessment-status.is-draft{background:#e7f6f5;color:#17665f}.kite-assessment-status.is-locked{background:#f0f1f4;color:#596579}" +
           ".kite-assessment-description{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;min-height:38px;overflow:hidden;margin:12px 0 0!important;color:var(--mut,#66758d);font-size:13px;line-height:1.5}" +
