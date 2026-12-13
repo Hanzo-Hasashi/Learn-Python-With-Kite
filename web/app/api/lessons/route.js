@@ -10,9 +10,11 @@ export async function GET(request) {
   try {
     const auth = hasAuthCredential(request) ? await currentUser(request) : null;
     const user = auth?.user || null;
-    const rows = user ? await db()`select id, title, description, order_num, premium
-                                  from lessons order by order_num`
-      : lessonRows;
+    const databaseRows = user
+      ? await db()`select id, title, description, order_num, premium
+                  from lessons order by order_num`
+      : [];
+    const rows = user && databaseRows.length ? databaseRows : lessonRows;
     const progressRows = user ? await db()`select lesson_id, completed from lesson_progress where user_id = ${user.id}` : [];
     const progress = Object.fromEntries(progressRows.map((item) => [item.lesson_id, item]));
     const premium = user ? await premiumEntitled(user.id) : false;
