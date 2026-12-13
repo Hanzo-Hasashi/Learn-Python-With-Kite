@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "kite-shell-v29";
+const CACHE_NAME = "kite-shell-v31";
 const CACHE_PREFIX = "kite-shell-";
 const APP_SHELL = [
   "/",
