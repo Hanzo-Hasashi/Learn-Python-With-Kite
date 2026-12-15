@@ -223,6 +223,17 @@ body[data-kite-screen="challenge"] .run{min-height:54px;background:linear-gradie
 body[data-kite-screen="challenge"] .hint{min-height:48px;transition:border-color .18s ease,background-color .18s ease}
 body[data-kite-screen="challenge"] .hint:hover{border-color:#5373b7;background:#142449}
 body[data-kite-screen="challenge"] .res li{overflow-wrap:anywhere}
+body[data-kite-screen="challenge"] .top h1{min-width:0;overflow-wrap:anywhere;text-wrap:balance}
+body[data-kite-screen="challenge"] .pts{flex:none;box-shadow:0 5px 16px rgba(255,194,71,.1)}
+body[data-kite-screen="challenge"] #q .challenge-task{max-width:74ch}
+body[data-kite-screen="challenge"] #q .challenge-plan ol{max-width:88ch}
+body[data-kite-screen="challenge"] #ed:focus-visible{outline:3px solid #8db7ff;outline-offset:2px}
+body[data-kite-screen="challenge"] #tc{max-width:100%;overflow-wrap:anywhere}
+@media (min-width:660px){
+ body[data-kite-screen="challenge"] .phone>.top,body[data-kite-screen="challenge"] .phone>.scroll{width:100%;max-width:none}
+ body[data-kite-screen="challenge"] .phone>.top{padding-left:clamp(24px,4vw,56px);padding-right:clamp(24px,4vw,56px)}
+ body[data-kite-screen="challenge"] .phone>.scroll{padding-left:clamp(24px,4vw,56px);padding-right:clamp(24px,4vw,56px)}
+}
 @media (min-width:1000px){
  body[data-kite-screen="challenge"] #sc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(320px,auto) auto;grid-template-areas:"picker picker" "brief brief" "editor-label status" "editor results" "actions hints";align-content:start;gap:8px 20px}
  body[data-kite-screen="challenge"] .kite-content-picker{grid-area:picker;margin:0!important}
@@ -425,7 +436,7 @@ show();
 })();
 </script>
 <script src="/assets/config.js?v=config-1" defer></script>
-<script src="/assets/app.js?v=learning-path-48" defer></script>
+<script src="/assets/app.js?v=challenge-path-49" defer></script>
 <script src="/assets/pwa.js?v=pwa-7" defer></script>
 </body>
 </html>
