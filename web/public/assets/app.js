@@ -3871,7 +3871,7 @@
         var style = doc.createElement("style");
         style.id = "kite-assessment-styles";
         style.textContent =
-          ".kite-assessment-dashboard{width:min(100%,900px);margin:0 auto;padding:18px 16px 30px;color:var(--ink,#0e1b36)}" +
+          ".kite-assessment-dashboard{width:100%;max-width:1120px;margin:0 auto;padding:18px 0 30px;color:var(--ink,#0e1b36)}" +
           ".kite-assessment-hero{padding:18px;border:1px solid var(--line,#e3eaf5);border-radius:20px;background:var(--card,#fff);box-shadow:0 8px 26px rgba(20,46,87,.06)}" +
           ".kite-assessment-hero h2{margin:0 0 6px;font-size:22px;letter-spacing:-.3px}.kite-assessment-hero p{margin:0;color:var(--mut,#66758d);line-height:1.5}" +
           ".kite-assessment-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:16px}" +
@@ -4207,7 +4207,7 @@
         ensureQuizStyles(doc);
         var root = doc.getElementById("kite-quiz-dashboard");
         if (root) root.remove();
-        root = doc.createElement("main");
+        root = doc.createElement("div");
         root.id = "kite-quiz-dashboard";
         root.className = "kite-assessment-dashboard";
         var signedIn = Boolean(token());
@@ -4302,11 +4302,14 @@
           root.appendChild(section);
         });
 
-        var anchor = doc.getElementById("pb");
-        if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(root, anchor);
-        var scrollRegion = doc.querySelector(".scroll");
-        if (scrollRegion) scrollRegion.scrollTop = 0;
-        ["pb", "sc", "ft"].forEach(function (id) {
+        var scrollRegion = doc.getElementById("sc");
+        if (scrollRegion) {
+          scrollRegion.textContent = "";
+          scrollRegion.appendChild(root);
+          scrollRegion.scrollTop = 0;
+          scrollRegion.style.display = "";
+        }
+        ["pb", "ft"].forEach(function (id) {
           var element = doc.getElementById(id);
           if (element) element.style.display = "none";
         });

@@ -134,6 +134,19 @@ test('lesson path includes an accessible topic search and challenge layouts reta
   assert.match(shell, /\.kite-content-picker\{position:relative/);
 });
 
+test('quiz dashboard stays inside the scrollable quiz region', () => {
+  const start = app.indexOf('function renderQuizDashboard(doc, catalog, modules, challenges)');
+  const end = app.indexOf('function hydrateQuizDashboard(doc)', start);
+  assert.ok(start >= 0 && end > start, 'quiz dashboard renderer is present');
+  const renderer = app.slice(start, end);
+  assert.match(renderer, /var scrollRegion = doc\.getElementById\("sc"\)/);
+  assert.match(renderer, /scrollRegion\.appendChild\(root\)/);
+  assert.match(renderer, /scrollRegion\.style\.display = ""/);
+  assert.doesNotMatch(renderer, /\["pb", "sc", "ft"\]/);
+  assert.match(shell, /\.phone>\.scroll\{min-height:0;min-width:0;overscroll-behavior:contain\}/);
+  assert.match(app, /\.kite-assessment-dashboard\{width:100%;max-width:1120px/);
+});
+
 test('long learning module titles and metadata use a full-width stacked alignment', () => {
   assert.match(app, /heading\.style\.cssText = "list-style:none;width:100%;min-width:0;padding:0;display:block"/);
   assert.match(app, /var expanded = Boolean\(module\.lessons && module\.lessons\.length\)/);
