@@ -177,9 +177,10 @@ body[data-kite-screen]:not([data-kite-screen="launch"]) .phone button:disabled{c
 body[data-kite-screen="home"] .pc{border-radius:24px!important;padding:20px!important;background:linear-gradient(145deg,var(--card),var(--soft))!important}
 body[data-kite-screen="home"] .lc{border:1px solid var(--line);border-radius:20px;background:var(--card);box-shadow:var(--sh);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
 body[data-kite-screen="home"] .lc:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--blue) 45%,var(--line));box-shadow:0 12px 28px color-mix(in srgb,var(--blue) 10%,transparent)}
-body[data-kite-screen="learn"] .kite-module-heading{margin-top:14px;border-left:3px solid var(--blue);border-radius:0 12px 12px 0;background:linear-gradient(90deg,var(--soft),transparent);padding:14px 12px!important}
-body[data-kite-screen="learn"] .kite-module-heading strong{font-size:clamp(15px,2vw,18px);letter-spacing:-.25px}
-body[data-kite-screen="learn"] .kite-module-heading small{color:var(--mut);text-align:right;line-height:1.45}
+body[data-kite-screen="learn"] .kite-module-heading{display:grid!important;grid-template-columns:minmax(0,1fr);width:100%;min-width:0;margin-top:14px;border-left:3px solid var(--blue);border-radius:0 12px 12px 0;background:linear-gradient(90deg,var(--soft),transparent);padding:14px 12px!important;gap:5px!important;align-items:start!important}
+body[data-kite-screen="learn"] .kite-module-heading strong{display:block;width:100%;min-width:0;font-size:clamp(15px,2vw,18px);letter-spacing:-.25px;line-height:1.35;overflow-wrap:anywhere;text-wrap:balance}
+body[data-kite-screen="learn"] .kite-module-heading small{display:block;width:100%;min-width:0;color:var(--mut);text-align:left;line-height:1.45;overflow-wrap:anywhere}
+body[data-kite-screen="learn"] .kite-lesson-option .m .t{min-width:0;overflow-wrap:anywhere}
 body[data-kite-screen="learn"] .mods>li:not(.kite-module-heading){margin:5px 0}
 body[data-kite-screen="learn"] .m{border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 3px 12px rgba(23,35,56,.035);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
 body[data-kite-screen="learn"] .m.cur{border-color:color-mix(in srgb,var(--blue) 52%,var(--line));box-shadow:0 7px 20px color-mix(in srgb,var(--blue) 12%,transparent)}
@@ -210,6 +211,7 @@ body[data-kite-screen="challenge"] .hint{min-height:48px;transition:border-color
 body[data-kite-screen="challenge"] .hint:hover{border-color:#5373b7;background:#142449}
 body[data-kite-screen="challenge"] .res li{overflow-wrap:anywhere}
 @media (min-width:1000px){
+ body[data-kite-screen="learn"] .phone>.scroll{width:min(100%,960px);max-width:960px}
  body[data-kite-screen="challenge"] #sc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(320px,auto) auto;grid-template-areas:"picker picker" "brief brief" "editor-label status" "editor results" "actions hints";align-content:start;gap:8px 20px}
  body[data-kite-screen="challenge"] .kite-content-picker{grid-area:picker;margin:0!important}
  body[data-kite-screen="challenge"] #q{grid-area:brief;margin:0}
@@ -407,7 +409,7 @@ show();
 })();
 </script>
 <script src="/assets/config.js?v=config-1" defer></script>
-<script src="/assets/app.js?v=challenge-spacing-45" defer></script>
+<script src="/assets/app.js?v=learning-title-layout-46" defer></script>
 <script src="/assets/pwa.js?v=pwa-7" defer></script>
 </body>
 </html>

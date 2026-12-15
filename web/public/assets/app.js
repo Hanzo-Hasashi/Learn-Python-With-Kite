@@ -2975,7 +2975,7 @@
           modules.forEach(function (module) {
             var heading = doc.createElement("li");
             heading.className = "kite-module-heading";
-            heading.style.cssText = "list-style:none;padding:18px 4px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px";
+            heading.style.cssText = "list-style:none;width:100%;min-width:0;padding:18px 4px 8px;display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:5px";
             var title = doc.createElement("strong");
             title.textContent = module.order + ". " + module.title;
             var level = doc.createElement("small");

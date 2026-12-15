@@ -98,7 +98,7 @@ test('lesson path includes an accessible topic search and challenge layouts reta
   assert.match(app, /dataset\.searchText = \[lesson\.title, lesson\.description, module\.title\]/);
   assert.match(app, /next\.hidden = !matches/);
   assert.match(app, /new doc\.defaultView\.Event\("input"/);
-  assert.match(shell, /min-width:1000px\)\{\s*body\[data-kite-screen="challenge"\] #sc\{display:grid/);
+  assert.match(shell, /min-width:1000px\)\{[\s\S]*?body\[data-kite-screen="challenge"\] #sc\{display:grid/);
   assert.match(app, /function prepareChallengeActions\(doc\)/);
   assert.match(app, /actions\.append\(run, hint\)/);
   assert.match(app, /var caseCount = doc\.getElementById\("tc"\)/);
@@ -115,4 +115,11 @@ test('lesson path includes an accessible topic search and challenge layouts reta
   assert.match(challengeStyles, /kite-challenge-editor-label\{[^}]*width:100%/);
   assert.match(shell, /grid-template-areas:"picker picker" "brief brief" "editor-label status" "editor results" "actions hints"/);
   assert.match(shell, /\.kite-content-picker\{position:relative/);
+});
+
+test('long learning module titles and metadata use a full-width stacked alignment', () => {
+  assert.match(app, /heading\.style\.cssText = "list-style:none;width:100%;min-width:0;[^\"]*display:grid;grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(shell, /body\[data-kite-screen="learn"\] \.kite-module-heading\{display:grid!important;grid-template-columns:minmax\(0,1fr\);width:100%/);
+  assert.match(shell, /\.kite-module-heading small\{display:block;width:100%;min-width:0;color:var\(--mut\);text-align:left/);
+  assert.match(shell, /body\[data-kite-screen="learn"\] \.phone>\.scroll\{width:min\(100%,960px\);max-width:960px\}/);
 });
