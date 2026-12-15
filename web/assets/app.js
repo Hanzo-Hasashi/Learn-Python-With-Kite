@@ -44,6 +44,7 @@
     "notifications", "playground", "preferences", "profile", "progress", "quiz"];
   var refreshInFlight = null;
   var authRestoration = null;
+  var authRestorationSettled = false;
   var authStateVersion = 0;
   var authUser = null;
   var authCsrf = "";
@@ -54,6 +55,8 @@
   var pythonWorker = null;
   var activePythonWorkerRequest = null;
   var queuedPythonWorkerRequests = [];
+  var pythonRuntimeWarm = false;
+  var pythonRuntimeWarmup = null;
   var routeUser = null;
   var shellUserRequest = null;
   var playgroundShortcutRequested = false;
@@ -337,6 +340,7 @@
       });
     }
     authRestoration = authRestoration.finally(function () {
+      authRestorationSettled = true;
       window.clearTimeout(slowSessionTimer);
     });
     return authRestoration;
@@ -499,7 +503,11 @@
           return responseData(response, path);
         });
     }
-    var ready = sessionIndependentAuth ? Promise.resolve() : (authRestoration || Promise.resolve());
+    var requestMethod = (method || (body ? "POST" : "GET")).toUpperCase();
+    var canReadBeforeAuth = requestMethod === "GET" &&
+      !sessionStorage.getItem(tokenKey) && !sessionStorage.getItem(refreshKey);
+    var ready = sessionIndependentAuth || canReadBeforeAuth
+      ? Promise.resolve() : (authRestoration || Promise.resolve());
     return ready.catch(function () { return null; })
       .then(function () { return send(false); });
   }
@@ -1283,8 +1291,10 @@
     if (terminateWorker && pythonWorker) {
       var workerToTerminate = pythonWorker;
       pythonWorker = null;
+      pythonRuntimeWarm = false;
       workerToTerminate.terminate();
     }
+    if (!terminateWorker && callback === request.resolve) pythonRuntimeWarm = true;
     callback(value);
     processNextPythonWorkerRequest();
   }
@@ -1383,6 +1393,16 @@
           activePythonWorkerRequest === request);
       }
     };
+  }
+  function warmPythonRuntime() {
+    if (pythonRuntimeWarm || pythonRuntimeWarmup || activePythonWorkerRequest ||
+        queuedPythonWorkerRequests.length) return;
+    var warmup = startPythonWorker(["pass"]);
+    pythonRuntimeWarmup = warmup.promise.catch(function () {
+      // A later Run action can retry if background initialization fails.
+    }).finally(function () {
+      pythonRuntimeWarmup = null;
+    });
   }
   function enhancePlayground(doc) {
     var editor = doc.getElementById("code");
@@ -2909,7 +2929,7 @@
         api("/api/modules").then(function (modules) {
           var list = doc.getElementById("mods");
           if (!list) return;
-          var guestProgress = token() ? null : readGuestProgress(doc);
+          var guestProgress = token() || !authRestorationSettled ? null : readGuestProgress(doc);
           list.textContent = "";
           if (premiumPreview) {
             var previewNotice = doc.createElement("li");
@@ -3028,7 +3048,7 @@
           ".kite-lesson-link{color:var(--blue,#2864cf);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;overflow-wrap:anywhere}" +
           ".kite-lesson-link:hover{color:var(--blue-strong,#174ca8)}" +
           ".kite-lesson-link:focus-visible{outline:2px solid var(--blue,#2864cf);outline-offset:3px;border-radius:2px}" +
-          ".kite-example-intro{margin:0 0 16px;padding:19px;border:1px solid var(--line,#dbe4f2);border-radius:18px;background:linear-gradient(135deg,#eef4ff,#fff)}" +
+          ".kite-example-intro{margin:0 0 16px;padding:19px;border:1px solid var(--line,#dbe4f2);border-radius:18px;background:linear-gradient(135deg,var(--soft,#eef3fb),var(--card,#fff));color:var(--ink,#172338)}" +
           ".kite-example-intro h2{margin:4px 0 6px;font-size:22px;line-height:1.3;letter-spacing:-.3px}.kite-example-intro>p{margin:0;color:var(--mut,#66758d);line-height:1.55}" +
           ".kite-example-kicker{display:block;color:var(--blue,#2864cf);font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}" +
           ".kite-example-prompt{margin-top:13px!important;padding:10px 12px;border-left:3px solid var(--blue,#2864cf);border-radius:8px;background:var(--card,#fff);color:var(--ink,#172338)!important;font-size:13px;line-height:1.5}" +
@@ -3380,7 +3400,7 @@
             runStatus.className = "kite-example-run-status";
             runStatus.setAttribute("role", "status");
             runStatus.setAttribute("aria-live", "polite");
-            runStatus.textContent = "Edit the example, predict the result, then run it. The first run may take longer while Python loads.";
+            runStatus.textContent = "Python is preparing in the background. Edit the example, predict the result, then run it.";
             var activeExampleRun = null;
             function resetExample() {
               code.value = exampleCode;
@@ -3598,11 +3618,16 @@
       }
       function hydrateLesson(doc) {
         prepareLessonLoading(doc);
+        warmPythonRuntime();
         var id = sessionStorage.getItem("kite.lessonId") || "python-variables";
         var lessonPath = "/api/lessons/" + encodeURIComponent(id);
         if (isPremiumLessonPreview()) lessonPath += "?preview=1";
         api(lessonPath).then(function (lesson) {
-          if (!lesson.preview_only) recordGuestLesson(doc, lesson.id, false);
+          if (!lesson.preview_only) {
+            authRestoration.then(function (user) {
+              if (!user) recordGuestLesson(doc, lesson.id, false);
+            }).catch(function () {});
+          }
           setText(doc, "header h1", lesson.title);
           var nextButton = doc.getElementById("next");
           if (nextButton) {
@@ -5565,6 +5590,7 @@
       };
     }
     var sessionReady = restoreAuthentication();
+    var lessonContentHydratedEarly = route === "learn" || route === "lesson";
     if (route.indexOf("access_token=") === 0 || route.indexOf("error=") === 0) route = "launch";
     function isCurrentRouteDocument() {
       if (!frame || frame.contentDocument !== doc) return false;
@@ -6361,8 +6387,8 @@
       if (route === "preferences") addSubscriptionSection(doc);
       if (route === "preferences") hydratePreferences(doc);
       if (route === "home") hydrateHome(doc, me);
-      if (route === "learn") hydrateLearn(doc);
-      if (route === "lesson") hydrateLesson(doc);
+      if (route === "learn" && !lessonContentHydratedEarly) hydrateLearn(doc);
+      if (route === "lesson" && !lessonContentHydratedEarly) hydrateLesson(doc);
       if (route === "playground") {
         enhancePlayground(doc);
       }
@@ -6429,7 +6455,8 @@
     }
 
     if (route === "home") prepareHomeLoading(doc);
-    if (route === "lesson") prepareLessonLoading(doc);
+    if (route === "lesson") hydrateLesson(doc);
+    if (route === "learn") hydrateLearn(doc);
     sessionReady.then(function (restoredUser) {
       if (!isCurrentRouteDocument()) return;
       if (route === "launch") {
