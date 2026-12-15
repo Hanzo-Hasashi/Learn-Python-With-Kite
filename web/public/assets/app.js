@@ -4741,26 +4741,50 @@
         style.textContent =
           "#q.card{position:relative;overflow:hidden;color:#f2f6ff;background:radial-gradient(ellipse at 100% 0,rgba(91,143,255,.18),transparent 46%),linear-gradient(145deg,#172b53,#0c1733);border-color:#3a5485;border-radius:22px;box-shadow:0 16px 36px rgba(2,8,24,.25)}" +
           "#q .challenge-topic{display:inline-flex;max-width:100%;padding:5px 9px;border:1px solid rgba(146,183,255,.25);border-radius:999px;background:rgba(105,151,238,.12);color:#c6d9ff;font-size:11px;font-weight:700;line-height:1.35}" +
-          "#q .challenge-task{margin:13px 0 0;color:#f2f6ff;font-size:clamp(17px,2.1vw,21px);font-weight:700;letter-spacing:-.25px;line-height:1.48}" +
+          "#q .challenge-task{max-width:74ch;margin:13px 0 0;color:#f2f6ff;font-size:clamp(17px,2.1vw,21px);font-weight:700;letter-spacing:-.25px;line-height:1.48}" +
           "#q .challenge-plan{margin-top:13px;padding-top:11px;border-top:1px solid rgba(184,204,242,.2)}" +
           "#q .challenge-plan h2{margin:0 0 7px;color:#dbe7ff;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}" +
-          "#q .challenge-plan ol{display:grid;gap:5px;margin:0;padding-left:20px;color:#c2d0eb;font-size:12px;line-height:1.45}" +
+          "#q .challenge-plan ol{display:grid;gap:5px;max-width:88ch;margin:0;padding-left:20px;color:#c2d0eb;font-size:12px;line-height:1.5}" +
           "#q .challenge-plan li{padding-left:2px}" +
-          ".kite-challenge-editor-label{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-width:0;margin:0 0 6px;padding:0;color:#dce7ff;font-size:13px;font-weight:750;letter-spacing:.02em}" +
+          ".kite-challenge-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);align-items:start;gap:16px;margin-top:16px}" +
+          ".kite-challenge-editor-panel,.kite-challenge-sidebar{display:grid;align-content:start;gap:12px;min-width:0}" +
+          ".kite-challenge-editor-panel{padding:16px;border:1px solid #283d67;border-radius:20px;background:linear-gradient(150deg,#101f3e,#0b1730);box-shadow:0 12px 30px rgba(2,8,24,.18)}" +
+          ".kite-challenge-editor-label{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-width:0;margin:0;padding:0;color:#dce7ff;font-size:13px;font-weight:750;letter-spacing:.02em}" +
           ".kite-challenge-shortcut{flex:none;color:#93a7cc;font-size:11px;font-weight:550;letter-spacing:0;white-space:nowrap}" +
-          "#ed.ed{display:block;width:100%;min-width:0;margin:0;padding:14px 16px;border-radius:16px}" +
-          ".kite-challenge-actions{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:10px;margin:0 0 14px;padding:10px;border:1px solid #263b65;border-radius:16px;background:#0d1935}" +
-          ".kite-challenge-actions .run{min-width:0;margin:0}" +
-          ".kite-challenge-actions .hint{min-width:0;min-height:54px;justify-content:flex-start;padding:10px 14px;border-color:#384e7d;background:linear-gradient(145deg,#17294d,#101d3b);color:#f4f7ff;font-weight:750;box-shadow:0 7px 18px rgba(2,8,24,.22)}" +
-          ".kite-challenge-actions .hint>svg:first-child{flex:none}" +
-          ".kite-challenge-actions .hint .chev{margin-left:auto}" +
-          ".kite-challenge-actions .hint[aria-expanded=true]{border-color:#e4b84d;background:linear-gradient(145deg,#293251,#171f3c);color:#ffe29a}" +
-          ".kite-challenge-actions .run:focus-visible,.kite-challenge-actions .hint:focus-visible{outline:3px solid #8db7ff;outline-offset:3px}" +
-          "#tc{display:inline-flex;align-items:center;min-height:38px;width:max-content;max-width:100%;padding:7px 11px;border:1px solid #2f456d;border-radius:11px;background:#101d3b;color:#bfcee9;font-size:12px;font-weight:700}" +
+          "#ed.ed{display:block;width:100%;min-width:0;min-height:clamp(300px,52vh,620px);margin:0;padding:16px;border:1px solid #354a75;border-radius:16px;background:#081329;color:#f3f7ff;line-height:1.65;resize:vertical;box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 10px 26px rgba(2,8,24,.12)}" +
+          "#ed.ed:focus-visible{outline:3px solid #8db7ff;outline-offset:2px}" +
+          "#ed.ed::selection{background:rgba(93,145,255,.48);color:#fff}" +
+          ".kite-challenge-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0;padding:0}" +
+          ".kite-challenge-actions .run{width:100%;min-width:0;min-height:56px;margin:0;background:linear-gradient(115deg,#3985ff,#1c5ed3);box-shadow:0 10px 23px rgba(29,107,240,.32)}" +
+          ".kite-challenge-output,.kite-challenge-hints{min-width:0;padding:17px;border:1px solid #293e67;border-radius:20px;background:linear-gradient(150deg,#122344,#0d1932);box-shadow:0 12px 30px rgba(2,8,24,.16)}" +
+          ".kite-challenge-section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 12px}" +
+          ".kite-challenge-section-heading h2{margin:0;color:#f3f7ff;font-size:16px;font-weight:800;letter-spacing:-.2px}" +
+          ".kite-challenge-section-heading p{margin:4px 0 0;color:#9cafd3;font-size:12px;line-height:1.45}" +
+          "#tc{display:inline-flex;align-items:center;min-height:34px;max-width:100%;padding:6px 10px;border:1px solid #38527f;border-radius:11px;background:#0a1730;color:#d5e2fa;font-size:12px;font-weight:750;overflow-wrap:anywhere}" +
           "#tc b{margin-left:5px;color:#fff}" +
-          "#res:empty{display:none}" +
-          "#res li{border-radius:12px;padding:11px 13px;background:#101d3b}" +
-          "@media(max-width:359px){.kite-challenge-actions{grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:7px}.kite-challenge-actions .hint{padding:9px;font-size:13px}.kite-challenge-actions .run{font-size:14px}}";
+          "#res{display:grid;gap:8px;max-height:380px;overflow:auto;list-style:none;margin:0;padding:0}" +
+          "#res li{min-width:0;border:1px solid #30466e;border-radius:13px;padding:11px 13px;background:#0a1730;color:#e7efff;font-size:13px;line-height:1.5;overflow-wrap:anywhere}" +
+          "#res li.p{border-color:rgba(60,196,122,.5);color:#b9f3d2}" +
+          "#res li.f{border-color:rgba(255,141,141,.45);color:#ffd0d0}" +
+          "#res .kite-challenge-result-title{display:block;font-weight:800}" +
+          "#res .kite-challenge-result-output{display:block;max-width:100%;margin:8px 0 0;padding:10px 11px;border:1px solid #273b5c;border-radius:10px;background:#061021;color:#d9e6fb;font:400 12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}" +
+          "#res .kite-challenge-result-output.error{border-color:rgba(255,141,141,.35);color:#ffc5c5}" +
+          ".kite-challenge-empty{margin:0;padding:14px;border:1px dashed #3a5078;border-radius:13px;color:#aabbd8;background:rgba(7,17,38,.55);font-size:13px;line-height:1.5}" +
+          ".kite-challenge-hints .kite-challenge-section-heading{margin-bottom:10px}" +
+          ".kite-challenge-hint-toggle{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:54px;padding:11px 14px;border:1px solid #536a97;border-radius:14px;background:linear-gradient(145deg,#26395f,#162747);color:#fff;font-size:14px;font-weight:800;text-align:left;box-shadow:0 7px 18px rgba(2,8,24,.22)}" +
+          ".kite-challenge-hint-toggle>svg:first-child{flex:none}" +
+          ".kite-challenge-hint-toggle .chev{margin-left:auto}" +
+          ".kite-challenge-hint-toggle[aria-expanded=true]{border-color:#e4b84d;background:linear-gradient(145deg,#343851,#1c2947);color:#ffe29a}" +
+          ".kite-challenge-hint-toggle:focus-visible,.kite-challenge-actions .run:focus-visible{outline:3px solid #8db7ff;outline-offset:3px}" +
+          "#hb{margin-top:10px}" +
+          "#hb[hidden]{display:none!important}" +
+          ".hb{display:grid;gap:8px;margin:0;padding:0;list-style:none}" +
+          ".hb li{min-width:0;margin:0;padding:12px 13px;border:1px dashed #556b92;border-radius:13px;background:#0a1730;color:#e4edff;font-size:13px;line-height:1.55;overflow-wrap:anywhere}" +
+          ".hb pre{margin:0;color:#ffd477;font:400 13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}" +
+          ".more{min-height:40px;margin-top:8px;padding:7px 2px;border:0;background:none;color:#9cc4ff;font-weight:750}" +
+          "@media(max-width:999px){.kite-challenge-layout{grid-template-columns:minmax(0,1fr)}.kite-challenge-editor-panel{order:0}.kite-challenge-sidebar{order:1;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}" +
+          "@media(max-width:620px){.kite-challenge-layout{gap:12px;margin-top:12px}.kite-challenge-editor-panel,.kite-challenge-output,.kite-challenge-hints{padding:13px;border-radius:16px}.kite-challenge-sidebar{grid-template-columns:minmax(0,1fr)}#ed.ed{min-height:300px}.kite-challenge-shortcut{font-size:10px}}" +
+          "@media(max-width:359px){.kite-challenge-shortcut{white-space:normal;text-align:right}}";
         doc.head.appendChild(style);
       }
       function prepareChallengeActions(doc) {
@@ -4774,14 +4798,64 @@
         var results = doc.getElementById("res");
         var label = main && main.querySelector('label[for="ed"]');
         if (!main || !editor || !run || !hint || !hintPanel || !cases || !results || !label) return;
-        label.removeAttribute("style");
-        label.className = "kite-challenge-editor-label";
-        label.textContent = "Your solution";
-        var shortcut = doc.createElement("span");
-        shortcut.className = "kite-challenge-shortcut";
-        shortcut.textContent = "Ctrl / ⌘ + Enter to run";
-        label.appendChild(shortcut);
+        var layout = doc.getElementById("kite-challenge-layout");
+        var editorPanel = doc.getElementById("kite-challenge-editor-panel");
+        var sidebar = doc.getElementById("kite-challenge-sidebar");
+        var outputPanel = doc.getElementById("kite-challenge-output");
+        var hintsPanel = doc.getElementById("kite-challenge-hints");
         var actions = doc.getElementById("kite-challenge-actions");
+        var emptyState = doc.getElementById("kite-challenge-empty");
+        if (!layout) {
+          layout = doc.createElement("div");
+          layout.id = "kite-challenge-layout";
+          layout.className = "kite-challenge-layout";
+        }
+        if (!editorPanel) {
+          editorPanel = doc.createElement("section");
+          editorPanel.id = "kite-challenge-editor-panel";
+          editorPanel.className = "kite-challenge-editor-panel";
+          editorPanel.setAttribute("aria-label", "Python code editor");
+        }
+        if (!sidebar) {
+          sidebar = doc.createElement("aside");
+          sidebar.id = "kite-challenge-sidebar";
+          sidebar.className = "kite-challenge-sidebar";
+          sidebar.setAttribute("aria-label", "Challenge feedback and hints");
+        }
+        if (!outputPanel) {
+          outputPanel = doc.createElement("section");
+          outputPanel.id = "kite-challenge-output";
+          outputPanel.className = "kite-challenge-output";
+          outputPanel.setAttribute("aria-labelledby", "kite-challenge-output-title");
+          var outputHeading = doc.createElement("div");
+          outputHeading.className = "kite-challenge-section-heading";
+          var outputCopy = doc.createElement("div");
+          var outputTitle = doc.createElement("h2");
+          outputTitle.id = "kite-challenge-output-title";
+          outputTitle.textContent = "Run results";
+          var outputCaption = doc.createElement("p");
+          outputCaption.textContent = "See what passed and what needs another look.";
+          outputCopy.append(outputTitle, outputCaption);
+          outputHeading.appendChild(outputCopy);
+          outputPanel.appendChild(outputHeading);
+        }
+        if (!hintsPanel) {
+          hintsPanel = doc.createElement("section");
+          hintsPanel.id = "kite-challenge-hints";
+          hintsPanel.className = "kite-challenge-hints";
+          hintsPanel.setAttribute("aria-labelledby", "kite-challenge-hints-title");
+          var hintHeading = doc.createElement("div");
+          hintHeading.className = "kite-challenge-section-heading";
+          var hintCopy = doc.createElement("div");
+          var hintTitle = doc.createElement("h2");
+          hintTitle.id = "kite-challenge-hints-title";
+          hintTitle.textContent = "Need a nudge?";
+          var hintCaption = doc.createElement("p");
+          hintCaption.textContent = "Reveal guidance one step at a time.";
+          hintCopy.append(hintTitle, hintCaption);
+          hintHeading.appendChild(hintCopy);
+          hintsPanel.appendChild(hintHeading);
+        }
         if (!actions) {
           actions = doc.createElement("div");
           actions.id = "kite-challenge-actions";
@@ -4789,9 +4863,35 @@
           actions.setAttribute("role", "group");
           actions.setAttribute("aria-label", "Challenge actions");
         }
-        actions.append(run, hint);
-        main.insertBefore(actions, cases);
-        main.insertBefore(hintPanel, results.nextSibling);
+        if (!emptyState) {
+          emptyState = doc.createElement("p");
+          emptyState.id = "kite-challenge-empty";
+          emptyState.className = "kite-challenge-empty";
+          emptyState.setAttribute("role", "status");
+          emptyState.textContent = "Run your solution to see each test result here.";
+        }
+        label.removeAttribute("style");
+        label.className = "kite-challenge-editor-label";
+        label.textContent = "Your solution";
+        label.setAttribute("id", "kite-challenge-editor-label");
+        label.setAttribute("for", "ed");
+        var shortcut = doc.createElement("span");
+        shortcut.className = "kite-challenge-shortcut";
+        shortcut.textContent = "Ctrl / ⌘ + Enter to run";
+        label.appendChild(shortcut);
+        hint.classList.add("kite-challenge-hint-toggle");
+        hint.setAttribute("aria-label", "Show or hide challenge hints");
+        hintPanel.setAttribute("aria-live", "polite");
+        results.setAttribute("aria-label", "Challenge test output");
+        results.setAttribute("aria-live", "polite");
+        actions.appendChild(run);
+        editorPanel.append(label, editor, actions);
+        outputPanel.append(cases, emptyState, results);
+        hintsPanel.append(hint, hintPanel);
+        sidebar.append(outputPanel, hintsPanel);
+        layout.append(editorPanel, sidebar);
+        main.appendChild(layout);
+        return emptyState;
       }
       function renderChallengeBrief(doc, challenge) {
         var panel = doc.getElementById("q");
@@ -4858,6 +4958,17 @@
           }
           var results = doc.getElementById("res");
           if (results) results.textContent = "";
+          var emptyState = doc.getElementById("kite-challenge-empty");
+          if (emptyState) {
+            emptyState.hidden = false;
+            emptyState.textContent = "Run your solution to see each test result here.";
+          }
+          var hintButton = doc.getElementById("hint");
+          var hintPanel = doc.getElementById("hb");
+          var hintList = doc.getElementById("hl");
+          if (hintButton) hintButton.setAttribute("aria-expanded", "false");
+          if (hintPanel) hintPanel.hidden = true;
+          if (hintList) hintList.textContent = "";
           var win = doc.getElementById("win");
           if (win) win.classList.remove("on");
           var hint = doc.getElementById("hl");
@@ -6397,11 +6508,21 @@
         var editor = doc.getElementById("ed");
         var results = doc.getElementById("res");
         if (!editor || !results) return;
+        var emptyState = doc.getElementById("kite-challenge-empty");
         if (!challenge || !Array.isArray(challenge.tests) || !challenge.tests.length) {
-          setText(doc, "#tc", "Challenge tests are unavailable. Reload and try again.");
+          setText(doc, "#tc", "Tests unavailable");
+          if (emptyState) emptyState.hidden = true;
+          var unavailable = doc.createElement("li");
+          unavailable.className = "f";
+          unavailable.textContent = "Challenge tests are unavailable. Reload and try again.";
+          results.replaceChildren(unavailable);
           return;
         }
         results.textContent = "";
+        if (emptyState) {
+          emptyState.hidden = false;
+          emptyState.textContent = "Running your code and checking each test…";
+        }
         setText(doc, "#tc", "Running tests...");
         var code = editor.value;
         var tests = challenge.tests.map(function (prelude) { return (prelude ? prelude + "\n" : "") + code; });
@@ -6412,10 +6533,31 @@
         }).then(function (result) {
           var passed = result.results.filter(function (item) { return item.passed; }).length;
           setText(doc, "#tc", passed + " / " + result.results.length);
+          if (emptyState) emptyState.hidden = true;
           result.results.forEach(function (item, index) {
             var line = doc.createElement("li");
             line.className = item.passed ? "p" : "f";
-            line.textContent = "Test " + (index + 1) + ": " + (item.passed ? "passed" : (item.error || "not yet"));
+            var title = doc.createElement("strong");
+            title.className = "kite-challenge-result-title";
+            title.textContent = "Test " + (index + 1) + " · " + (item.passed ? "Passed" : "Needs another try");
+            line.appendChild(title);
+            if (item.stdout) {
+              var output = doc.createElement("pre");
+              output.className = "kite-challenge-result-output";
+              output.textContent = item.stdout;
+              line.appendChild(output);
+            }
+            if (item.stderr || item.error) {
+              var errorOutput = doc.createElement("pre");
+              errorOutput.className = "kite-challenge-result-output error";
+              errorOutput.textContent = item.stderr || item.error;
+              line.appendChild(errorOutput);
+            }
+            if (!item.stdout && !item.stderr && !item.error) {
+              var note = doc.createElement("span");
+              note.textContent = item.passed ? "All expected output matched." : "The expected output did not match.";
+              line.appendChild(note);
+            }
             results.appendChild(line);
           });
           if (result.passed) {
@@ -6438,7 +6580,12 @@
             if (win) win.classList.add("on");
           }
         }).catch(function (error) {
-          setText(doc, "#tc", error.message);
+          setText(doc, "#tc", "Run failed");
+          if (emptyState) emptyState.hidden = true;
+          var failure = doc.createElement("li");
+          failure.className = "f";
+          failure.textContent = error.message || "The challenge could not be run. Try again.";
+          results.replaceChildren(failure);
         });
         return;
       }
