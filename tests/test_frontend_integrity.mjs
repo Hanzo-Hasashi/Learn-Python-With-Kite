@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
+import { test } from 'node:test';
+
+const shell = await readFile(new URL('../web/index.html', import.meta.url), 'utf8');
+const app = await readFile(new URL('../web/assets/app.js', import.meta.url), 'utf8');
+const sw = await readFile(new URL('../web/sw.js', import.meta.url), 'utf8');
+
+function routeDocuments() {
+  const start = shell.indexOf('var DOCS=') + 'var DOCS='.length;
+  const end = shell.indexOf(';\nvar f=document', start);
+  assert.ok(start >= 'var DOCS='.length && end > start, 'embedded route documents are present');
+  return JSON.parse(shell.slice(start, end));
+}
+
+test('shell and all embedded screen scripts parse, including polished launch markup', () => {
+  for (const match of shell.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) {
+    if (match[1].trim()) new vm.Script(match[1], { filename: 'index.html:inline' });
+  }
+
+  const documents = routeDocuments();
+  assert.equal(Object.keys(documents).length, 13);
+  for (const [route, document] of Object.entries(documents)) {
+    for (const match of document.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+      if (match[1].trim()) new vm.Script(match[1], { filename: `${route}:inline` });
+    }
+  }
+
+  const polishStart = shell.indexOf('function polishLaunch(html)');
+  const polishEnd = shell.indexOf('\n}', polishStart) + 2;
+  assert.ok(polishStart >= 0 && polishEnd > polishStart, 'launch transformer is present');
+  const polishLaunch = new vm.Script(`(${shell.slice(polishStart, polishEnd)})`).runInNewContext();
+  const polishedLaunch = polishLaunch(documents.launch);
+  for (const match of polishedLaunch.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+    if (match[1].trim()) new vm.Script(match[1], { filename: 'launch:polished-inline' });
+  }
+});
+
+test('Playground Reset cancels running code and restores the starter state', () => {
+  const start = app.indexOf('if (route === "playground" && target.id === "reset")');
+  const end = app.indexOf('if (route === "challenge" && target.id === "run")', start);
+  assert.ok(start >= 0 && end > start, 'Playground Reset handler is present');
+  const resetHandler = app.slice(start, end);
+
+  assert.match(resetHandler, /event\.stopImmediatePropagation\(\)/);
+  assert.match(resetHandler, /currentRun\.resetRequested = true/);
+  assert.match(resetHandler, /currentRun\.workerRun\.cancel\(\)/);
+  assert.match(resetHandler, /resetEditor\.value = resetEditor\.defaultValue/);
+  assert.match(resetHandler, /Run code to see output\./);
+  assert.doesNotMatch(app, /if\s*\(resetDuringRun\)\s*resetDuringRun\.disabled\s*=\s*true/);
+  assert.match(app, /if \(runState\.resetRequested\) return/);
+});
+
+test('public unauthenticated account actions do not wait for session restoration', () => {
+  const start = app.indexOf('var sessionIndependentAuth = [');
+  const end = app.indexOf(';', start);
+  assert.ok(start >= 0 && end > start, 'independent authentication request list is present');
+  const list = app.slice(start, end);
+  for (const endpoint of [
+    '/api/auth/login', '/api/auth/register', '/api/auth/password-reset',
+    '/api/auth/password-reset/complete', '/api/auth/resend-verification',
+    '/api/auth/recovery/exchange',
+  ]) assert.ok(list.includes(endpoint), `${endpoint} should bypass initial session restoration`);
+});
+
+test('app route swaps do not add a fixed 120 ms blank-screen delay', () => {
+  assert.match(shell, /requestAnimationFrame\(function\(\)\{var h=DOCS\[r\]/);
+  assert.doesNotMatch(shell, /setTimeout\(function\(\)\{var h=DOCS\[r\]/);
+});
+
+test('service worker cache key tracks the current app bundle', () => {
+  const appVersion = shell.match(/\/assets\/app\.js\?v=([^"']+)/)?.[1];
+  assert.ok(appVersion, 'app bundle URL is versioned');
+  assert.ok(sw.includes(`/assets/app.js?v=${appVersion}`), 'service worker precaches the current app bundle');
+});
+
+test('leaderboard refreshes periodically only while its route is active and visible', () => {
+  const start = app.indexOf('function hydrateLeaderboard(doc, period)');
+  const end = app.indexOf('function renderNotificationItems', start);
+  assert.ok(start >= 0 && end > start, 'leaderboard hydration is present');
+  const hydration = app.slice(start, end);
+  assert.match(hydration, /window\.setInterval\(function\s*\(\)/);
+  assert.match(hydration, /document\.visibilityState === "visible"/);
+  assert.match(hydration, /isCurrentRouteDocument\(\)/);
+  assert.match(hydration, /}, 30000\)/);
+});
+
+test('shared screen polish preserves keyboard focus and reduced-motion settings', () => {
+  assert.match(shell, /\.phone button:focus-visible\{outline:3px solid/);
+  assert.match(shell, /prefers-reduced-motion:reduce\).*\.go:hover/);
+  assert.match(shell, /leaderboard.*nth-child\(1\).*#ffe58b/s);
+  assert.match(shell, /progress.*\.bg:not\(\.off\)/s);
+});

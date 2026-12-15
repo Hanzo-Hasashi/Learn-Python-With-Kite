@@ -473,8 +473,14 @@
     if (logoutInFlight && path !== "/api/auth/logout") {
       return Promise.reject(new Error("Kite is signing you out. Please wait."));
     }
-    var sessionIndependentAuth = path === "/api/auth/login" ||
-      path.indexOf("/api/auth/google/") === 0;
+    var sessionIndependentAuth = [
+      "/api/auth/login",
+      "/api/auth/register",
+      "/api/auth/password-reset",
+      "/api/auth/password-reset/complete",
+      "/api/auth/resend-verification",
+      "/api/auth/recovery/exchange"
+    ].indexOf(path) >= 0 || path.indexOf("/api/auth/google/") === 0;
     var requestTimeout = sessionIndependentAuth ? 30000 : defaultRequestTimeout;
     function send(retried) {
       var headers = { "Content-Type": "application/json" };
@@ -1413,6 +1419,7 @@
     var outputSection = output && output.closest(".op");
     if (!editor || !output || !header || !outputSection || editor.dataset.kiteEnhanced) return;
     editor.dataset.kiteEnhanced = "true";
+    warmPythonRuntime();
 
     var initialCode = editor.defaultValue || editor.value;
     editor.defaultValue = initialCode;
@@ -1612,6 +1619,11 @@
       tell(doc, "Console cleared.", false);
     });
     exit.addEventListener("click", function () {
+      var active = activePlaygroundRun;
+      if (active && active.doc === doc) {
+        active.cancelled = true;
+        if (active.workerRun) active.workerRun.cancel();
+      }
       if (typeof window.kiteGoBack === "function") window.kiteGoBack();
       else navigate("learn");
     });
@@ -5052,8 +5064,18 @@
             function () { window.location.reload(); }, error);
         });
       }
+      var leaderboardRefreshTimer = null;
+      var leaderboardRequestVersion = 0;
       function hydrateLeaderboard(doc, period) {
-        api("/api/leaderboard?period=" + encodeURIComponent(period || "week")).then(function (data) {
+        period = period || "week";
+        if (leaderboardRefreshTimer) window.clearInterval(leaderboardRefreshTimer);
+        var requestVersion = ++leaderboardRequestVersion;
+        var refreshInFlight = false;
+        function refreshLeaderboard() {
+          if (!isCurrentRouteDocument() || refreshInFlight) return;
+          refreshInFlight = true;
+          api("/api/leaderboard?period=" + encodeURIComponent(period)).then(function (data) {
+          if (requestVersion !== leaderboardRequestVersion || !isCurrentRouteDocument()) return;
           var list = doc.getElementById("ls");
           if (!list) return;
           list.textContent = "";
@@ -5091,12 +5113,21 @@
                 ? "Earn XP " + periodLabel + " to join the leaderboard."
                 : "You · Rank " + data.current.rank + " · " + data.current.xp.toLocaleString() + " XP";
           }
-        }).catch(function (error) {
+          }).catch(function (error) {
+          if (requestVersion !== leaderboardRequestVersion || !isCurrentRouteDocument()) return;
           var list = doc.getElementById("ls");
           if (list) showContentUnavailable(doc, list, "leaderboard",
             function () { hydrateLeaderboard(doc, period); }, error);
           else tell(doc, error.message, true);
-        });
+          }).finally(function () { refreshInFlight = false; });
+        }
+        refreshLeaderboard();
+        leaderboardRefreshTimer = window.setInterval(function () {
+          if (!isCurrentRouteDocument()) {
+            window.clearInterval(leaderboardRefreshTimer);
+            leaderboardRefreshTimer = null;
+          } else if (document.visibilityState === "visible") refreshLeaderboard();
+        }, 30000);
       }
       function renderNotificationItems(doc, items, category, unread, guest) {
         var panel = doc.getElementById("pn");
@@ -5591,6 +5622,7 @@
     }
     var sessionReady = restoreAuthentication();
     var lessonContentHydratedEarly = route === "learn" || route === "lesson";
+    var playgroundEnhancedEarly = route === "playground";
     if (route.indexOf("access_token=") === 0 || route.indexOf("error=") === 0) route = "launch";
     function isCurrentRouteDocument() {
       if (!frame || frame.contentDocument !== doc) return false;
@@ -6093,9 +6125,9 @@
         output.setAttribute("aria-busy", "true");
         output.textContent = "Starting Python runtime…";
         sessionStorage.setItem(playgroundOutputKey, output.textContent);
-        if (resetDuringRun) resetDuringRun.disabled = true;
         if (clearDuringRun) clearDuringRun.disabled = true;
         runState.workerRun.promise.then(function (results) {
+          if (runState.resetRequested) return;
           if (runState.cancelled) output.textContent = "Execution stopped.";
           else {
             var result = results[0];
@@ -6113,16 +6145,21 @@
           }
           sessionStorage.setItem(playgroundOutputKey, output.textContent);
         }).catch(function (error) {
+          if (runState.resetRequested) return;
           output.textContent = runState.cancelled ? "Execution stopped." : error.message;
           output.classList.toggle("err", !runState.cancelled);
           sessionStorage.setItem(playgroundOutputKey, output.textContent);
         }).finally(function () {
           if (activePlaygroundRun === runState) activePlaygroundRun = null;
+          if (runState.resetRequested) {
+            output.textContent = "Run code to see output.";
+            output.classList.remove("err");
+            sessionStorage.setItem(playgroundOutputKey, output.textContent);
+          }
           output.removeAttribute("aria-busy");
           target.hidden = false;
           target.style.display = "flex";
           target.disabled = false;
-          if (resetDuringRun) resetDuringRun.disabled = false;
           if (clearDuringRun) clearDuringRun.disabled = false;
           if (stopButton) {
             stopButton.hidden = true;
@@ -6133,24 +6170,47 @@
         });
       }
       if (route === "playground" && target.id === "reset") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
         var resetEditor = doc.getElementById("code");
         if (resetEditor && resetEditor.value !== resetEditor.defaultValue &&
             !doc.defaultView.confirm("Reset the editor to its starter code?")) {
-          event.preventDefault();
-          event.stopImmediatePropagation();
           return;
         }
-        setTimeout(function () {
-          var output = doc.getElementById("out");
-          var editor = doc.getElementById("code");
-          if (output) {
-            output.textContent = "Run code to see output.";
-            output.classList.remove("err");
-            output.removeAttribute("aria-busy");
-            sessionStorage.setItem(playgroundOutputKey, output.textContent);
-          }
-          if (editor) editor.dispatchEvent(new doc.defaultView.Event("input", { bubbles: true }));
-        }, 0);
+        var currentRun = activePlaygroundRun;
+        if (currentRun && currentRun.doc === doc) {
+          currentRun.cancelled = true;
+          currentRun.resetRequested = true;
+          if (currentRun.workerRun) currentRun.workerRun.cancel();
+        }
+        if (resetEditor) {
+          resetEditor.value = resetEditor.defaultValue;
+          resetEditor.dispatchEvent(new doc.defaultView.Event("input", { bubbles: true }));
+        }
+        var resetOutput = doc.getElementById("out");
+        if (resetOutput) {
+          resetOutput.textContent = "Run code to see output.";
+          resetOutput.classList.remove("err");
+          resetOutput.removeAttribute("aria-busy");
+          sessionStorage.setItem(playgroundOutputKey, resetOutput.textContent);
+        }
+        var resetRunButton = doc.getElementById("run");
+        if (resetRunButton) {
+          resetRunButton.hidden = false;
+          resetRunButton.style.display = "flex";
+          resetRunButton.disabled = Boolean(currentRun && currentRun.doc === doc);
+        }
+        var resetStopButton = doc.getElementById("kite-stop");
+        if (resetStopButton) {
+          resetStopButton.hidden = true;
+          resetStopButton.style.display = "none";
+          resetStopButton.disabled = false;
+          resetStopButton.textContent = "Stop";
+        }
+        var resetClearButton = doc.getElementById("kite-clear-console");
+        if (resetClearButton) resetClearButton.disabled = false;
+        tell(doc, "Code reset.", false);
+        return;
       }
       if (route === "challenge" && target.id === "run") {
         event.preventDefault();
@@ -6389,7 +6449,7 @@
       if (route === "home") hydrateHome(doc, me);
       if (route === "learn" && !lessonContentHydratedEarly) hydrateLearn(doc);
       if (route === "lesson" && !lessonContentHydratedEarly) hydrateLesson(doc);
-      if (route === "playground") {
+      if (route === "playground" && !playgroundEnhancedEarly) {
         enhancePlayground(doc);
       }
       if (route === "challenge") hydrateChallenge(doc);
@@ -6457,6 +6517,7 @@
     if (route === "home") prepareHomeLoading(doc);
     if (route === "lesson") hydrateLesson(doc);
     if (route === "learn") hydrateLearn(doc);
+    if (route === "playground") enhancePlayground(doc);
     sessionReady.then(function (restoredUser) {
       if (!isCurrentRouteDocument()) return;
       if (route === "launch") {

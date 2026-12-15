@@ -209,16 +209,17 @@ export async function currentUser(request, { write = false } = {}) {
     requestRefreshes.set(request, refresh);
   }
   if (!authUser?.id || !authUser?.email) throw Object.assign(new Error('Your session has expired. Sign in again.'), { status: 401 });
+  let user = null;
   if (usingCookie && write) {
     const supplied = request.headers.get('x-kite-csrf') || '';
-    const user = await localUser(authUser);
+    user = await localUser(authUser);
     const expected = csrfToken(user.id);
     const a = Buffer.from(supplied); const b = Buffer.from(expected);
     if (a.length !== b.length || !timingSafeEqual(a, b)) {
       throw Object.assign(new Error('This request could not be verified. Refresh the page and try again.'), { status: 403 });
     }
   }
-  const user = await localUser(authUser);
+  if (!user) user = await localUser(authUser);
   if (usingCookie && session) {
     await sql`update auth_sessions set last_seen_at = now() where id = ${session.id} and revoked_at is null`;
   }

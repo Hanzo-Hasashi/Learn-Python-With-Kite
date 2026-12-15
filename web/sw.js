@@ -1,13 +1,14 @@
 "use strict";
 
-const CACHE_NAME = "kite-shell-v31";
+const CACHE_NAME = "kite-shell-v33";
 const CACHE_PREFIX = "kite-shell-";
+const PYODIDE_CACHE_NAME = "kite-pyodide-0.29.3";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
-  "/assets/app.js?v=quiz-notifications-38",
+  "/assets/app.js?v=learning-ux-40",
   "/assets/config.js?v=config-1",
-  "/assets/pwa.js?v=pwa-5",
+  "/assets/pwa.js?v=pwa-7",
   "/assets/pwa.css?v=pwa-3",
   "/assets/icons/kite.svg",
   "/assets/icons/kite-192.png",
@@ -25,11 +26,11 @@ const APP_SHELL = [
 ];
 const PUBLIC_ASSETS = new Set([
   "/manifest.webmanifest",
-  "/assets/app.js?v=quiz-notifications-38",
+  "/assets/app.js?v=learning-ux-40",
   "/assets/config.js?v=config-1",
   "/assets/playground-shortcut.js?v=playground-shortcut-2",
   "/assets/playground-shortcut.css?v=playground-shortcut-3",
-  "/assets/pwa.js?v=pwa-5",
+  "/assets/pwa.js?v=pwa-7",
   "/assets/pwa.css?v=pwa-3",
   "/assets/python_logo.webp",
   "/assets/icons/kite.svg",
@@ -81,9 +82,36 @@ self.addEventListener("fetch", function (event) {
     url.pathname.indexOf("/api/") === 0
   ) return;
 
+  if (url.pathname.indexOf("/pyodide/") === 0) {
+    event.respondWith(
+      caches.open(PYODIDE_CACHE_NAME).then(function (cache) {
+        return cache.match(request).then(function (cached) {
+          if (cached) return cached;
+          return fetch(request).then(function (response) {
+            if (!response.ok || response.type !== "basic") return response;
+            return cache.put(request, response.clone()).then(function () {
+              return response;
+            }).catch(function (error) {
+              console.warn("Kite could not cache a Python runtime asset.", error);
+              return response;
+            });
+          });
+        });
+      })
+    );
+    return;
+  }
+
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request).catch(function () {
+      fetch(request).then(function (response) {
+        if (response.ok || response.status < 500) return response;
+        return caches.match(request).then(function (cached) {
+          return cached || response;
+        }).then(function (cached) {
+          return cached || Response.error();
+        });
+      }).catch(function () {
         return caches.match(request).then(function (cached) {
           return cached || caches.match("/");
         }).then(function (cached) {
