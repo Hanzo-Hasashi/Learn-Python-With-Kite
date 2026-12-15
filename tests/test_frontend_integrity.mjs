@@ -99,6 +99,11 @@ test('lesson path includes an accessible topic search and challenge layouts reta
   assert.match(app, /next\.hidden = !matches/);
   assert.match(app, /new doc\.defaultView\.Event\("input"/);
   assert.match(shell, /min-width:1000px\)\{\s*body\[data-kite-screen="challenge"\] #sc\{display:grid/);
-  assert.match(shell, /body\[data-kite-screen="challenge"\] \.ed\{grid-column:1;grid-row:3\/6/);
-  assert.match(shell, /body\[data-kite-screen="challenge"\] \.hint\{grid-column:2;grid-row:5/);
+  assert.match(app, /function prepareChallengeActions\(doc\)/);
+  assert.match(app, /actions\.append\(run, hint\)/);
+  assert.match(app, /main\.insertBefore\(hintPanel, cases\)/);
+  assert.match(app, /label\.textContent = "Your solution"/);
+  assert.match(app, /\.kite-challenge-actions\{position:sticky;bottom:-1px/);
+  assert.match(shell, /body\[data-kite-screen="challenge"\] \.ed\{grid-column:1;grid-row:4\/7/);
+  assert.match(shell, /body\[data-kite-screen="challenge"\] #hb\{grid-column:2;grid-row:5\/7/);
 });

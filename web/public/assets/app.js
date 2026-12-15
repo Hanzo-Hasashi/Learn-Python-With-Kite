@@ -4654,14 +4654,56 @@
         var style = doc.createElement("style");
         style.id = "kite-challenge-styles";
         style.textContent =
-          "#q.card{color:#f2f6ff;background:linear-gradient(145deg,#142449,#0c1733);border-color:#344b78;box-shadow:0 10px 24px rgba(2,8,24,.18)}" +
+          "#q.card{position:relative;overflow:hidden;color:#f2f6ff;background:radial-gradient(ellipse at 100% 0,rgba(91,143,255,.18),transparent 46%),linear-gradient(145deg,#172b53,#0c1733);border-color:#3a5485;border-radius:22px;box-shadow:0 16px 36px rgba(2,8,24,.25)}" +
           "#q .challenge-topic{display:inline-flex;max-width:100%;padding:5px 9px;border:1px solid rgba(146,183,255,.25);border-radius:999px;background:rgba(105,151,238,.12);color:#c6d9ff;font-size:11px;font-weight:700;line-height:1.35}" +
-          "#q .challenge-task{margin:11px 0 0;color:#f2f6ff;font-size:16px;font-weight:650;line-height:1.55}" +
+          "#q .challenge-task{margin:13px 0 0;color:#f2f6ff;font-size:clamp(17px,2.1vw,21px);font-weight:700;letter-spacing:-.25px;line-height:1.48}" +
           "#q .challenge-plan{margin-top:13px;padding-top:11px;border-top:1px solid rgba(184,204,242,.2)}" +
           "#q .challenge-plan h2{margin:0 0 7px;color:#dbe7ff;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}" +
           "#q .challenge-plan ol{display:grid;gap:5px;margin:0;padding-left:20px;color:#c2d0eb;font-size:12px;line-height:1.45}" +
-          "#q .challenge-plan li{padding-left:2px}";
+          "#q .challenge-plan li{padding-left:2px}" +
+          ".kite-challenge-editor-label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 8px;color:#dce7ff;font-size:13px;font-weight:750;letter-spacing:.02em}" +
+          ".kite-challenge-shortcut{color:#93a7cc;font-size:11px;font-weight:550;letter-spacing:0}" +
+          ".kite-challenge-actions{position:sticky;bottom:-1px;z-index:8;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:10px;margin:0 -4px;padding:10px 4px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(9,17,43,0),rgba(9,17,43,.96) 24%);backdrop-filter:blur(12px)}" +
+          ".kite-challenge-actions .run{min-width:0;margin:0}" +
+          ".kite-challenge-actions .hint{min-width:0;min-height:54px;justify-content:flex-start;padding:10px 14px;border-color:#384e7d;background:linear-gradient(145deg,#17294d,#101d3b);color:#f4f7ff;font-weight:750;box-shadow:0 7px 18px rgba(2,8,24,.22)}" +
+          ".kite-challenge-actions .hint>svg:first-child{flex:none}" +
+          ".kite-challenge-actions .hint .chev{margin-left:auto}" +
+          ".kite-challenge-actions .hint[aria-expanded=true]{border-color:#e4b84d;background:linear-gradient(145deg,#293251,#171f3c);color:#ffe29a}" +
+          ".kite-challenge-actions .run:focus-visible,.kite-challenge-actions .hint:focus-visible{outline:3px solid #8db7ff;outline-offset:3px}" +
+          "#tc{display:inline-flex;align-items:center;min-height:38px;width:max-content;max-width:100%;padding:7px 11px;border:1px solid #2f456d;border-radius:11px;background:#101d3b;color:#bfcee9;font-size:12px;font-weight:700}" +
+          "#tc b{margin-left:5px;color:#fff}" +
+          "#res:empty{display:none}" +
+          "#res li{border-radius:12px;padding:11px 13px;background:#101d3b}" +
+          "@media(max-width:359px){.kite-challenge-actions{grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:7px}.kite-challenge-actions .hint{padding:9px;font-size:13px}.kite-challenge-actions .run{font-size:14px}}";
         doc.head.appendChild(style);
+      }
+      function prepareChallengeActions(doc) {
+        var main = doc.getElementById("sc");
+        var editor = doc.getElementById("ed");
+        var run = doc.getElementById("run");
+        var hint = doc.getElementById("hint");
+        var hintPanel = doc.getElementById("hb");
+        var cases = doc.getElementById("tc");
+        var label = main && main.querySelector('label[for="ed"]');
+        if (!main || !editor || !run || !hint || !hintPanel || !cases || !label) return;
+        label.removeAttribute("style");
+        label.className = "kite-challenge-editor-label";
+        label.textContent = "Your solution";
+        var shortcut = doc.createElement("span");
+        shortcut.className = "kite-challenge-shortcut";
+        shortcut.textContent = "Ctrl / ⌘ + Enter to run";
+        label.appendChild(shortcut);
+        var actions = doc.getElementById("kite-challenge-actions");
+        if (!actions) {
+          actions = doc.createElement("div");
+          actions.id = "kite-challenge-actions";
+          actions.className = "kite-challenge-actions";
+          actions.setAttribute("role", "group");
+          actions.setAttribute("aria-label", "Challenge actions");
+        }
+        actions.append(run, hint);
+        main.insertBefore(actions, cases);
+        main.insertBefore(hintPanel, cases);
       }
       function renderChallengeBrief(doc, challenge) {
         var panel = doc.getElementById("q");
@@ -4715,6 +4757,7 @@
           sessionStorage.setItem("kite.challengeId", selected.id);
           doc.documentElement.kiteChallenge = selected;
           ensureChallengeStyles(doc);
+          prepareChallengeActions(doc);
           setText(doc, "header h1", selected.title);
           renderChallengeBrief(doc, selected);
           setText(doc, "#pts", selected.xp + " pts");
