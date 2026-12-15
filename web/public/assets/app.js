@@ -2942,7 +2942,29 @@
           var list = doc.getElementById("mods");
           if (!list) return;
           var guestProgress = token() || !authRestorationSettled ? null : readGuestProgress(doc);
+          var oldSearch = doc.getElementById("kite-learning-search");
+          if (oldSearch) oldSearch.closest(".kite-learning-tools").remove();
           list.textContent = "";
+          var tools = doc.createElement("div");
+          tools.className = "kite-learning-tools";
+          var searchLabel = doc.createElement("label");
+          searchLabel.className = "kite-learning-search-label";
+          searchLabel.setAttribute("for", "kite-learning-search");
+          searchLabel.textContent = "Find a lesson";
+          var search = doc.createElement("input");
+          search.type = "search";
+          search.id = "kite-learning-search";
+          search.className = "kite-learning-search";
+          search.placeholder = "Search lessons or topics";
+          search.autocomplete = "off";
+          search.setAttribute("aria-describedby", "kite-learning-search-status");
+          var searchStatus = doc.createElement("p");
+          searchStatus.id = "kite-learning-search-status";
+          searchStatus.className = "kite-learning-search-status";
+          searchStatus.setAttribute("role", "status");
+          searchStatus.setAttribute("aria-live", "polite");
+          tools.append(searchLabel, search, searchStatus);
+          list.parentNode.insertBefore(tools, list);
           if (premiumPreview) {
             var previewNotice = doc.createElement("li");
             previewNotice.setAttribute("role", "status");
@@ -2981,6 +3003,8 @@
               var started = lesson.started || guestStarted;
               var locked = lesson.locked && !premiumPreview;
               var item = doc.createElement("li");
+              item.className = "kite-lesson-option";
+              item.dataset.searchText = [lesson.title, lesson.description, module.title].join(" ").toLocaleLowerCase();
               var row = doc.createElement("div");
               row.className = "m " + (locked ? "lock" : (completed ? "done" : (started ? "cur" : "")));
               var number = doc.createElement("span");
@@ -3016,6 +3040,28 @@
               list.appendChild(item);
             });
           });
+          var lessonRows = Array.prototype.slice.call(list.querySelectorAll(".kite-lesson-option"));
+          search.addEventListener("input", function () {
+            var query = search.value.trim().toLocaleLowerCase();
+            var visible = 0;
+            Array.prototype.forEach.call(list.querySelectorAll(".kite-module-heading"), function (heading) {
+              var moduleVisible = false;
+              var next = heading.nextElementSibling;
+              while (next && !next.classList.contains("kite-module-heading")) {
+                if (next.classList.contains("kite-lesson-option")) {
+                  var matches = !query || next.dataset.searchText.indexOf(query) >= 0;
+                  next.hidden = !matches;
+                  if (matches) { visible += 1; moduleVisible = true; }
+                }
+                next = next.nextElementSibling;
+              }
+              heading.hidden = Boolean(query) && !moduleVisible;
+            });
+            searchStatus.textContent = query
+              ? visible + " " + (visible === 1 ? "lesson" : "lessons") + " found"
+              : lessonRows.length + " lessons across " + modules.length + " modules";
+          });
+          search.dispatchEvent(new doc.defaultView.Event("input", { bubbles: false }));
         }).catch(function (error) {
           showContentUnavailable(doc, doc.getElementById("mods"), "learning path", function () {
             hydrateLearn(doc);

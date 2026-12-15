@@ -192,12 +192,40 @@ body[data-kite-screen="leaderboard"] #ls .r:nth-child(3) .rk{background:linear-g
 body[data-kite-screen="progress"] .bg:not(.off){border-color:color-mix(in srgb,#e4ad36 42%,var(--line));background:linear-gradient(150deg,var(--card),color-mix(in srgb,#ffd86b 12%,var(--card)));box-shadow:0 7px 20px rgba(180,125,24,.09)}
 body[data-kite-screen="progress"] .bg:not(.off):hover{transform:translateY(-3px);box-shadow:0 12px 24px rgba(180,125,24,.17)}
 body[data-kite-screen="progress"] .bg:not(.off) svg{filter:drop-shadow(0 4px 5px rgba(48,62,91,.18))}
+.kite-learning-tools{position:sticky;top:0;z-index:5;margin:0 -2px 12px;padding:10px 10px 8px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px)}
+.kite-learning-search-label{display:block;margin:0 0 6px;color:var(--ink);font-size:12px;font-weight:750;letter-spacing:.02em}
+.kite-learning-search{display:block;width:100%;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:500 15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:inset 0 1px 2px rgba(20,40,70,.03)}
+.kite-learning-search::placeholder{color:var(--mut);opacity:.88}
+.kite-learning-search:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 34%,transparent);outline-offset:2px;border-color:var(--blue)}
+.kite-learning-search-status{margin:5px 2px 0;color:var(--mut);font-size:11px;line-height:1.35}
+.kite-lesson-option[hidden],.kite-module-heading[hidden]{display:none!important}
+.kite-content-picker{position:sticky;top:0;z-index:6!important;margin:0 0 14px!important;padding:12px!important;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--bg) 94%,transparent);box-shadow:var(--sh);backdrop-filter:blur(14px)}
+.kite-content-picker span{color:var(--ink);font-size:12px!important;font-weight:750;letter-spacing:.02em}
+.kite-content-picker select{min-height:48px!important;padding:0 38px 0 13px!important;border:1px solid var(--line);border-radius:12px;background-color:var(--card);color:var(--ink);font:600 14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+body[data-kite-screen="challenge"] #q.card{border-radius:20px;padding:clamp(18px,2.4vw,26px);box-shadow:0 16px 36px rgba(2,8,24,.22)}
+body[data-kite-screen="challenge"] .ed{min-height:250px;border-color:#354a75;box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 10px 26px rgba(2,8,24,.12)}
+body[data-kite-screen="challenge"] .ed::selection{background:rgba(93,145,255,.48);color:#fff}
+body[data-kite-screen="challenge"] .run{min-height:54px;background:linear-gradient(115deg,#2978f4,#1c5ed3);box-shadow:0 10px 23px rgba(29,107,240,.32)}
+body[data-kite-screen="challenge"] .hint{min-height:48px;transition:border-color .18s ease,background-color .18s ease}
+body[data-kite-screen="challenge"] .hint:hover{border-color:#5373b7;background:#142449}
+body[data-kite-screen="challenge"] .res li{overflow-wrap:anywhere}
+@media (min-width:1000px){
+ body[data-kite-screen="challenge"] #sc{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr);grid-template-rows:auto auto minmax(300px,1fr) auto auto auto;align-content:start;gap:12px 18px}
+ body[data-kite-screen="challenge"] .kite-content-picker,body[data-kite-screen="challenge"] #q{grid-column:1/-1}
+ body[data-kite-screen="challenge"] .ed{grid-column:1;grid-row:3/6;min-height:340px;height:100%;margin:0;resize:vertical}
+ body[data-kite-screen="challenge"] .run{grid-column:1;grid-row:6}
+ body[data-kite-screen="challenge"] .tc{grid-column:2;grid-row:3;align-self:center;margin:0}
+ body[data-kite-screen="challenge"] .res{grid-column:2;grid-row:4;min-height:36px}
+ body[data-kite-screen="challenge"] .hint{grid-column:2;grid-row:5}
+ body[data-kite-screen="challenge"] #hb{grid-column:2;grid-row:6}
+}
 body[data-kite-screen="launch"] .sheet{border:1px solid color-mix(in srgb,var(--bl) 72%,transparent);box-shadow:0 -22px 64px rgba(18,42,78,.2);backdrop-filter:blur(18px)}
 body[data-kite-screen="launch"] .sheet h2{letter-spacing:-.65px}
 body[data-kite-screen="launch"] .sheet .b.p{background:linear-gradient(120deg,var(--f1),var(--f3));border-color:transparent;box-shadow:0 9px 24px color-mix(in srgb,var(--f1) 34%,transparent)}
 body[data-kite-screen="launch"] .sheet .b.p:hover{transform:translateY(-2px);box-shadow:0 14px 30px color-mix(in srgb,var(--f1) 42%,transparent)}
 body[data-kite-screen="launch"] .sheet .b:not(.p):hover{background:color-mix(in srgb,var(--btn) 78%,var(--f2));border-color:color-mix(in srgb,var(--f1) 38%,var(--bl))}
 @media (prefers-reduced-motion:reduce){body[data-kite-screen] .phone button,.lc,.m,#ls .r,.bg{transition:none!important}body[data-kite-screen] .phone button:hover,.lc:hover,#ls .r:hover,.bg:hover,.go:hover,.next:hover,.run:hover,.btn.run:hover,.bt.p:hover,.kite-assessment-button.primary:hover{transform:none!important}}
+@media (max-width:560px){body[data-kite-screen="learn"] .kite-module-heading{flex-wrap:wrap;align-items:flex-start!important}body[data-kite-screen="learn"] .kite-module-heading strong{width:100%}body[data-kite-screen="learn"] .kite-module-heading small{text-align:left;width:100%}}
 /* Shared dark tokens keep every embedded screen in one comfortable night palette. */
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#0b1220;--bg:#111c2f;--card:#18263a;--ink:#f3f6fc;--mut:#b5c2d6;--line:#35465f;--blue:#a3c4ff;--blue-fill:#2f6dcc;--soft:#253a57;--red:#ff9da5;--ok:#61dfa3;--ol:#e0e9f6;--sh:0 12px 32px rgba(0,0,0,.38);--bl:#35465f;color-scheme:dark}}
 :root[data-theme="dark"]{--page:#0b1220;--bg:#111c2f;--card:#18263a;--ink:#f3f6fc;--mut:#b5c2d6;--line:#35465f;--blue:#a3c4ff;--blue-fill:#2f6dcc;--soft:#253a57;--red:#ff9da5;--ok:#61dfa3;--ol:#e0e9f6;--sh:0 12px 32px rgba(0,0,0,.38);--bl:#35465f;color-scheme:dark}
@@ -378,7 +406,7 @@ show();
 })();
 </script>
 <script src="/assets/config.js?v=config-1" defer></script>
-<script src="/assets/app.js?v=learning-ux-40" defer></script>
+<script src="/assets/app.js?v=learning-ux-41" defer></script>
 <script src="/assets/pwa.js?v=pwa-7" defer></script>
 </body>
 </html>

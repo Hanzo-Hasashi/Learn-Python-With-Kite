@@ -92,3 +92,13 @@ test('shared screen polish preserves keyboard focus and reduced-motion settings'
   assert.match(shell, /leaderboard.*nth-child\(1\).*#ffe58b/s);
   assert.match(shell, /progress.*\.bg:not\(\.off\)/s);
 });
+
+test('lesson path includes an accessible topic search and challenge layouts retain all controls', () => {
+  assert.match(app, /kite-learning-search-status/);
+  assert.match(app, /dataset\.searchText = \[lesson\.title, lesson\.description, module\.title\]/);
+  assert.match(app, /next\.hidden = !matches/);
+  assert.match(app, /new doc\.defaultView\.Event\("input"/);
+  assert.match(shell, /min-width:1000px\)\{\s*body\[data-kite-screen="challenge"\] #sc\{display:grid/);
+  assert.match(shell, /body\[data-kite-screen="challenge"\] \.ed\{grid-column:1;grid-row:3\/6/);
+  assert.match(shell, /body\[data-kite-screen="challenge"\] \.hint\{grid-column:2;grid-row:5/);
+});
