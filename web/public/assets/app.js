@@ -512,7 +512,12 @@
     var requestMethod = (method || (body ? "POST" : "GET")).toUpperCase();
     var canReadBeforeAuth = requestMethod === "GET" &&
       !sessionStorage.getItem(tokenKey) && !sessionStorage.getItem(refreshKey);
-    var ready = sessionIndependentAuth || canReadBeforeAuth
+    // Public curriculum reads can start while a stored session is being restored.
+    // A stale bearer token is handled by the existing 401 refresh-and-retry path.
+    var canReadCurriculumEarly = requestMethod === "GET" &&
+      /^\/api\/(?:lessons|modules|challenges|quizzes)(?:\/|\?|$)/.test(path) &&
+      (!sessionStorage.getItem(refreshKey) || Boolean(token()));
+    var ready = sessionIndependentAuth || canReadBeforeAuth || canReadCurriculumEarly
       ? Promise.resolve() : (authRestoration || Promise.resolve());
     return ready.catch(function () { return null; })
       .then(function () { return send(false); });
@@ -1447,6 +1452,9 @@
     var run = doc.getElementById("run");
     var resetButton = doc.getElementById("reset");
     var fullscreenButton = doc.getElementById("fs");
+    // The embedded page's demo handlers were firing alongside the app runner.
+    if (run) run.onclick = null;
+    if (resetButton) resetButton.onclick = null;
     var controls = doc.createElement("div");
     controls.className = "kite-playground-controls";
     var stop = doc.createElement("button");
@@ -4801,6 +4809,12 @@
         var results = doc.getElementById("res");
         var label = main && main.querySelector('label[for="ed"]');
         if (!main || !editor || !run || !hint || !hintPanel || !cases || !results || !label) return;
+        // Embedded demo actions otherwise run before the app's delegated handler.
+        run.onclick = null;
+        var legacyNext = doc.getElementById("nx");
+        var legacyBack = doc.getElementById("back");
+        if (legacyNext) legacyNext.onclick = null;
+        if (legacyBack) legacyBack.onclick = null;
         var layout = doc.getElementById("kite-challenge-layout");
         var editorPanel = doc.getElementById("kite-challenge-editor-panel");
         var sidebar = doc.getElementById("kite-challenge-sidebar");
@@ -4933,6 +4947,41 @@
           panel.appendChild(plan);
         }
       }
+      function setupChallengeHints(doc, challenge) {
+        var button = doc.getElementById("hint");
+        var panel = doc.getElementById("hb");
+        var list = doc.getElementById("hl");
+        var more = doc.getElementById("more");
+        if (!button || !panel || !list || !more) return;
+        var hints = Array.isArray(challenge.hints) && challenge.hints.length
+          ? challenge.hints : (challenge.hint ? [challenge.hint] : []);
+        var shown = 0;
+        list.textContent = "";
+        panel.hidden = true;
+        button.setAttribute("aria-expanded", "false");
+        more.hidden = true;
+        function revealNextHint() {
+          if (shown >= hints.length) return;
+          shown += 1;
+          var item = doc.createElement("li");
+          var title = doc.createElement("strong");
+          title.textContent = "Hint " + shown;
+          var content = doc.createElement("p");
+          content.textContent = hints[shown - 1];
+          item.append(title, content);
+          list.appendChild(item);
+          var remaining = hints.length - shown;
+          more.hidden = remaining === 0;
+          more.textContent = remaining === 1 ? "Show the final hint" : "Show next hint · " + remaining + " left";
+        }
+        button.onclick = function () {
+          var expanded = button.getAttribute("aria-expanded") !== "true";
+          button.setAttribute("aria-expanded", String(expanded));
+          panel.hidden = !expanded;
+          if (expanded && !shown) revealNextHint();
+        };
+        more.onclick = revealNextHint;
+      }
       function hydrateChallenge(doc, selectedId) {
         api("/api/challenges").then(function (catalog) {
           var requested = selectedId || sessionStorage.getItem("kite.challengeId") || "hello-world";
@@ -4949,6 +4998,7 @@
           doc.documentElement.kiteChallenge = selected;
           ensureChallengeStyles(doc);
           prepareChallengeActions(doc);
+          setupChallengeHints(doc, selected);
           setText(doc, "header h1", selected.title);
           renderChallengeBrief(doc, selected);
           setText(doc, "#pts", selected.xp + " pts");
@@ -4974,8 +5024,7 @@
           if (hintList) hintList.textContent = "";
           var win = doc.getElementById("win");
           if (win) win.classList.remove("on");
-          var hint = doc.getElementById("hl");
-          if (hint) hint.textContent = selected.hint;
+
         }).catch(function (error) {
           setText(doc, "header h1", "Challenge unavailable");
           var picker = doc.getElementById("kite-challenge-select");
@@ -5913,8 +5962,15 @@
     }
     var sessionReady = restoreAuthentication();
     var lessonContentHydratedEarly = route === "learn" || route === "lesson";
+    var challengeContentHydratedEarly = route === "challenge";
+    var quizContentHydratedEarly = route === "quiz";
     var playgroundEnhancedEarly = route === "playground";
     if (route.indexOf("access_token=") === 0 || route.indexOf("error=") === 0) route = "launch";
+    if (route === "challenge") {
+      warmPythonRuntime();
+      hydrateChallenge(doc);
+    }
+    if (route === "quiz") hydrateQuiz(doc);
     function isCurrentRouteDocument() {
       if (!frame || frame.contentDocument !== doc) return false;
       var currentHash = window.location.hash || "#launch";
@@ -6779,8 +6835,8 @@
       if (route === "playground" && !playgroundEnhancedEarly) {
         enhancePlayground(doc);
       }
-      if (route === "challenge") hydrateChallenge(doc);
-      if (route === "quiz") hydrateQuiz(doc);
+      if (route === "challenge" && !challengeContentHydratedEarly) hydrateChallenge(doc);
+      if (route === "quiz" && !quizContentHydratedEarly) hydrateQuiz(doc);
       if (route === "progress") hydrateProgress(doc, me);
       if (route === "leaderboard") hydrateLeaderboard(doc, "week");
       if (route === "notifications") {

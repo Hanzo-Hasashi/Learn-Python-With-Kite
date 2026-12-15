@@ -1,0 +1,1146 @@
+{
+  "quiz_metadata": [
+    {
+      "id": "foundations-trace",
+      "module_id": "python-foundations",
+      "title": "Trace a small program",
+      "question_count": 6,
+      "module_title": "Introduction to Python and the World of Programming",
+      "module_order": 1,
+      "topic": "Tracing, output, and program flow",
+      "difficulty": "Beginner",
+      "pass_threshold": 80,
+      "lesson_ids": [
+        "python-variables",
+        "python-foundations-algorithms",
+        "python-foundations-runtime",
+        "python-foundations-source-files"
+      ],
+      "practice_challenge_id": "sum-variables",
+      "estimated_minutes": 8
+    },
+    {
+      "id": "types-mutability",
+      "module_id": "python-types",
+      "title": "Types, identity, and safe conversion",
+      "question_count": 6,
+      "module_title": "Variables, Data Types, and Type Conversion",
+      "module_order": 2,
+      "topic": "Mutability, conversion, and value semantics",
+      "difficulty": "Intermediate",
+      "pass_threshold": 80,
+      "lesson_ids": [
+        "python-types",
+        "python-types-integers-floats",
+        "python-types-strings",
+        "python-types-booleans-none"
+      ],
+      "practice_challenge_id": "python-types-format-learner",
+      "estimated_minutes": 8
+    },
+    {
+      "id": "conditions-logic",
+      "module_id": "python-conditions",
+      "title": "Logic, branches, and boundary cases",
+      "question_count": 6,
+      "module_title": "Operators, Expressions, and Input/Output",
+      "module_order": 3,
+      "topic": "Boolean logic and decision design",
+      "difficulty": "Intermediate",
+      "pass_threshold": 80,
+      "lesson_ids": [
+        "python-conditions",
+        "python-conditions-comparisons",
+        "python-conditions-logical-operators",
+        "python-conditions-input"
+      ],
+      "practice_challenge_id": "python-conditions-cart-checkout",
+      "estimated_minutes": 8
+    },
+    {
+      "id": "loops-invariants",
+      "module_id": "python-loops",
+      "title": "Loops, invariants, and termination",
+      "question_count": 6,
+      "module_title": "Control Flow, Conditions, and Loops",
+      "module_order": 4,
+      "topic": "Loop state, search, and accumulation",
+      "difficulty": "Intermediate",
+      "pass_threshold": 80,
+      "lesson_ids": [
+        "python-loops",
+        "python-loops-branching",
+        "python-loops-truthiness",
+        "python-loops-nested-decisions"
+      ],
+      "practice_challenge_id": "python-loops-weekly-budget",
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lists-algorithms",
+      "module_id": "python-lists",
+      "title": "Lists and collection algorithms",
+      "question_count": 6,
+      "module_title": "Lists, Collections, and Data Structures",
+      "module_order": 5,
+      "topic": "Selection, copying, and nested data",
+      "difficulty": "Intermediate",
+      "pass_threshold": 80,
+      "lesson_ids": [
+        "python-lists",
+        "python-lists-list-slices",
+        "python-lists-list-mutations",
+        "python-lists-list-iteration"
+      ],
+      "practice_challenge_id": "python-lists-reading-streak",
+      "estimated_minutes": 8
+    },
+    {
+      "id": "functions-contracts",
+      "module_id": "python-functions",
+      "title": "Functions, contracts, and composition",
+      "question_count": 6,
+      "module_title": "Functions, Reuse, and Composability",
+      "module_order": 6,
+      "topic": "Parameters, return values, and pure design",
+      "difficulty": "Intermediate",
+      "pass_threshold": 80,
+      "lesson_ids": [
+        "python-functions",
+        "python-functions-parameters-arguments",
+        "python-functions-defaults-keywords",
+        "python-functions-scope"
+      ],
+      "practice_challenge_id": "python-functions-gradebook-report",
+      "estimated_minutes": 8
+    },
+    {
+      "id": "strings-validation",
+      "module_id": "python-strings",
+      "title": "String processing and validation",
+      "question_count": 6,
+      "module_title": "Strings and Text Processing",
+      "module_order": 7,
+      "topic": "Text transformations and normalization",
+      "difficulty": "Intermediate",
+      "pass_threshold": 80,
+      "lesson_ids": [
+        "python-strings-literals",
+        "python-strings-index-slice",
+        "python-strings-f-strings",
+        "python-strings-methods"
+      ],
+      "practice_challenge_id": "python-strings-text-audit",
+      "estimated_minutes": 8
+    },
+    {
+      "id": "mappings-data-models",
+      "module_id": "python-mappings",
+      "title": "Mappings, sets, and data modeling",
+      "question_count": 6,
+      "module_title": "Mappings, Sets, and Tuples",
+      "module_order": 8,
+      "topic": "Safe lookup, aggregation, and uniqueness",
+      "difficulty": "Intermediate",
+      "pass_threshold": 80,
+      "lesson_ids": [
+        "python-mappings-dict-create",
+        "python-mappings-dict-get",
+        "python-mappings-dict-update",
+        "python-mappings-dict-iterate"
+      ],
+      "practice_challenge_id": "python-mappings-inventory-reconcile",
+      "estimated_minutes": 8
+    },
+    {
+      "id": "files-safe-processing",
+      "module_id": "python-files",
+      "title": "Files, paths, and structured data",
+      "question_count": 6,
+      "module_title": "Files, JSON, and Data Formats",
+      "module_order": 9,
+      "topic": "Safe resource handling and data formats",
+      "difficulty": "Intermediate",
+      "pass_threshold": 80,
+      "lesson_ids": [
+        "python-files-paths",
+        "python-files-open-context",
+        "python-files-read-lines",
+        "python-files-write-text"
+      ],
+      "practice_challenge_id": "python-files-csv-grade-report",
+      "estimated_minutes": 8
+    },
+    {
+      "id": "errors-recovery",
+      "module_id": "python-errors",
+      "title": "Exceptions, recovery, and testing",
+      "question_count": 6,
+      "module_title": "Exceptions, Debugging, and Testing",
+      "module_order": 10,
+      "topic": "Failure handling and edge-case tests",
+      "difficulty": "Intermediate",
+      "pass_threshold": 80,
+      "lesson_ids": [
+        "python-errors-tracebacks",
+        "python-errors-try-except",
+        "python-errors-specific-errors",
+        "python-errors-else-finally"
+      ],
+      "practice_challenge_id": "python-errors-safe-batch-parser",
+      "estimated_minutes": 8
+    },
+    {
+      "id": "oop-object-design",
+      "module_id": "python-oop",
+      "title": "Objects, state, and collaboration",
+      "question_count": 6,
+      "module_title": "Object-Oriented Programming",
+      "module_order": 11,
+      "topic": "Encapsulation, composition, and polymorphism",
+      "difficulty": "Intermediate",
+      "pass_threshold": 80,
+      "lesson_ids": [
+        "python-oop-class-instance",
+        "python-oop-init-self",
+        "python-oop-methods",
+        "python-oop-class-instance-attrs"
+      ],
+      "practice_challenge_id": "python-oop-cart-model",
+      "estimated_minutes": 8
+    },
+    {
+      "id": "advanced-iterators-tests",
+      "module_id": "python-advanced",
+      "title": "Iterators, generators, and engineering practice",
+      "question_count": 6,
+      "module_title": "Advanced Python and Real-World Practice",
+      "module_order": 12,
+      "topic": "Lazy evaluation, test design, and modules",
+      "difficulty": "Advanced",
+      "pass_threshold": 80,
+      "lesson_ids": [
+        "python-advanced-imports",
+        "python-advanced-packages",
+        "python-advanced-iterators",
+        "python-advanced-generators"
+      ],
+      "practice_challenge_id": "python-advanced-batch-iterator",
+      "estimated_minutes": 8
+    }
+  ],
+  "quizzes": {
+    "foundations-trace": [
+      {
+        "question": "What is printed?",
+        "options": [
+          "14",
+          "20",
+          "24",
+          "TypeError"
+        ],
+        "answer": 0,
+        "explanation": "Multiplication binds more tightly than addition, so 3 * 4 is evaluated before adding 2.",
+        "type": "output_prediction",
+        "code": "print(2 + 3 * 4)"
+      },
+      {
+        "question": "What does this program print?",
+        "options": [
+          "7",
+          "12",
+          "5",
+          "0"
+        ],
+        "answer": 0,
+        "explanation": "The assignment makes total 7. Rebinding value later does not change total because total stores the result of the earlier expression.",
+        "type": "code_interpretation",
+        "code": "value = 3\ntotal = value + 4\nvalue = 9\nprint(total)"
+      },
+      {
+        "question": "Which change preserves the original list?",
+        "options": [
+          "copy = items",
+          "copy = items[:]",
+          "copy = list(items); items = copy",
+          "copy = items; copy.append(4)"
+        ],
+        "answer": 1,
+        "explanation": "A slice creates a shallow copy of the list. A plain assignment creates another reference to the same list.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "What is printed?",
+        "options": [
+          "0\n1\n2",
+          "1\n2\n3",
+          "0\n1\n2\n3",
+          "1\n2"
+        ],
+        "answer": 0,
+        "explanation": "range(3) produces 0, 1, and 2; the stop value is not included.",
+        "type": "output_prediction",
+        "code": "for number in range(3):\n    print(number)"
+      },
+      {
+        "question": "A function displays a value with print but has no return statement. What does a caller receive?",
+        "options": [
+          "The printed text",
+          "None",
+          "The last local variable",
+          "A syntax error"
+        ],
+        "answer": 1,
+        "explanation": "A function without an explicit return returns None. Printing is an output side effect, separate from a return value.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "What happens when this code runs?",
+        "options": [
+          "It prints 5",
+          "It prints 0",
+          "It raises ZeroDivisionError",
+          "It raises NameError"
+        ],
+        "answer": 2,
+        "explanation": "Python evaluates the divisor before calling print, so division by zero raises ZeroDivisionError.",
+        "type": "error_identification",
+        "code": "value = 10 / 0\nprint(value)"
+      }
+    ],
+    "types-mutability": [
+      {
+        "question": "What is the result?",
+        "options": [
+          "3",
+          "3.0",
+          "\"3\"",
+          "TypeError"
+        ],
+        "answer": 1,
+        "explanation": "The / operator performs true division and returns a float, even when the quotient is whole.",
+        "type": "output_prediction",
+        "code": "print(9 / 3)"
+      },
+      {
+        "question": "Which value is falsy?",
+        "options": [
+          "\"0\"",
+          "[0]",
+          "0",
+          "\"False\""
+        ],
+        "answer": 2,
+        "explanation": "The integer 0 is falsy. Non-empty strings and lists are truthy, regardless of their contents.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "After this code, what is printed?",
+        "options": [
+          "[1, 2]",
+          "[1, 2, 3]",
+          "[3]",
+          "TypeError"
+        ],
+        "answer": 1,
+        "explanation": "Both names refer to the same mutable list, so appending through alias changes values too.",
+        "type": "output_prediction",
+        "code": "values = [1, 2]\nalias = values\nalias.append(3)\nprint(values)"
+      },
+      {
+        "question": "Which conversion safely rejects the text \"4.2\" as an integer?",
+        "options": [
+          "int(\"4.2\")",
+          "int(float(\"4.2\"))",
+          "round(float(\"4.2\"))",
+          "str(\"4.2\")"
+        ],
+        "answer": 0,
+        "explanation": "int parses an integer literal and raises ValueError for decimal text. Converting via float first would silently truncate.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "What does `type(True) is int` evaluate to in Python?",
+        "options": [
+          "True",
+          "False",
+          "None",
+          "TypeError"
+        ],
+        "answer": 1,
+        "explanation": "bool is a subclass of int, so the type object for True is bool and bool is a subtype of int. The `is` expression here compares type objects: in Python, type(True) is bool, not int."
+      },
+      {
+        "question": "Which statement about tuples is correct?",
+        "options": [
+          "Every tuple is deeply immutable",
+          "A tuple cannot contain a list",
+          "A tuple’s positions cannot be rebound, but a contained list may still mutate",
+          "Tuples are always hashable"
+        ],
+        "answer": 2,
+        "explanation": "A tuple is immutable as a container, but immutability does not recursively freeze objects it references.",
+        "type": "multiple_choice",
+        "code": "record = ([1], \"a\")"
+      }
+    ],
+    "conditions-logic": [
+      {
+        "question": "What does `3 < score <= 10` mean?",
+        "options": [
+          "score is 3 or 10",
+          "score is greater than 3 and at most 10",
+          "score is at least 3 and below 10",
+          "It compares the values from left to right as booleans"
+        ],
+        "answer": 1,
+        "explanation": "Chained comparisons combine the adjacent comparisons: 3 < score and score <= 10.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "Which branch runs when age is 18?",
+        "options": [
+          "Only the first if branch",
+          "Only the elif branch",
+          "The else branch",
+          "Both first and elif"
+        ],
+        "answer": 1,
+        "explanation": "The first comparison is false; the elif comparison is true, so that branch runs.",
+        "type": "code_interpretation",
+        "code": "age = 18\nif age < 18:\n    print(\"minor\")\nelif age <= 20:\n    print(\"young adult\")\nelse:\n    print(\"adult\")"
+      },
+      {
+        "question": "What does `False and expensive_check()` do?",
+        "options": [
+          "Always calls the function",
+          "Skips the function call",
+          "Raises NameError",
+          "Converts False to None"
+        ],
+        "answer": 1,
+        "explanation": "and short-circuits: when its left operand is falsy, the right operand is not evaluated.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "Which condition accepts a score from 0 through 100 inclusive?",
+        "options": [
+          "0 < score < 100",
+          "0 <= score <= 100",
+          "score >= 0 or score <= 100",
+          "not score > 0 and score > 100"
+        ],
+        "answer": 1,
+        "explanation": "Both endpoints are included by the <= comparisons.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "What is printed?",
+        "options": [
+          "discount",
+          "standard",
+          "nothing",
+          "SyntaxError"
+        ],
+        "answer": 0,
+        "explanation": "Because is_member is true, the `or` expression is true and the first branch runs.",
+        "type": "output_prediction",
+        "code": "is_member = True\ntotal = 20\nif is_member or total >= 50:\n    print(\"discount\")\nelse:\n    print(\"standard\")"
+      },
+      {
+        "question": "A rule says “reject if the value is missing or outside 1–5.” Which condition expresses that?",
+        "options": [
+          "value is None or not 1 <= value <= 5",
+          "value is None and 1 <= value <= 5",
+          "value is not None or 1 <= value <= 5",
+          "not value is None and not 1 <= value <= 5"
+        ],
+        "answer": 0,
+        "explanation": "A missing value is rejected, and a present value is rejected when it falls outside the inclusive range.",
+        "type": "multiple_choice"
+      }
+    ],
+    "loops-invariants": [
+      {
+        "question": "What is printed?",
+        "options": [
+          "10",
+          "15",
+          "14",
+          "16"
+        ],
+        "answer": 1,
+        "explanation": "The loop adds 1, 2, 3, 4, and 5. range(1, 6) excludes 6.",
+        "type": "output_prediction",
+        "code": "total = 0\nfor number in range(1, 6):\n    total += number\nprint(total)"
+      },
+      {
+        "question": "What does `continue` do inside a loop?",
+        "options": [
+          "Ends the whole loop",
+          "Skips to the next iteration",
+          "Restarts the program",
+          "Returns from the function"
+        ],
+        "answer": 1,
+        "explanation": "continue skips the rest of the current iteration, then proceeds with the next one.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "Why can this loop fail to terminate?",
+        "options": [
+          "The counter is local",
+          "The condition is always false",
+          "The variable checked by the condition never changes",
+          "while loops cannot use integers"
+        ],
+        "answer": 2,
+        "explanation": "If count never changes and starts below 3, count < 3 stays true forever.",
+        "type": "debugging",
+        "code": "count = 0\nwhile count < 3:\n    print(count)"
+      },
+      {
+        "question": "What is the first value printed?",
+        "options": [
+          "2",
+          "4",
+          "6",
+          "8"
+        ],
+        "answer": 1,
+        "explanation": "The loop starts at 1, increments to 2, then prints 4.",
+        "type": "code_interpretation",
+        "code": "for value in range(1, 6):\n    value += 1\n    if value % 2:\n        continue\n    print(value)\n    break"
+      },
+      {
+        "question": "When searching for the first matching item, why is `break` useful?",
+        "options": [
+          "It sorts the remaining values",
+          "It stops unnecessary iterations after a match",
+          "It skips only the matching value",
+          "It resets the loop variable"
+        ],
+        "answer": 1,
+        "explanation": "Once the first match is found, continuing cannot change that answer and wastes work.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "A running total starts at zero and receives every value in an empty list. What should it be?",
+        "options": [
+          "None",
+          "0",
+          "An exception",
+          "An uninitialized local"
+        ],
+        "answer": 1,
+        "explanation": "The additive identity is zero, so an accumulator naturally handles empty input when initialized to 0.",
+        "type": "multiple_choice"
+      }
+    ],
+    "lists-algorithms": [
+      {
+        "question": "What is printed?",
+        "options": [
+          "[2, 4]",
+          "[1, 2, 3, 4]",
+          "[2, 3]",
+          "[1, 3]"
+        ],
+        "answer": 0,
+        "explanation": "The comprehension keeps only values divisible by two.",
+        "type": "output_prediction",
+        "code": "values = [1, 2, 3, 4]\nprint([value for value in values if value % 2 == 0])"
+      },
+      {
+        "question": "What does `values[-1]` return for a non-empty list?",
+        "options": [
+          "The first item",
+          "The last item",
+          "The list length",
+          "An error"
+        ],
+        "answer": 1,
+        "explanation": "Negative index -1 selects the final item.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "After `copy = values[:]`, which mutation is isolated?",
+        "options": [
+          "copy.append(9)",
+          "values[0].append(9) when values[0] is a list",
+          "Both are always isolated",
+          "Neither is isolated"
+        ],
+        "answer": 0,
+        "explanation": "Slicing copies the outer list, so appending to the copy does not affect the original. Nested objects remain shared.",
+        "type": "multiple_choice",
+        "code": "values = [1, 2]"
+      },
+      {
+        "question": "What is printed?",
+        "options": [
+          "[1, 2, 3]",
+          "[3, 2, 1]",
+          "[1, 3, 2]",
+          "None"
+        ],
+        "answer": 0,
+        "explanation": "sorted returns a new ascending list and leaves the original order unchanged.",
+        "type": "output_prediction",
+        "code": "values = [3, 1, 2]\nprint(sorted(values))"
+      },
+      {
+        "question": "Which expression gets the last three items without changing the list?",
+        "options": [
+          "items[-3:]",
+          "items[:-3]",
+          "items[3:]",
+          "items[::-3]"
+        ],
+        "answer": 0,
+        "explanation": "A slice beginning at -3 selects the final three values.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "How many elements are in `[[1, 2], [], [3]]`?",
+        "options": [
+          "3",
+          "4",
+          "5",
+          "6"
+        ],
+        "answer": 0,
+        "explanation": "The outer list contains three elements; nested lengths do not change the outer length.",
+        "type": "multiple_choice",
+        "code": "rows = [[1, 2], [], [3]]"
+      }
+    ],
+    "functions-contracts": [
+      {
+        "question": "What is printed?",
+        "options": [
+          "None",
+          "5",
+          "10",
+          "NameError"
+        ],
+        "answer": 0,
+        "explanation": "The function prints 5 but has no return statement, so result is None.",
+        "type": "output_prediction",
+        "code": "def double(value):\n    print(value * 2)\n\nresult = double(5)\nprint(result)"
+      },
+      {
+        "question": "Why is a mutable default argument risky?",
+        "options": [
+          "It is recreated on each call",
+          "It is shared across calls",
+          "It cannot be modified",
+          "It prevents keyword arguments"
+        ],
+        "answer": 1,
+        "explanation": "Default expressions are evaluated when the function is defined, so a mutable object can retain state between calls.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "Which call uses a keyword-only argument correctly?",
+        "options": [
+          "def f(*, limit): ...; f(3)",
+          "def f(*, limit): ...; f(limit=3)",
+          "def f(limit, *): ...; f(3)",
+          "def f(limit): ...; f(*limit=3)"
+        ],
+        "answer": 1,
+        "explanation": "A parameter after * must be passed by name.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "A pure function should generally:",
+        "options": [
+          "Change global variables",
+          "Return a result without changing caller-owned inputs",
+          "Print instead of returning",
+          "Depend on current time"
+        ],
+        "answer": 1,
+        "explanation": "Pure functions minimize hidden state and side effects, making them easier to reason about and test.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "What is printed?",
+        "options": [
+          "[1, 2]",
+          "[1, 2, 3]",
+          "None",
+          "TypeError"
+        ],
+        "answer": 0,
+        "explanation": "The function creates a new list and appends to it. The caller-owned list remains unchanged.",
+        "type": "output_prediction",
+        "code": "def add_item(items, item):\n    result = items + [item]\n    return result\n\nvalues = [1, 2]\nadd_item(values, 3)\nprint(values)"
+      },
+      {
+        "question": "What is the result?",
+        "options": [
+          "3",
+          "5",
+          "12",
+          "None"
+        ],
+        "answer": 1,
+        "explanation": "The default applies only when the second argument is omitted; here 2 is passed explicitly, so 3 + 2 is 5.",
+        "type": "output_prediction",
+        "code": "def add(a, b=10):\n    return a + b\n\nprint(add(3, 2))"
+      }
+    ],
+    "strings-validation": [
+      {
+        "question": "What is printed?",
+        "options": [
+          "\" kite \"",
+          "\"KITE\"",
+          "\" kite\"",
+          "\"Kite\""
+        ],
+        "answer": 1,
+        "explanation": "strip removes surrounding whitespace before upper changes the remaining letters.",
+        "type": "output_prediction",
+        "code": "text = \"  kite  \"\nprint(text.strip().upper())"
+      },
+      {
+        "question": "What does `\"banana\".find(\"na\")` return?",
+        "options": [
+          "2",
+          "3",
+          "4",
+          "-1"
+        ],
+        "answer": 0,
+        "explanation": "find returns the lowest starting index of the substring; the first \"na\" begins at index 2.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "Which expression safely checks a suffix?",
+        "options": [
+          "text[-3] == \"py\"",
+          "text.endswith(\".py\")",
+          "text.find(\".py\")",
+          "text is \".py\""
+        ],
+        "answer": 1,
+        "explanation": "endswith directly checks whether the string ends with the given suffix.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "What is printed?",
+        "options": [
+          "Hello, Ada!",
+          "Hello, {name}!",
+          "Hello, name!",
+          "KeyError"
+        ],
+        "answer": 0,
+        "explanation": "An f-string evaluates the expression inside braces when the string is created.",
+        "type": "output_prediction",
+        "code": "name = \"Ada\"\nprint(f\"Hello, {name}!\")"
+      },
+      {
+        "question": "Which sequence creates a new string with repeated spaces collapsed to single spaces?",
+        "options": [
+          "\" \".join(text.split())",
+          "text.strip(\" \")",
+          "text.replace(\" \", \"\")",
+          "text.split(\" \")"
+        ],
+        "answer": 0,
+        "explanation": "split without a separator treats runs of whitespace as one separator; joining with one space normalizes them.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "What is the safest lesson when testing user text against a case-insensitive keyword?",
+        "options": [
+          "Lowercase both sides before comparison",
+          "Use `is` for string comparison",
+          "Remove every character",
+          "Compare string lengths only"
+        ],
+        "answer": 0,
+        "explanation": "Normalize both strings consistently before comparing; do not rely on identity or length.",
+        "type": "multiple_choice"
+      }
+    ],
+    "mappings-data-models": [
+      {
+        "question": "What is printed?",
+        "options": [
+          "0",
+          "None",
+          "KeyError",
+          "False"
+        ],
+        "answer": 0,
+        "explanation": "dict.get returns the supplied default when the key is absent.",
+        "type": "output_prediction",
+        "code": "scores = {}\nprint(scores.get(\"Mina\", 0))"
+      },
+      {
+        "question": "Which structure is best for fast membership checks when uniqueness matters?",
+        "options": [
+          "list",
+          "set",
+          "tuple",
+          "str"
+        ],
+        "answer": 1,
+        "explanation": "Sets store unique hashable values and support efficient membership tests.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "What does this print?",
+        "options": [
+          "[\"a\", \"b\"]",
+          "[\"b\", \"a\"]",
+          "{ \"a\": 1, \"b\": 2 }",
+          "TypeError"
+        ],
+        "answer": 0,
+        "explanation": "A dict comprehension creates a list here because the surrounding brackets are square; it iterates keys in insertion order.",
+        "type": "output_prediction",
+        "code": "counts = {\"a\": 1, \"b\": 2}\nprint([key for key in counts])"
+      },
+      {
+        "question": "Why can a list be a dictionary key?",
+        "options": [
+          "Lists are immutable",
+          "Lists are hashable",
+          "Lists are mutable and therefore unhashable",
+          "Dictionaries accept only strings"
+        ],
+        "answer": 2,
+        "explanation": "A list can change after insertion, so Python does not allow it as a key. Tuples containing only hashable values can be keys.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "What is printed?",
+        "options": [
+          "{1, 2, 3}",
+          "{2, 3}",
+          "{1, 2}",
+          "[]"
+        ],
+        "answer": 1,
+        "explanation": "Set intersection keeps only values found in both sets.",
+        "type": "output_prediction",
+        "code": "left = {1, 2, 3}\nright = {2, 3, 4}\nprint(left & right)"
+      },
+      {
+        "question": "Which loop gives both key and value?",
+        "options": [
+          "for k, v in data.items():",
+          "for k, v in data.keys():",
+          "for k, v in data.values():",
+          "for k, v in data:"
+        ],
+        "answer": 0,
+        "explanation": "items yields key-value pairs for unpacking.",
+        "type": "multiple_choice"
+      }
+    ],
+    "files-safe-processing": [
+      {
+        "question": "Why is `with open(path) as file:` preferred?",
+        "options": [
+          "It sorts file lines",
+          "It closes the file reliably when the block exits",
+          "It converts bytes to JSON",
+          "It catches every parsing error"
+        ],
+        "answer": 1,
+        "explanation": "The context manager ensures cleanup even if an exception occurs while processing the file.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "Which JSON value maps to a Python dictionary?",
+        "options": [
+          "[1, 2]",
+          "{\"name\": \"Ada\"}",
+          "null",
+          "\"hello\""
+        ],
+        "answer": 1,
+        "explanation": "A JSON object becomes a Python dict; arrays become lists, null becomes None, and strings remain strings.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "What does `csv.DictReader` provide for each row?",
+        "options": [
+          "A tuple keyed by line number",
+          "A dictionary keyed by column headers",
+          "A set of values",
+          "A JSON object"
+        ],
+        "answer": 1,
+        "explanation": "DictReader associates each row value with the corresponding header.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "What should be used to build a child path portably?",
+        "options": [
+          "\"/\" string concatenation",
+          "os.name + filename",
+          "Path(root) / filename",
+          "filename + \"\\\" + root"
+        ],
+        "answer": 2,
+        "explanation": "pathlib.Path implements platform-aware path joining with the `/` operator.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "When `json.loads(\"{bad}\")` is called, which exception should a parser expect?",
+        "options": [
+          "KeyError",
+          "JSONDecodeError",
+          "IndexError",
+          "StopIteration"
+        ],
+        "answer": 1,
+        "explanation": "Malformed JSON raises JSONDecodeError, which is a ValueError subclass.",
+        "type": "error_identification"
+      },
+      {
+        "question": "For a CSV file opened for writing on Windows, why use `newline=\"\"`?",
+        "options": [
+          "To remove headers",
+          "To let csv manage newline handling without extra blank rows",
+          "To enable JSON mode",
+          "To force UTF-16"
+        ],
+        "answer": 1,
+        "explanation": "The csv module controls line endings itself; newline=\"\" avoids newline translation interfering with it.",
+        "type": "multiple_choice"
+      }
+    ],
+    "errors-recovery": [
+      {
+        "question": "Which handler order is valid?",
+        "options": [
+          "except Exception before except ValueError",
+          "except ValueError before except Exception",
+          "except BaseException before except OSError",
+          "Any order is equivalent"
+        ],
+        "answer": 1,
+        "explanation": "Specific exception classes must come before broad base classes; otherwise the broad handler consumes them first.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "When should code usually catch `ValueError`?",
+        "options": [
+          "Around every line",
+          "Around the operation expected to produce invalid-value input",
+          "To suppress all bugs",
+          "Instead of validating invariants"
+        ],
+        "answer": 1,
+        "explanation": "Catch expected failures at the boundary where they can be handled meaningfully. Avoid broad catches that hide programmer errors.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "What happens if `finally` is present?",
+        "options": [
+          "It runs only if an exception occurs",
+          "It runs whether the try block succeeds or raises",
+          "It catches the exception",
+          "It skips the except clause"
+        ],
+        "answer": 1,
+        "explanation": "finally is used for cleanup and runs as control leaves the try statement.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "Which test best checks a safe average function?",
+        "options": [
+          "Only [2, 4]",
+          "Only [10]",
+          "Both [] and a normal multi-item list",
+          "Only values already in order"
+        ],
+        "answer": 2,
+        "explanation": "The empty input exercises the divide-by-zero boundary; a normal list checks ordinary calculation.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "What does `assert total >= 0` communicate?",
+        "options": [
+          "Convert total to an integer",
+          "Check an invariant and raise AssertionError if false",
+          "Handle invalid input",
+          "Log a warning and continue"
+        ],
+        "answer": 1,
+        "explanation": "Assertions are executable checks for conditions that should hold during development.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "A function fails for one malformed record in a batch. Which design is most resilient?",
+        "options": [
+          "Catch every exception around the whole program",
+          "Validate each record, report invalid records, and continue when the contract permits",
+          "Ignore all records",
+          "Use `pass` in every except block"
+        ],
+        "answer": 1,
+        "explanation": "Handle expected bad records at the narrowest useful boundary while preserving visibility into failures.",
+        "type": "multiple_choice"
+      }
+    ],
+    "oop-object-design": [
+      {
+        "question": "What does `self` refer to in an instance method?",
+        "options": [
+          "The class definition",
+          "The current instance",
+          "The parent module",
+          "A global singleton"
+        ],
+        "answer": 1,
+        "explanation": "Python passes the instance as the first argument to an instance method; the conventional parameter name is self.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "Why prefer composition when a type “has a” component?",
+        "options": [
+          "It avoids all methods",
+          "It models ownership/collaboration without claiming an is-a relationship",
+          "It makes every field public",
+          "It prevents testing"
+        ],
+        "answer": 1,
+        "explanation": "Composition keeps responsibilities separate and represents one object using another.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "What happens when a subclass overrides a method?",
+        "options": [
+          "The base method is deleted globally",
+          "Calls on subclass instances use the override",
+          "The method becomes static",
+          "All instances change class"
+        ],
+        "answer": 1,
+        "explanation": "Method lookup finds the subclass implementation first for an instance of that subclass.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "Which attribute is shared by instances unless shadowed?",
+        "options": [
+          "A local variable in __init__",
+          "A class attribute",
+          "A comprehension variable",
+          "A function parameter"
+        ],
+        "answer": 1,
+        "explanation": "A class attribute belongs to the class and is looked up when an instance has no attribute of that name.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "What is printed?",
+        "options": [
+          "2",
+          "3",
+          "4",
+          "AttributeError"
+        ],
+        "answer": 2,
+        "explanation": "The instance attribute `count` shadows the class attribute, so increment changes the instance value from 3 to 4.",
+        "type": "output_prediction",
+        "code": "class Counter:\n    count = 2\n\nc = Counter()\nc.count = 3\nc.count += 1\nprint(c.count)"
+      },
+      {
+        "question": "Which change most improves a class’s testability?",
+        "options": [
+          "Use global state",
+          "Make behavior depend on hidden current time",
+          "Inject dependencies or values through the constructor",
+          "Store mutable state on the class"
+        ],
+        "answer": 2,
+        "explanation": "Explicit dependencies make behavior predictable and allow tests to supply controlled collaborators.",
+        "type": "multiple_choice"
+      }
+    ],
+    "advanced-iterators-tests": [
+      {
+        "question": "What does a generator expression primarily provide?",
+        "options": [
+          "A list allocated immediately",
+          "Values produced lazily as iteration requests them",
+          "An immutable tuple",
+          "A background thread"
+        ],
+        "answer": 1,
+        "explanation": "Generator expressions defer producing each value until it is requested, which can reduce memory use.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "What does calling `next(iterator)` after exhaustion raise?",
+        "options": [
+          "ValueError",
+          "StopIteration",
+          "KeyError",
+          "GeneratorExit"
+        ],
+        "answer": 1,
+        "explanation": "StopIteration signals that an iterator has no more values.",
+        "type": "error_identification"
+      },
+      {
+        "question": "Which test is strongest for a batching function?",
+        "options": [
+          "One list exactly divisible by batch size",
+          "Empty input, one partial batch, and a list spanning multiple full and partial batches",
+          "Only a list with strings",
+          "Only a batch size of one"
+        ],
+        "answer": 1,
+        "explanation": "These cases cover termination, partial final batches, and repeated full batches.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "Why guard module entry code with `if __name__ == \"__main__\":`?",
+        "options": [
+          "It makes the file private",
+          "It runs the block only when executed as a script, not when imported",
+          "It prevents exceptions",
+          "It starts a package"
+        ],
+        "answer": 1,
+        "explanation": "When a module is imported, __name__ is its module name. Direct execution sets it to __main__.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "A function is called with a generator that performs I/O. Which property should callers expect?",
+        "options": [
+          "It is replayable without limits",
+          "Iteration may consume it once and trigger work lazily",
+          "It is automatically cached",
+          "It can be indexed"
+        ],
+        "answer": 1,
+        "explanation": "Generators are one-pass iterators; work happens during iteration and values are not retained automatically.",
+        "type": "multiple_choice"
+      },
+      {
+        "question": "Which design makes a command-line parser easiest to unit test?",
+        "options": [
+          "Parse arguments at module import",
+          "Put parsing and computation in one global block",
+          "Keep core logic in functions and call it from a guarded CLI entry point",
+          "Use print statements as the only result"
+        ],
+        "answer": 2,
+        "explanation": "Separating core logic from command-line wiring lets tests call deterministic functions directly.",
+        "type": "multiple_choice"
+      }
+    ]
+  }
+}

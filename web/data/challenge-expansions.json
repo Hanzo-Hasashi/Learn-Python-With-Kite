@@ -1,0 +1,686 @@
+{
+  "challenge_metadata": [
+    {
+      "id": "python-types-normalize-profile",
+      "module_id": "python-types",
+      "title": "Normalize an imported learner profile",
+      "description": "Normalize a profile mapping and print `name|age|active|tags`. Trim and title-case the name, falling back to Guest. Convert age to a non-negative integer or use 0. Treat true, 1, \"true\", \"yes\", and \"1\" (case-insensitive strings) as active. Trim tags, lowercase them, remove blanks, preserve first-seen order, and join tags with commas. Plan before coding: list the output fields and invariants first, trace one ordinary case, then inspect the boundary cases in the tests.",
+      "starter_code": "profile = {\"name\": \"  ADA lovelace \", \"age\": \"36\", \"active\": \"yes\", \"tags\": [\"Python\", \"\", \"Python\", \"Data\"]}\n# Normalize each field without mutating profile.",
+      "hint": "Normalize the name independently from the other fields.",
+      "hints": [
+        "Normalize the name independently from the other fields.",
+        "Use a guarded integer conversion; bool(\"false\") is True, so parse active values explicitly.",
+        "Build an ordered list of cleaned tags, then join it."
+      ],
+      "test_count": 5,
+      "xp": 400,
+      "module_title": "Variables, Data Types, and Type Conversion"
+    },
+    {
+      "id": "python-conditions-cart-checkout",
+      "module_id": "python-conditions",
+      "title": "Build a checkout summary",
+      "description": "Compute a checkout summary from item prices in cents. Print `subtotal|discount|shipping|total`. Apply the integer discount percentage to the subtotal using floor division. Shipping is free when the subtotal meets free_shipping_cents; otherwise use shipping_cents. Clamp a negative discount to zero and a discount above 100 to 100. Plan before coding: list the output fields and invariants first, trace one ordinary case, then inspect the boundary cases in the tests.",
+      "starter_code": "items = [(\"book\", 1250, 2), (\"pen\", 150, 3)]\ndiscount_percent = 10\nfree_shipping_cents = 3000\nshipping_cents = 500\n# Compute from items; do not hard-code this sample.",
+      "hint": "First compute subtotal as the sum of price times quantity.",
+      "hints": [
+        "First compute subtotal as the sum of price times quantity.",
+        "Clamp the percentage before computing discount cents.",
+        "Decide shipping from the stated subtotal threshold, then combine the three amounts."
+      ],
+      "test_count": 6,
+      "xp": 400,
+      "module_title": "Operators, Expressions, and Input/Output"
+    },
+    {
+      "id": "python-loops-weekly-budget",
+      "module_id": "python-loops",
+      "title": "Audit a weekly budget",
+      "description": "Given daily expenses and a daily limit, print `total|over_limit_days|longest_over_limit_streak`. An expense strictly greater than the limit is over budget. The longest streak counts adjacent days in the original order; do not sort the expenses. Plan before coding: list the output fields and invariants first, trace one ordinary case, then inspect the boundary cases in the tests.",
+      "starter_code": "expenses = [12, 18, 25, 9, 30, 31, 8]\ndaily_limit = 20\n# Track both a total and consecutive days over the limit.",
+      "hint": "Keep current streak and best streak as separate counters.",
+      "hints": [
+        "Keep current streak and best streak as separate counters.",
+        "Reset the current streak on every day at or under the limit.",
+        "An empty week should produce three zeroes."
+      ],
+      "test_count": 6,
+      "xp": 400,
+      "module_title": "Control Flow, Conditions, and Loops"
+    },
+    {
+      "id": "python-lists-reading-streak",
+      "module_id": "python-lists",
+      "title": "Measure a reading streak",
+      "description": "For daily reading minutes and a goal, print `total_minutes|days_met|longest_streak`. A day meets the goal when minutes are at least the goal. Preserve the input order, and return zeroes for an empty history. Plan before coding: list the output fields and invariants first, trace one ordinary case, then inspect the boundary cases in the tests.",
+      "starter_code": "minutes = [20, 30, 5, 30, 45, 30, 10]\ngoal = 30\n# Compute the total, qualifying days, and longest consecutive streak.",
+      "hint": "Use one pass through the values and track the current and longest streak.",
+      "hints": [
+        "Use one pass through the values and track the current and longest streak.",
+        "Equality with the goal counts as a successful day.",
+        "A low day resets the streak but not the accumulated total."
+      ],
+      "test_count": 5,
+      "xp": 400,
+      "module_title": "Lists, Collections, and Data Structures"
+    },
+    {
+      "id": "python-functions-gradebook-report",
+      "module_id": "python-functions",
+      "title": "Create a reusable gradebook report",
+      "description": "Define `grade_report(records)` for `(name, score)` pairs. Ignore records whose trimmed name is blank or whose score is outside 0–100. Return `valid_count|average_to_1_decimal|top_student`. Ties for the top score go to the alphabetically earliest trimmed name, case-insensitively. Empty valid input returns `0|0.0|—`. Print the function result for records. Plan before coding: list the output fields and invariants first, trace one ordinary case, then inspect the boundary cases in the tests.",
+      "starter_code": "records = [(\" Ada \", 90), (\"Lin\", 100), (\"Mina\", 80)]\n# Define grade_report(records), then print its returned string.",
+      "hint": "Filter invalid rows before calculating any statistics.",
+      "hints": [
+        "Filter invalid rows before calculating any statistics.",
+        "Sort top-score ties by normalized name using casefold or lower.",
+        "Keep printing outside the function so the function remains reusable."
+      ],
+      "test_count": 5,
+      "xp": 400,
+      "module_title": "Functions, Reuse, and Composability"
+    },
+    {
+      "id": "python-strings-text-audit",
+      "module_id": "python-strings",
+      "title": "Build a small text audit",
+      "description": "Use `string.punctuation` to normalize the text to lowercase words. Ignore the normalized stop_words. Print `word_count|unique_count|most_common_word`. If there are no remaining words, use `0|0|—`. Break frequency ties by choosing the alphabetically earliest word. Plan before coding: list the output fields and invariants first, trace one ordinary case, then inspect the boundary cases in the tests.",
+      "starter_code": "text = \"Kite code, kite well: code clearly.\"\nstop_words = {\"well\"}\n# Normalize punctuation before counting words.",
+      "hint": "Translate punctuation to spaces before splitting so adjacent words do not merge.",
+      "hints": [
+        "Translate punctuation to spaces before splitting so adjacent words do not merge.",
+        "Count non-stop words with a dictionary or Counter.",
+        "For tied frequencies, choose the smallest word alphabetically."
+      ],
+      "test_count": 5,
+      "xp": 400,
+      "module_title": "Strings and Text Processing"
+    },
+    {
+      "id": "python-strings-redacted-message",
+      "module_id": "python-strings",
+      "title": "Redact sensitive words in a message",
+      "description": "Replace each whole-word match from private_words with `[REDACTED]`, ignoring letter case while preserving all other text and punctuation. A word match must not redact a substring inside a larger word. Print the transformed message. Plan before coding: list the output fields and invariants first, trace one ordinary case, then inspect the boundary cases in the tests.",
+      "starter_code": "message = \"Email ada@example.test; the code is Ada, not adage.\"\nprivate_words = [\"ada\", \"code\"]\n# Use escaped, case-insensitive whole-word matching.",
+      "hint": "Escape each supplied word before using it in a regular expression.",
+      "hints": [
+        "Escape each supplied word before using it in a regular expression.",
+        "Use word boundaries and case-insensitive matching.",
+        "If the private-word list is empty, leave the message unchanged."
+      ],
+      "test_count": 5,
+      "xp": 400,
+      "module_title": "Strings and Text Processing"
+    },
+    {
+      "id": "python-mappings-inventory-reconcile",
+      "module_id": "python-mappings",
+      "title": "Reconcile inventory movements",
+      "description": "Apply ordered `(action, item, quantity)` events to a stock mapping. `add` creates or increases an item. `sell` decreases stock only when the item exists and enough stock is available; otherwise reject that event. Ignore and reject non-positive quantities. Print sorted `item:quantity` pairs joined by commas, then `|rejected=count`. Keep zero-stock items in the report. Plan before coding: list the output fields and invariants first, trace one ordinary case, then inspect the boundary cases in the tests.",
+      "starter_code": "stock = {\"pen\": 4, \"book\": 2}\nevents = [(\"sell\", \"pen\", 2), (\"sell\", \"book\", 3), (\"add\", \"ruler\", 5)]\n# Apply each event in sequence; invalid sales must not change stock.",
+      "hint": "Process events in their given order and count every rejected event once.",
+      "hints": [
+        "Process events in their given order and count every rejected event once.",
+        "A sale is valid only for a known item with enough units.",
+        "Sort item names only when formatting the final report."
+      ],
+      "test_count": 5,
+      "xp": 400,
+      "module_title": "Mappings, Sets, and Tuples"
+    },
+    {
+      "id": "python-mappings-event-rollup",
+      "module_id": "python-mappings",
+      "title": "Roll up event totals by category",
+      "description": "Aggregate `(category, amount)` events. Trim category names, ignore blank categories, and sum amounts for each remaining category. Print sorted `category:count:total` entries separated by commas; print `—` when no valid event remains. Plan before coding: list the output fields and invariants first, trace one ordinary case, then inspect the boundary cases in the tests.",
+      "starter_code": "events = [(\" sales \", 12), (\"returns\", -2), (\"sales\", 8), (\"\", 100)]\n# Normalize categories and aggregate event count and amount.",
+      "hint": "Normalize category names before using them as dictionary keys.",
+      "hints": [
+        "Normalize category names before using them as dictionary keys.",
+        "Track both count and sum per category.",
+        "Format categories in sorted order for deterministic output."
+      ],
+      "test_count": 5,
+      "xp": 400,
+      "module_title": "Mappings, Sets, and Tuples"
+    },
+    {
+      "id": "python-files-csv-grade-report",
+      "module_id": "python-files",
+      "title": "Create a report from CSV text",
+      "description": "Read CSV text with headers `name,score`. Ignore blank names, malformed rows, and scores outside 0–100. Print `valid_count|average_to_1_decimal|top_student`; top-score ties go to the alphabetically earliest trimmed name, case-insensitively. Empty valid data returns `0|0.0|—`. Use csv.DictReader and io.StringIO. Plan before coding: list the output fields and invariants first, trace one ordinary case, then inspect the boundary cases in the tests.",
+      "starter_code": "csv_text = \"name,score\\nAda,90\\nLin,100\\nMina,80\\n\"\n# Parse records with csv.DictReader and validate each row.",
+      "hint": "Use DictReader so field names, not column positions, identify values.",
+      "hints": [
+        "Use DictReader so field names, not column positions, identify values.",
+        "Convert and validate each score inside a narrow try/except.",
+        "Reuse the grade-report tie-breaking rule after parsing."
+      ],
+      "test_count": 5,
+      "xp": 400,
+      "module_title": "Files, JSON, and Data Formats"
+    },
+    {
+      "id": "python-files-json-cleanup",
+      "module_id": "python-files",
+      "title": "Clean and combine a JSON order",
+      "description": "Parse a JSON object containing an `items` array. Each valid item has a non-empty name, positive integer quantity, and non-negative integer unit_price. Normalize names by trimming and lowercasing; combine duplicate normalized names. Ignore invalid items. Print sorted `name:quantity:subtotal_cents` entries joined by commas, or `—` when none remain. Use json.loads and report values only; do not write files. Plan before coding: list the output fields and invariants first, trace one ordinary case, then inspect the boundary cases in the tests.",
+      "starter_code": "payload = '{\"items\":[{\"name\":\" Pen \",\"quantity\":2,\"unit_price\":125},{\"name\":\"pen\",\"quantity\":1,\"unit_price\":125},{\"name\":\"Book\",\"quantity\":1,\"unit_price\":500}]}'\n# Parse, validate, combine duplicate item names, and format deterministically.",
+      "hint": "Parse JSON before accessing its fields and default a missing items list to empty.",
+      "hints": [
+        "Parse JSON before accessing its fields and default a missing items list to empty.",
+        "Validate each row before changing totals; catch conversion and shape errors at the row boundary.",
+        "Combine quantity and cents under the normalized name, then sort for output."
+      ],
+      "test_count": 5,
+      "xp": 400,
+      "module_title": "Files, JSON, and Data Formats"
+    },
+    {
+      "id": "python-errors-safe-batch-parser",
+      "module_id": "python-errors",
+      "title": "Parse a noisy integer batch safely",
+      "description": "Parse tokens in raw_values as integers. Accept only values from 0 through 100 inclusive; count all other tokens as invalid. Print `accepted_count|accepted_sum|invalid_count`. Handle whitespace, empty input, and malformed values without stopping the batch. Plan before coding: list the output fields and invariants first, trace one ordinary case, then inspect the boundary cases in the tests.",
+      "starter_code": "raw_values = [\"12\", \" 7 \", \"bad\", \"101\", \"0\"]\n# Parse each token independently so one bad value does not abort the batch.",
+      "hint": "Strip before converting, but let int reject non-integer text.",
+      "hints": [
+        "Strip before converting, but let int reject non-integer text.",
+        "Validate the inclusive range after conversion.",
+        "Count a malformed and an out-of-range token as one invalid token each."
+      ],
+      "test_count": 5,
+      "xp": 400,
+      "module_title": "Exceptions, Debugging, and Testing"
+    },
+    {
+      "id": "python-oop-cart-model",
+      "module_id": "python-oop",
+      "title": "Model a taxed shopping cart",
+      "description": "Implement a `Cart` class with `add(name, price_cents, quantity)`, `subtotal_cents()`, and `total_cents()`. Ignore blank names, negative prices, and non-positive quantities. Apply tax_percent once to the subtotal and round half up to the nearest cent. Print `subtotal|tax|total` after adding lines. Plan before coding: list the output fields and invariants first, trace one ordinary case, then inspect the boundary cases in the tests.",
+      "starter_code": "lines = [(\"pen\", 125, 2), (\"book\", 500, 1)]\ntax_percent = 10\n# Define Cart, add each line, and print subtotal, tax, and total cents.",
+      "hint": "Store item lines on each cart instance, not on the class.",
+      "hints": [
+        "Store item lines on each cart instance, not on the class.",
+        "Validate a line before storing it.",
+        "Round tax with integer arithmetic: (subtotal * percent + 50) // 100."
+      ],
+      "test_count": 5,
+      "xp": 400,
+      "module_title": "Object-Oriented Programming"
+    },
+    {
+      "id": "python-advanced-batch-iterator",
+      "module_id": "python-advanced",
+      "title": "Build a lazy batching iterator",
+      "description": "Define a generator `batches(values, size)` that yields lists of at most size values in order. Do not return a list of every batch. For a non-positive size, yield nothing. Print `list(batches(values, size))`. Plan before coding: list the output fields and invariants first, trace one ordinary case, then inspect the boundary cases in the tests.",
+      "starter_code": "values = [1, 2, 3, 4, 5]\nsize = 2\n# Define batches as a generator, then print its collected output.",
+      "hint": "Keep one small current batch while iterating the input.",
+      "hints": [
+        "Keep one small current batch while iterating the input.",
+        "Yield a batch exactly when its length reaches size, then clear it.",
+        "After the loop, yield a final partial batch if present."
+      ],
+      "test_count": 5,
+      "xp": 400,
+      "module_title": "Advanced Python and Real-World Practice"
+    },
+    {
+      "id": "python-advanced-log-analysis",
+      "module_id": "python-advanced",
+      "title": "Analyze a service log",
+      "description": "Each line is `timestamp|LEVEL|service|message`. Ignore malformed lines and blank service names. Count valid lines and ERROR lines, then find the most frequent service among ERROR lines; ties go alphabetically. Print `valid_lines|error_lines|top_error_service`, or `—` for the service if there are no errors. Plan before coding: list the output fields and invariants first, trace one ordinary case, then inspect the boundary cases in the tests.",
+      "starter_code": "lines = [\"10:00|ERROR|api|timeout\", \"10:01|INFO|web|loaded\", \"10:02|ERROR|api|retry\", \"broken\"]\n# Parse safely and aggregate service counts for ERROR records.",
+      "hint": "Split each record into four fields with a maximum of three separators.",
+      "hints": [
+        "Split each record into four fields with a maximum of three separators.",
+        "Count every structurally valid record, but count service frequency only for ERROR.",
+        "Use a deterministic alphabetical tie-break and handle zero error events."
+      ],
+      "test_count": 5,
+      "xp": 400,
+      "module_title": "Advanced Python and Real-World Practice"
+    },
+    {
+      "id": "python-errors-transaction-processor",
+      "module_id": "python-errors",
+      "title": "Process a transaction batch safely",
+      "description": "Apply `(kind, amount_cents)` transactions in order to a balance that starts at zero. Accept positive `deposit` values. Accept positive `withdraw` values only when the balance can cover them. Reject unknown kinds, non-positive values, and overdrafts without changing the balance. Print `ending_balance|accepted_count|rejected_count`. Plan before coding: list the output fields and invariants first, trace one ordinary case, then inspect the boundary cases in the tests.",
+      "starter_code": "transactions = [(\"deposit\", 1000), (\"withdraw\", 300), (\"withdraw\", 900), (\"deposit\", 0)]\n# Validate each operation before applying it.",
+      "hint": "Keep rejection separate from state changes so invalid operations are atomic.",
+      "hints": [
+        "Keep rejection separate from state changes so invalid operations are atomic.",
+        "A withdrawal equal to the balance is allowed.",
+        "Count every rejected transaction exactly once."
+      ],
+      "test_count": 5,
+      "xp": 400,
+      "module_title": "Exceptions, Debugging, and Testing"
+    }
+  ],
+  "challenges": {
+    "python-types-normalize-profile": {
+      "tests": [
+        [
+          "profile = {\"name\": \"  ADA lovelace \", \"age\": \"36\", \"active\": \"yes\", \"tags\": [\"Python\", \"\", \"Python\", \"Data\"]}",
+          "Ada Lovelace|36|True|python,python,data"
+        ],
+        [
+          "profile = {\"name\": \"\", \"age\": \"bad\", \"active\": \"false\", \"tags\": []}",
+          "Guest|0|False|"
+        ],
+        [
+          "profile = {\"name\": \"  sam \", \"age\": -3, \"active\": True, \"tags\": [\" AI \", \"ai\", \"  \"]}",
+          "Sam|0|True|ai,ai"
+        ],
+        [
+          "profile = {\"name\": \"kai\", \"age\": None, \"active\": 1, \"tags\": [\"SQL\", \"Rust\"]}",
+          "Kai|0|True|sql,rust"
+        ],
+        [
+          "profile = {\"name\": \"lee\", \"age\": \"0\", \"active\": \"YES\", \"tags\": [\"Go\", \" go \"]}",
+          "Lee|0|True|go,go"
+        ]
+      ],
+      "xp": ".join(tags)}\")",
+      "solution": "name = str(profile.get(\"name\") or \"\").strip().title() or \"Guest\"\ntry:\n    age = int(profile.get(\"age\", 0))\n    if age < 0:\n        age = 0\nexcept (TypeError, ValueError):\n    age = 0\nactive_value = profile.get(\"active\")\nactive = active_value is True or active_value == 1 or (isinstance(active_value, str) and active_value.strip().lower() in {\"true\", \"yes\", \"1\"})\ntags = [str(tag).strip().lower() for tag in profile.get(\"tags\", []) if str(tag).strip()]\nprint(\"{}|{}|{}|{}\".format(name, age, active, \",\".join(tags)))"
+    },
+    "python-conditions-cart-checkout": {
+      "tests": [
+        [
+          "items = [(\"book\", 1250, 2), (\"pen\", 150, 3)]\ndiscount_percent = 10\nfree_shipping_cents = 3000\nshipping_cents = 500",
+          "2950|295|500|3155"
+        ],
+        [
+          "items = [(\"bag\", 2000, 2)]\ndiscount_percent = 0\nfree_shipping_cents = 3000\nshipping_cents = 500",
+          "4000|0|0|4000"
+        ],
+        [
+          "items = []\ndiscount_percent = 25\nfree_shipping_cents = 1000\nshipping_cents = 250",
+          "0|0|250|250"
+        ],
+        [
+          "items = [(\"item\", 999, 1)]\ndiscount_percent = 150\nfree_shipping_cents = 1000\nshipping_cents = 75",
+          "999|999|75|75"
+        ],
+        [
+          "items = [(\"x\", 100, 3)]\ndiscount_percent = -20\nfree_shipping_cents = 300\nshipping_cents = 50",
+          "300|0|0|300"
+        ],
+        [
+          "items = [(\"a\", 333, 3), (\"b\", 1, 1)]\ndiscount_percent = 33\nfree_shipping_cents = 1000\nshipping_cents = 90",
+          "1000|330|0|670"
+        ]
+      ],
+      "xp": 400,
+      "solution": "subtotal = sum(price * quantity for _, price, quantity in items)\npercent = max(0, min(100, discount_percent))\ndiscount = subtotal * percent // 100\nshipping = 0 if subtotal >= free_shipping_cents else shipping_cents\nprint(f\"{subtotal}|{discount}|{shipping}|{subtotal - discount + shipping}\")"
+    },
+    "python-loops-weekly-budget": {
+      "tests": [
+        [
+          "expenses = [12, 18, 25, 9, 30, 31, 8]\ndaily_limit = 20",
+          "133|3|2"
+        ],
+        [
+          "expenses = []\ndaily_limit = 10",
+          "0|0|0"
+        ],
+        [
+          "expenses = [11, 12, 13]\ndaily_limit = 10",
+          "36|3|3"
+        ],
+        [
+          "expenses = [10, 20, 10, 20]\ndaily_limit = 20",
+          "60|0|0"
+        ],
+        [
+          "expenses = [100, 1, 100, 100, 2]\ndaily_limit = 50",
+          "303|3|2"
+        ],
+        [
+          "expenses = [5]\ndaily_limit = 4",
+          "5|1|1"
+        ]
+      ],
+      "xp": 400,
+      "solution": "total = over = streak = best = 0\nfor expense in expenses:\n    total += expense\n    if expense > daily_limit:\n        over += 1\n        streak += 1\n        best = max(best, streak)\n    else:\n        streak = 0\nprint(f\"{total}|{over}|{best}\")"
+    },
+    "python-lists-reading-streak": {
+      "tests": [
+        [
+          "minutes = [20, 30, 5, 30, 45, 30, 10]\ngoal = 30",
+          "170|4|3"
+        ],
+        [
+          "minutes = []\ngoal = 15",
+          "0|0|0"
+        ],
+        [
+          "minutes = [10, 10, 10]\ngoal = 10",
+          "30|3|3"
+        ],
+        [
+          "minutes = [1, 9, 2, 9, 9, 1]\ngoal = 9",
+          "31|3|2"
+        ],
+        [
+          "minutes = [0, 0]\ngoal = 1",
+          "0|0|0"
+        ]
+      ],
+      "xp": 400,
+      "solution": "total = met = streak = best = 0\nfor value in minutes:\n    total += value\n    if value >= goal:\n        met += 1\n        streak += 1\n        best = max(best, streak)\n    else:\n        streak = 0\nprint(f\"{total}|{met}|{best}\")"
+    },
+    "python-functions-gradebook-report": {
+      "tests": [
+        [
+          "records = [(\" Ada \", 90), (\"Lin\", 100), (\"Mina\", 80)]",
+          "3|90.0|Lin"
+        ],
+        [
+          "records = []",
+          "0|0.0|—"
+        ],
+        [
+          "records = [(\"zoe\", 100), (\"Amy\", 100), (\"\", 50), (\"N\", 120)]",
+          "2|100.0|Amy"
+        ],
+        [
+          "records = [(\" Kai \", 0), (\"Lee\", 1)]",
+          "2|0.5|Lee"
+        ],
+        [
+          "records = [(\" sam \", 50), (\"SAM\", 50), (\"Jo\", -1)]",
+          "2|50.0|sam"
+        ]
+      ],
+      "xp": 400,
+      "solution": "def grade_report(records):\n    valid = [(name.strip(), score) for name, score in records if name.strip() and 0 <= score <= 100]\n    if not valid:\n        return \"0|0.0|—\"\n    average = sum(score for _, score in valid) / len(valid)\n    top_score = max(score for _, score in valid)\n    top_name = min((name for name, score in valid if score == top_score), key=str.casefold)\n    return f\"{len(valid)}|{average:.1f}|{top_name}\"\nprint(grade_report(records))"
+    },
+    "python-strings-text-audit": {
+      "tests": [
+        [
+          "text = \"Kite code, kite well: code clearly.\"\nstop_words = {\"well\"}",
+          "5|3|code"
+        ],
+        [
+          "text = \"... !!!\"\nstop_words = set()",
+          "0|0|—"
+        ],
+        [
+          "text = \"Red red BLUE blue\"\nstop_words = set()",
+          "4|2|blue"
+        ],
+        [
+          "text = \"A, a; b!\"\nstop_words = {\"a\"}",
+          "1|1|b"
+        ],
+        [
+          "text = \"one-two one_two\"\nstop_words = set()",
+          "4|2|one"
+        ]
+      ],
+      "xp": 400,
+      "solution": "import string\ntranslator = str.maketrans({char: \" \" for char in string.punctuation})\nwords = [word for word in text.lower().translate(translator).split() if word not in {item.lower() for item in stop_words}]\ncounts = {}\nfor word in words:\n    counts[word] = counts.get(word, 0) + 1\nmost = min(counts, key=lambda word: (-counts[word], word)) if counts else \"—\"\nprint(f\"{len(words)}|{len(counts)}|{most}\")"
+    },
+    "python-strings-redacted-message": {
+      "tests": [
+        [
+          "message = \"Email ada@example.test; the code is Ada, not adage.\"\nprivate_words = [\"ada\", \"code\"]",
+          "Email [REDACTED]@example.test; the [REDACTED] is [REDACTED], not adage."
+        ],
+        [
+          "message = \"Nothing private here.\"\nprivate_words = []",
+          "Nothing private here."
+        ],
+        [
+          "message = \"Ann and ANN; banner stays.\"\nprivate_words = [\"ann\"]",
+          "[REDACTED] and [REDACTED]; banner stays."
+        ],
+        [
+          "message = \"x+y is literal; x-y is separate.\"\nprivate_words = [\"x+y\"]",
+          "[REDACTED] is literal; x-y is separate."
+        ],
+        [
+          "message = \"cat scatter cat.\"\nprivate_words = [\"cat\"]",
+          "[REDACTED] scatter [REDACTED]."
+        ]
+      ],
+      "xp": 400,
+      "solution": "import re\nresult = message\nfor word in sorted(private_words, key=len, reverse=True):\n    result = re.sub(r\"\\b\" + re.escape(word) + r\"\\b\", \"[REDACTED]\", result, flags=re.IGNORECASE)\nprint(result)"
+    },
+    "python-mappings-inventory-reconcile": {
+      "tests": [
+        [
+          "stock = {\"pen\": 4, \"book\": 2}\nevents = [(\"sell\", \"pen\", 2), (\"sell\", \"book\", 3), (\"add\", \"ruler\", 5)]",
+          "book:2,pen:2,ruler:5|rejected=1"
+        ],
+        [
+          "stock = {}\nevents = [(\"add\", \"x\", 2), (\"sell\", \"x\", 2)]",
+          "x:0|rejected=0"
+        ],
+        [
+          "stock = {\"a\": 1}\nevents = [(\"sell\", \"a\", 0), (\"remove\", \"a\", 1), (\"sell\", \"z\", 1)]",
+          "a:1|rejected=3"
+        ],
+        [
+          "stock = {\"z\": 4, \"a\": 3}\nevents = [(\"add\", \"z\", 1), (\"sell\", \"a\", 2)]",
+          "a:1,z:5|rejected=0"
+        ],
+        [
+          "stock = {\"x\": 2}\nevents = [(\"sell\", \"x\", 2), (\"sell\", \"x\", 1)]",
+          "x:0|rejected=1"
+        ]
+      ],
+      "xp": 400,
+      "solution": "rejected = 0\nfor action, item, quantity in events:\n    if quantity <= 0:\n        rejected += 1\n    elif action == \"add\":\n        stock[item] = stock.get(item, 0) + quantity\n    elif action == \"sell\" and item in stock and stock[item] >= quantity:\n        stock[item] -= quantity\n    else:\n        rejected += 1\nreport = \",\".join(f\"{item}:{stock[item]}\" for item in sorted(stock))\nprint(f\"{report}|rejected={rejected}\")"
+    },
+    "python-mappings-event-rollup": {
+      "tests": [
+        [
+          "events = [(\" sales \", 12), (\"returns\", -2), (\"sales\", 8), (\"\", 100)]",
+          "returns:1:-2,sales:2:20"
+        ],
+        [
+          "events = []",
+          "—"
+        ],
+        [
+          "events = [(\"A\", 0), (\"B\", 1), (\"A\", 5)]",
+          "A:2:5,B:1:1"
+        ],
+        [
+          "events = [(\"  \", 8), (\"x\", 3)]",
+          "x:1:3"
+        ],
+        [
+          "events = [(\"z\", -1), (\"a\", -2), (\"z\", 4)]",
+          "a:1:-2,z:2:3"
+        ]
+      ],
+      "xp": 400,
+      "solution": "totals = {}\nfor category, amount in events:\n    category = category.strip()\n    if not category:\n        continue\n    count, total = totals.get(category, (0, 0))\n    totals[category] = (count + 1, total + amount)\nreport = \",\".join(f\"{name}:{totals[name][0]}:{totals[name][1]}\" for name in sorted(totals)) or \"—\"\nprint(report)"
+    },
+    "python-files-csv-grade-report": {
+      "tests": [
+        [
+          "csv_text = \"name,score\\nAda,90\\nLin,100\\nMina,80\\n\"",
+          "3|90.0|Lin"
+        ],
+        [
+          "csv_text = \"name,score\\n\"",
+          "0|0.0|—"
+        ],
+        [
+          "csv_text = \"name,score\\nAmy,100\\nZoe,100\\n,50\\nBad,nope\\n\"",
+          "2|100.0|Amy"
+        ],
+        [
+          "csv_text = \"name,score\\nKai,0\\nLee,1\\n\"",
+          "2|0.5|Lee"
+        ],
+        [
+          "csv_text = \"name,score\\nSam,50\\nSAM,50\\nJo,101\\n\"",
+          "2|50.0|Sam"
+        ]
+      ],
+      "xp": 400,
+      "solution": "import csv\nimport io\nrecords = []\nfor row in csv.DictReader(io.StringIO(csv_text)):\n    name = (row.get(\"name\") or \"\").strip()\n    try:\n        score = int(row.get(\"score\", \"\"))\n    except (TypeError, ValueError):\n        continue\n    if name and 0 <= score <= 100:\n        records.append((name, score))\nif records:\n    average = sum(score for _, score in records) / len(records)\n    high = max(score for _, score in records)\n    top = min((name for name, score in records if score == high), key=str.casefold)\n    print(f\"{len(records)}|{average:.1f}|{top}\")\nelse:\n    print(\"0|0.0|—\")"
+    },
+    "python-files-json-cleanup": {
+      "tests": [
+        [
+          "payload = '{\"items\":[{\"name\":\" Pen \",\"quantity\":2,\"unit_price\":125},{\"name\":\"pen\",\"quantity\":1,\"unit_price\":125},{\"name\":\"Book\",\"quantity\":1,\"unit_price\":500}]}'",
+          "book:1:500,pen:3:375"
+        ],
+        [
+          "payload = '{\"items\":[]}'",
+          "—"
+        ],
+        [
+          "payload = '{\"items\":[{\"name\":\"x\",\"quantity\":0,\"unit_price\":50},{\"name\":\"y\",\"quantity\":1,\"unit_price\":0}]}'",
+          "y:1:0"
+        ],
+        [
+          "payload = '{\"items\":[{\"name\":\"a\",\"quantity\":2,\"unit_price\":10},{\"name\":\"a\",\"quantity\":3,\"unit_price\":7}]}'",
+          "a:5:41"
+        ],
+        [
+          "payload = '{}'",
+          "—"
+        ]
+      ],
+      "xp": 400,
+      "solution": "import json\ndata = json.loads(payload)\ncombined = {}\nfor item in data.get(\"items\", []):\n    try:\n        name = str(item.get(\"name\", \"\")).strip().lower()\n        quantity = int(item.get(\"quantity\", 0))\n        price = int(item.get(\"unit_price\", -1))\n    except (AttributeError, TypeError, ValueError):\n        continue\n    if not name or quantity <= 0 or price < 0:\n        continue\n    old_quantity, old_total = combined.get(name, (0, 0))\n    combined[name] = (old_quantity + quantity, old_total + quantity * price)\nreport = \",\".join(f\"{name}:{combined[name][0]}:{combined[name][1]}\" for name in sorted(combined)) or \"—\"\nprint(report)"
+    },
+    "python-errors-safe-batch-parser": {
+      "tests": [
+        [
+          "raw_values = [\"12\", \" 7 \", \"bad\", \"101\", \"0\"]",
+          "3|19|2"
+        ],
+        [
+          "raw_values = []",
+          "0|0|0"
+        ],
+        [
+          "raw_values = [\"-1\", \"100\", \"100.0\", \"  \", \"+4\"]",
+          "2|104|3"
+        ],
+        [
+          "raw_values = [\"0\", \"00\", \"0100\"]",
+          "3|100|0"
+        ],
+        [
+          "raw_values = [\"1\", \"2\", \"3\"]",
+          "3|6|0"
+        ]
+      ],
+      "xp": 400,
+      "solution": "accepted = []\ninvalid = 0\nfor raw in raw_values:\n    try:\n        value = int(raw.strip())\n    except (AttributeError, TypeError, ValueError):\n        invalid += 1\n        continue\n    if 0 <= value <= 100:\n        accepted.append(value)\n    else:\n        invalid += 1\nprint(f\"{len(accepted)}|{sum(accepted)}|{invalid}\")"
+    },
+    "python-oop-cart-model": {
+      "tests": [
+        [
+          "lines = [(\"pen\", 125, 2), (\"book\", 500, 1)]\ntax_percent = 10",
+          "750|75|825"
+        ],
+        [
+          "lines = []\ntax_percent = 8",
+          "0|0|0"
+        ],
+        [
+          "lines = [(\"x\", 1, 50)]\ntax_percent = 1",
+          "50|1|51"
+        ],
+        [
+          "lines = [(\"\", 10, 1), (\"bad\", -3, 1), (\"valid\", 200, 2), (\"zero\", 5, 0)]\ntax_percent = 5",
+          "400|20|420"
+        ],
+        [
+          "lines = [(\"a\", 101, 1)]\ntax_percent = 50",
+          "101|51|152"
+        ]
+      ],
+      "xp": 400,
+      "solution": "class Cart:\n    def __init__(self, tax_percent):\n        self.tax_percent = max(0, tax_percent)\n        self.lines = []\n    def add(self, name, price_cents, quantity):\n        if name.strip() and price_cents >= 0 and quantity > 0:\n            self.lines.append((price_cents, quantity))\n    def subtotal_cents(self):\n        return sum(price * quantity for price, quantity in self.lines)\n    def total_cents(self):\n        subtotal = self.subtotal_cents()\n        tax = (subtotal * self.tax_percent + 50) // 100\n        return subtotal + tax\ncart = Cart(tax_percent)\nfor name, price, quantity in lines:\n    cart.add(name, price, quantity)\nsubtotal = cart.subtotal_cents()\ntotal = cart.total_cents()\nprint(f\"{subtotal}|{total - subtotal}|{total}\")"
+    },
+    "python-advanced-batch-iterator": {
+      "tests": [
+        [
+          "values = [1, 2, 3, 4, 5]\nsize = 2",
+          "[[1, 2], [3, 4], [5]]"
+        ],
+        [
+          "values = []\nsize = 3",
+          "[]"
+        ],
+        [
+          "values = [1, 2]\nsize = 5",
+          "[[1, 2]]"
+        ],
+        [
+          "values = [1, 2, 3]\nsize = 1",
+          "[[1], [2], [3]]"
+        ],
+        [
+          "values = [1, 2]\nsize = 0",
+          "[]"
+        ]
+      ],
+      "xp": 400,
+      "solution": "def batches(values, size):\n    if size <= 0:\n        return\n    current = []\n    for value in values:\n        current.append(value)\n        if len(current) == size:\n            yield current\n            current = []\n    if current:\n        yield current\nprint(list(batches(values, size)))"
+    },
+    "python-advanced-log-analysis": {
+      "tests": [
+        [
+          "lines = [\"10:00|ERROR|api|timeout\", \"10:01|INFO|web|loaded\", \"10:02|ERROR|api|retry\", \"broken\"]",
+          "3|2|api"
+        ],
+        [
+          "lines = []",
+          "0|0|—"
+        ],
+        [
+          "lines = [\"a|INFO|web|ok\", \"b|WARN|db|slow\"]",
+          "2|0|—"
+        ],
+        [
+          "lines = [\"a|ERROR|z|bad\", \"b|ERROR|a|bad\", \"c|ERROR|z|bad\"]",
+          "3|3|z"
+        ],
+        [
+          "lines = [\"a|ERROR||bad\", \"a|ERROR|api|bad|extra\", \"x|ERROR|db|bad\"]",
+          "2|2|api"
+        ]
+      ],
+      "xp": 400,
+      "solution": "valid = errors = 0\nservices = {}\nfor line in lines:\n    parts = line.split(\"|\", 3)\n    if len(parts) != 4:\n        continue\n    _, level, service, _ = parts\n    service = service.strip()\n    if not service:\n        continue\n    valid += 1\n    if level.strip().upper() == \"ERROR\":\n        errors += 1\n        services[service] = services.get(service, 0) + 1\ntop = min(services, key=lambda name: (-services[name], name)) if services else \"—\"\nprint(f\"{valid}|{errors}|{top}\")"
+    },
+    "python-errors-transaction-processor": {
+      "tests": [
+        [
+          "transactions = [(\"deposit\", 1000), (\"withdraw\", 300), (\"withdraw\", 900), (\"deposit\", 0)]",
+          "700|2|2"
+        ],
+        [
+          "transactions = []",
+          "0|0|0"
+        ],
+        [
+          "transactions = [(\"withdraw\", 1), (\"deposit\", 5), (\"withdraw\", 5)]",
+          "0|2|1"
+        ],
+        [
+          "transactions = [(\"deposit\", -2), (\"transfer\", 10), (\"deposit\", 8)]",
+          "8|1|2"
+        ],
+        [
+          "transactions = [(\"deposit\", 3), (\"withdraw\", 3)]",
+          "0|2|0"
+        ]
+      ],
+      "xp": 400,
+      "solution": "balance = accepted = rejected = 0\nfor kind, amount in transactions:\n    if amount <= 0:\n        rejected += 1\n    elif kind == \"deposit\":\n        balance += amount\n        accepted += 1\n    elif kind == \"withdraw\" and amount <= balance:\n        balance -= amount\n        accepted += 1\n    else:\n        rejected += 1\nprint(f\"{balance}|{accepted}|{rejected}\")"
+    }
+  }
+}
