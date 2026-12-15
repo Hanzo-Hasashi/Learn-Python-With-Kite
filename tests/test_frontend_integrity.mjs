@@ -121,5 +121,6 @@ test('long learning module titles and metadata use a full-width stacked alignmen
   assert.match(app, /heading\.style\.cssText = "list-style:none;width:100%;min-width:0;[^\"]*display:grid;grid-template-columns:minmax\(0,1fr\)/);
   assert.match(shell, /body\[data-kite-screen="learn"\] \.kite-module-heading\{display:grid!important;grid-template-columns:minmax\(0,1fr\);width:100%/);
   assert.match(shell, /\.kite-module-heading small\{display:block;width:100%;min-width:0;color:var\(--mut\);text-align:left/);
-  assert.match(shell, /body\[data-kite-screen="learn"\] \.phone>\.scroll\{width:min\(100%,960px\);max-width:960px\}/);
+  assert.match(shell, /body\[data-kite-screen="learn"\] \.phone>\.top,body\[data-kite-screen="learn"\] \.phone>\.scroll\{width:100%;max-width:none\}/);
+  assert.match(shell, /body\[data-kite-screen="learn"\] \.phone>\.top\{padding-left:clamp\(24px,4vw,56px\);padding-right:clamp\(24px,4vw,56px\)\}/);
 });
