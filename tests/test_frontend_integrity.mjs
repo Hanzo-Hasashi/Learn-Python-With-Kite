@@ -96,7 +96,10 @@ test('shared screen polish preserves keyboard focus and reduced-motion settings'
 test('lesson path includes an accessible topic search and challenge layouts retain all controls', () => {
   assert.match(app, /kite-learning-search-status/);
   assert.match(app, /dataset\.searchText = \[lesson\.title, lesson\.description, module\.title\]/);
-  assert.match(app, /next\.hidden = !matches/);
+  assert.match(app, /row\.hidden = !matches \|\| !expanded/);
+  assert.match(app, /kite-module-toggle/);
+  assert.match(app, /setAttribute\("aria-expanded", String\(expanded\)\)/);
+  assert.match(app, /heading\.dataset\.kiteBeforeSearch/);
   assert.match(app, /new doc\.defaultView\.Event\("input"/);
   assert.match(shell, /min-width:1000px\)\{[\s\S]*?body\[data-kite-screen="challenge"\] #sc\{display:grid/);
   assert.match(app, /function prepareChallengeActions\(doc\)/);
@@ -118,9 +121,10 @@ test('lesson path includes an accessible topic search and challenge layouts reta
 });
 
 test('long learning module titles and metadata use a full-width stacked alignment', () => {
-  assert.match(app, /heading\.style\.cssText = "list-style:none;width:100%;min-width:0;[^\"]*display:grid;grid-template-columns:minmax\(0,1fr\)/);
-  assert.match(shell, /body\[data-kite-screen="learn"\] \.kite-module-heading\{display:grid!important;grid-template-columns:minmax\(0,1fr\);width:100%/);
-  assert.match(shell, /\.kite-module-heading small\{display:block;width:100%;min-width:0;color:var\(--mut\);text-align:left/);
+  assert.match(app, /heading\.style\.cssText = "list-style:none;width:100%;min-width:0;padding:0;display:block"/);
+  assert.match(shell, /body\[data-kite-screen="learn"\] \.mods>li\.kite-module-heading\{width:100%;min-width:0/);
+  assert.match(shell, /\.kite-module-title\{display:block;min-width:0;font-size:clamp/);
+  assert.match(shell, /\.kite-module-lessons-group\[hidden\]\{display:none!important\}/);
   assert.match(shell, /body\[data-kite-screen="learn"\] \.phone>\.top,body\[data-kite-screen="learn"\] \.phone>\.scroll\{width:100%;max-width:none\}/);
   assert.match(shell, /body\[data-kite-screen="learn"\] \.phone>\.top\{padding-left:clamp\(24px,4vw,56px\);padding-right:clamp\(24px,4vw,56px\)\}/);
 });

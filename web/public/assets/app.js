@@ -2972,28 +2972,96 @@
             previewNotice.textContent = "Preview only: premium lesson cards are shown without lock indicators. Lesson content and progress remain protected.";
             list.appendChild(previewNotice);
           }
+          var allLessonCount = modules.reduce(function (count, module) {
+            return count + (module.lessons || []).length;
+          }, 0);
+          var courseSummary = doc.querySelector(".hero small");
+          if (courseSummary) courseSummary.textContent = modules.length + " modules · " + allLessonCount + " lessons";
+          function isLessonComplete(lesson) {
+            return Boolean(lesson.completed || (guestProgress &&
+              guestProgress.completed_lessons.indexOf(lesson.id) >= 0));
+          }
+          var activeModule = modules.find(function (module) {
+            return module.lessons.some(function (lesson) {
+              return lesson.started && !isLessonComplete(lesson) && (!lesson.locked || premiumPreview);
+            });
+          }) || modules.find(function (module) {
+            return module.lessons.some(function (lesson) {
+              return !isLessonComplete(lesson) && (!lesson.locked || premiumPreview);
+            });
+          }) || modules[modules.length - 1];
           modules.forEach(function (module) {
             var heading = doc.createElement("li");
             heading.className = "kite-module-heading";
-            heading.style.cssText = "list-style:none;width:100%;min-width:0;padding:18px 4px 8px;display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:5px";
-            var title = doc.createElement("strong");
-            title.textContent = module.order + ". " + module.title;
-            var level = doc.createElement("small");
+            heading.style.cssText = "list-style:none;width:100%;min-width:0;padding:0;display:block";
             var guestModuleCompletions = guestProgress
               ? module.lessons.filter(function (lesson) {
                 return guestProgress.completed_lessons.indexOf(lesson.id) >= 0;
               }).length
               : 0;
-            level.textContent = (module.completed_lessons + guestModuleCompletions) +
-              " / " + module.lesson_count + " " + (module.lesson_count === 1 ? "lesson" : "lessons") +
-              " · " + module.quizzes.filter(function (quiz) {
-                return !quiz.locked && (quiz.completed ||
-                  (guestProgress && guestQuizHistory(quiz).length > 0));
-              }).length + " / " + module.quiz_count + " quizzes" +
-              " · " + module.challenge_count + " " +
-              (module.challenge_count === 1 ? "challenge" : "challenges") + " · " + module.level;
-            heading.append(title, level);
+            var completedLessons = Math.min(module.lesson_count,
+              Number(module.completed_lessons || 0) + guestModuleCompletions);
+            var modulePercent = module.lesson_count
+              ? Math.round(completedLessons / module.lesson_count * 100) : 0;
+            var completedQuizzes = module.quizzes.filter(function (quiz) {
+              return !quiz.locked && (quiz.completed ||
+                (guestProgress && guestQuizHistory(quiz).length > 0));
+            }).length;
+            var expanded = Boolean(activeModule && activeModule.id === module.id);
+            heading.dataset.kiteExpanded = String(expanded);
+            var toggle = doc.createElement("button");
+            toggle.type = "button";
+            toggle.className = "kite-module-toggle";
+            toggle.setAttribute("aria-expanded", String(expanded));
+            toggle.setAttribute("aria-controls", "kite-module-lessons-" + module.id);
+            toggle.setAttribute("aria-label", (expanded ? "Collapse " : "Expand ") + module.title);
+            var order = doc.createElement("span");
+            order.className = "kite-module-order";
+            order.textContent = "" + module.order;
+            var copy = doc.createElement("span");
+            copy.className = "kite-module-copy";
+            var eyebrow = doc.createElement("span");
+            eyebrow.className = "kite-module-eyebrow";
+            eyebrow.textContent = "MODULE " + String(module.order).padStart(2, "0") + " · " + module.level;
+            var title = doc.createElement("strong");
+            title.className = "kite-module-title";
+            title.textContent = module.title;
+            var level = doc.createElement("small");
+            level.textContent = completedLessons + "/" + module.lesson_count + " lessons complete · " +
+              completedQuizzes + "/" + module.quiz_count + " quizzes · " + module.challenge_count + " challenges";
+            copy.append(eyebrow, title, level);
+            var chevron = doc.createElement("span");
+            chevron.className = "kite-module-chevron";
+            chevron.setAttribute("aria-hidden", "true");
+            chevron.textContent = "⌄";
+            toggle.append(order, copy, chevron);
+            var progress = doc.createElement("span");
+            progress.className = "kite-module-progress";
+            progress.setAttribute("role", "progressbar");
+            progress.setAttribute("aria-label", module.title + " lesson progress");
+            progress.setAttribute("aria-valuenow", String(modulePercent));
+            progress.setAttribute("aria-valuemin", "0");
+            progress.setAttribute("aria-valuemax", "100");
+            var progressFill = doc.createElement("span");
+            progressFill.style.width = modulePercent + "%";
+            progress.appendChild(progressFill);
+            heading.append(toggle, progress);
             list.appendChild(heading);
+            var lessonGroup = doc.createElement("li");
+            lessonGroup.className = "kite-module-lessons-group";
+            lessonGroup.id = "kite-module-lessons-" + module.id;
+            lessonGroup.hidden = !expanded;
+            var lessonList = doc.createElement("ol");
+            lessonList.className = "kite-module-lessons";
+            lessonGroup.appendChild(lessonList);
+            list.appendChild(lessonGroup);
+            toggle.addEventListener("click", function () {
+              expanded = heading.dataset.kiteExpanded !== "true";
+              heading.dataset.kiteExpanded = String(expanded);
+              toggle.setAttribute("aria-expanded", String(expanded));
+              toggle.setAttribute("aria-label", (expanded ? "Collapse " : "Expand ") + module.title);
+              lessonGroup.hidden = !expanded;
+            });
             module.lessons.forEach(function (lesson, index) {
               var guestCompleted = guestProgress &&
                 guestProgress.completed_lessons.indexOf(lesson.id) >= 0;
@@ -3037,28 +3105,58 @@
               }
               row.append(number, text, state);
               item.appendChild(row);
-              list.appendChild(item);
+              lessonList.appendChild(item);
             });
           });
           var lessonRows = Array.prototype.slice.call(list.querySelectorAll(".kite-lesson-option"));
+          var moduleHeadings = Array.prototype.slice.call(list.querySelectorAll(".kite-module-heading"));
+          var previousQuery = "";
           search.addEventListener("input", function () {
             var query = search.value.trim().toLocaleLowerCase();
             var visible = 0;
-            Array.prototype.forEach.call(list.querySelectorAll(".kite-module-heading"), function (heading) {
+            var matchingModules = 0;
+            if (query) {
+              moduleHeadings.forEach(function (heading) {
+                if (!previousQuery) heading.dataset.kiteBeforeSearch = heading.dataset.kiteExpanded;
+                var moduleList = doc.getElementById(heading.querySelector(".kite-module-toggle").getAttribute("aria-controls"));
+                var hasMatch = moduleList && Array.prototype.some.call(
+                  moduleList.querySelectorAll(".kite-lesson-option"), function (row) {
+                    return row.dataset.searchText.indexOf(query) >= 0;
+                  });
+                heading.dataset.kiteExpanded = String(Boolean(hasMatch));
+              });
+            } else if (!query && previousQuery) {
+              moduleHeadings.forEach(function (heading) {
+                heading.dataset.kiteExpanded = heading.dataset.kiteBeforeSearch || "false";
+                delete heading.dataset.kiteBeforeSearch;
+              });
+            }
+            previousQuery = query;
+            moduleHeadings.forEach(function (heading) {
+              var toggle = heading.querySelector(".kite-module-toggle");
+              var moduleList = doc.getElementById(toggle.getAttribute("aria-controls"));
+              var expanded = heading.dataset.kiteExpanded === "true";
               var moduleVisible = false;
-              var next = heading.nextElementSibling;
-              while (next && !next.classList.contains("kite-module-heading")) {
-                if (next.classList.contains("kite-lesson-option")) {
-                  var matches = !query || next.dataset.searchText.indexOf(query) >= 0;
-                  next.hidden = !matches;
+              if (toggle) {
+                toggle.setAttribute("aria-expanded", String(expanded));
+                var moduleTitle = toggle.querySelector(".kite-module-title");
+                toggle.setAttribute("aria-label", (expanded ? "Collapse " : "Expand ") +
+                  (moduleTitle ? moduleTitle.textContent : "module"));
+              }
+              if (moduleList) {
+                Array.prototype.forEach.call(moduleList.querySelectorAll(".kite-lesson-option"), function (row) {
+                  var matches = !query || row.dataset.searchText.indexOf(query) >= 0;
                   if (matches) { visible += 1; moduleVisible = true; }
-                }
-                next = next.nextElementSibling;
+                  row.hidden = !matches || !expanded;
+                });
+                moduleList.hidden = !expanded;
               }
               heading.hidden = Boolean(query) && !moduleVisible;
+              if (moduleVisible && query) matchingModules += 1;
             });
             searchStatus.textContent = query
-              ? visible + " " + (visible === 1 ? "lesson" : "lessons") + " found"
+              ? visible + " " + (visible === 1 ? "lesson" : "lessons") + " found in " + matchingModules +
+                (matchingModules === 1 ? " module" : " modules")
               : lessonRows.length + " lessons across " + modules.length + " modules";
           });
           search.dispatchEvent(new doc.defaultView.Event("input", { bubbles: false }));
