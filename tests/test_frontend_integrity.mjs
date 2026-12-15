@@ -125,6 +125,7 @@ test('lesson path includes an accessible topic search and challenge layouts reta
 
 test('long learning module titles and metadata use a full-width stacked alignment', () => {
   assert.match(app, /heading\.style\.cssText = "list-style:none;width:100%;min-width:0;padding:0;display:block"/);
+  assert.match(app, /var expanded = Boolean\(module\.lessons && module\.lessons\.length\)/);
   assert.match(shell, /body\[data-kite-screen="learn"\] \.mods>li\.kite-module-heading\{width:100%;min-width:0/);
   assert.match(shell, /\.kite-module-title\{display:block;min-width:0;font-size:clamp/);
   assert.match(shell, /\.kite-module-lessons-group\[hidden\]\{display:none!important\}/);

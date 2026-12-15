@@ -2977,19 +2977,6 @@
           }, 0);
           var courseSummary = doc.querySelector(".hero small");
           if (courseSummary) courseSummary.textContent = modules.length + " modules · " + allLessonCount + " lessons";
-          function isLessonComplete(lesson) {
-            return Boolean(lesson.completed || (guestProgress &&
-              guestProgress.completed_lessons.indexOf(lesson.id) >= 0));
-          }
-          var activeModule = modules.find(function (module) {
-            return module.lessons.some(function (lesson) {
-              return lesson.started && !isLessonComplete(lesson) && (!lesson.locked || premiumPreview);
-            });
-          }) || modules.find(function (module) {
-            return module.lessons.some(function (lesson) {
-              return !isLessonComplete(lesson) && (!lesson.locked || premiumPreview);
-            });
-          }) || modules[modules.length - 1];
           modules.forEach(function (module) {
             var heading = doc.createElement("li");
             heading.className = "kite-module-heading";
@@ -3007,7 +2994,7 @@
               return !quiz.locked && (quiz.completed ||
                 (guestProgress && guestQuizHistory(quiz).length > 0));
             }).length;
-            var expanded = Boolean(activeModule && activeModule.id === module.id);
+            var expanded = Boolean(module.lessons && module.lessons.length);
             heading.dataset.kiteExpanded = String(expanded);
             var toggle = doc.createElement("button");
             toggle.type = "button";
