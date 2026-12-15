@@ -203,14 +203,14 @@ body[data-kite-screen="progress"] .bg:not(.off) svg{filter:drop-shadow(0 4px 5px
 .kite-content-picker span{color:var(--ink);font-size:12px!important;font-weight:750;letter-spacing:.02em}
 .kite-content-picker select{min-height:48px!important;padding:0 38px 0 13px!important;border:1px solid var(--line);border-radius:12px;background-color:var(--card);color:var(--ink);font:600 14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
 body[data-kite-screen="challenge"] #q.card{border-radius:20px;padding:clamp(18px,2.4vw,26px);box-shadow:0 16px 36px rgba(2,8,24,.22)}
-body[data-kite-screen="challenge"] .ed{min-height:250px;border-color:#354a75;box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 10px 26px rgba(2,8,24,.12)}
+body[data-kite-screen="challenge"] .ed{min-height:250px;margin:0;border-color:#354a75;box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 10px 26px rgba(2,8,24,.12)}
 body[data-kite-screen="challenge"] .ed::selection{background:rgba(93,145,255,.48);color:#fff}
 body[data-kite-screen="challenge"] .run{min-height:54px;background:linear-gradient(115deg,#2978f4,#1c5ed3);box-shadow:0 10px 23px rgba(29,107,240,.32)}
 body[data-kite-screen="challenge"] .hint{min-height:48px;transition:border-color .18s ease,background-color .18s ease}
 body[data-kite-screen="challenge"] .hint:hover{border-color:#5373b7;background:#142449}
 body[data-kite-screen="challenge"] .res li{overflow-wrap:anywhere}
 @media (min-width:1000px){
- body[data-kite-screen="challenge"] #sc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(320px,auto) auto;grid-template-areas:"picker picker" "brief brief" "editor-label status" "editor results" "actions hints";align-content:start;gap:12px 20px}
+ body[data-kite-screen="challenge"] #sc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(320px,auto) auto;grid-template-areas:"picker picker" "brief brief" "editor-label status" "editor results" "actions hints";align-content:start;gap:8px 20px}
  body[data-kite-screen="challenge"] .kite-content-picker{grid-area:picker;margin:0!important}
  body[data-kite-screen="challenge"] #q{grid-area:brief;margin:0}
  body[data-kite-screen="challenge"] .kite-challenge-editor-label{grid-area:editor-label;margin:0;align-self:end}
@@ -407,7 +407,7 @@ show();
 })();
 </script>
 <script src="/assets/config.js?v=config-1" defer></script>
-<script src="/assets/app.js?v=challenge-layout-44" defer></script>
+<script src="/assets/app.js?v=challenge-spacing-45" defer></script>
 <script src="/assets/pwa.js?v=pwa-7" defer></script>
 </body>
 </html>

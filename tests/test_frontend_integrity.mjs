@@ -109,7 +109,10 @@ test('lesson path includes an accessible topic search and challenge layouts reta
   assert.match(app, /label\.textContent = "Your solution"/);
   const styleStart = app.indexOf('function ensureChallengeStyles(doc)');
   const styleEnd = app.indexOf('function prepareChallengeActions(doc)', styleStart);
-  assert.doesNotMatch(app.slice(styleStart, styleEnd), /position:\s*sticky/);
+  const challengeStyles = app.slice(styleStart, styleEnd);
+  assert.doesNotMatch(challengeStyles, /position:\s*sticky/);
+  assert.match(challengeStyles, /#ed\.ed\{display:block;width:100%;min-width:0;margin:0/);
+  assert.match(challengeStyles, /kite-challenge-editor-label\{[^}]*width:100%/);
   assert.match(shell, /grid-template-areas:"picker picker" "brief brief" "editor-label status" "editor results" "actions hints"/);
   assert.match(shell, /\.kite-content-picker\{position:relative/);
 });
