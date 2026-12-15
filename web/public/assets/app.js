@@ -4683,7 +4683,8 @@
         var run = doc.getElementById("run");
         var hint = doc.getElementById("hint");
         var hintPanel = doc.getElementById("hb");
-        var cases = doc.getElementById("tc");
+        var caseCount = doc.getElementById("tc");
+        var cases = caseCount && caseCount.closest(".tc");
         var label = main && main.querySelector('label[for="ed"]');
         if (!main || !editor || !run || !hint || !hintPanel || !cases || !label) return;
         label.removeAttribute("style");

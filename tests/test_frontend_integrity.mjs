@@ -101,6 +101,9 @@ test('lesson path includes an accessible topic search and challenge layouts reta
   assert.match(shell, /min-width:1000px\)\{\s*body\[data-kite-screen="challenge"\] #sc\{display:grid/);
   assert.match(app, /function prepareChallengeActions\(doc\)/);
   assert.match(app, /actions\.append\(run, hint\)/);
+  assert.match(app, /var caseCount = doc\.getElementById\("tc"\)/);
+  assert.match(app, /var cases = caseCount && caseCount\.closest\("\.tc"\)/);
+  assert.match(app, /main\.insertBefore\(actions, cases\)/);
   assert.match(app, /main\.insertBefore\(hintPanel, cases\)/);
   assert.match(app, /label\.textContent = "Your solution"/);
   assert.match(app, /\.kite-challenge-actions\{position:sticky;bottom:-1px/);
