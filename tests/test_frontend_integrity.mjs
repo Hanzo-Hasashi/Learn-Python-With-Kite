@@ -103,10 +103,13 @@ test('lesson path includes an accessible topic search and challenge layouts reta
   assert.match(app, /actions\.append\(run, hint\)/);
   assert.match(app, /var caseCount = doc\.getElementById\("tc"\)/);
   assert.match(app, /var cases = caseCount && caseCount\.closest\("\.tc"\)/);
+  assert.match(app, /var results = doc\.getElementById\("res"\)/);
   assert.match(app, /main\.insertBefore\(actions, cases\)/);
-  assert.match(app, /main\.insertBefore\(hintPanel, cases\)/);
+  assert.match(app, /main\.insertBefore\(hintPanel, results\.nextSibling\)/);
   assert.match(app, /label\.textContent = "Your solution"/);
-  assert.match(app, /\.kite-challenge-actions\{position:sticky;bottom:-1px/);
-  assert.match(shell, /body\[data-kite-screen="challenge"\] \.ed\{grid-column:1;grid-row:4\/7/);
-  assert.match(shell, /body\[data-kite-screen="challenge"\] #hb\{grid-column:2;grid-row:5\/7/);
+  const styleStart = app.indexOf('function ensureChallengeStyles(doc)');
+  const styleEnd = app.indexOf('function prepareChallengeActions(doc)', styleStart);
+  assert.doesNotMatch(app.slice(styleStart, styleEnd), /position:\s*sticky/);
+  assert.match(shell, /grid-template-areas:"picker picker" "brief brief" "editor-label status" "editor results" "actions hints"/);
+  assert.match(shell, /\.kite-content-picker\{position:relative/);
 });

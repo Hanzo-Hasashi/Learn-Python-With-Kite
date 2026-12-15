@@ -4663,7 +4663,7 @@
           "#q .challenge-plan li{padding-left:2px}" +
           ".kite-challenge-editor-label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 8px;color:#dce7ff;font-size:13px;font-weight:750;letter-spacing:.02em}" +
           ".kite-challenge-shortcut{color:#93a7cc;font-size:11px;font-weight:550;letter-spacing:0}" +
-          ".kite-challenge-actions{position:sticky;bottom:-1px;z-index:8;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:10px;margin:0 -4px;padding:10px 4px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(9,17,43,0),rgba(9,17,43,.96) 24%);backdrop-filter:blur(12px)}" +
+          ".kite-challenge-actions{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:10px;margin:0 0 14px;padding:10px;border:1px solid #263b65;border-radius:16px;background:#0d1935}" +
           ".kite-challenge-actions .run{min-width:0;margin:0}" +
           ".kite-challenge-actions .hint{min-width:0;min-height:54px;justify-content:flex-start;padding:10px 14px;border-color:#384e7d;background:linear-gradient(145deg,#17294d,#101d3b);color:#f4f7ff;font-weight:750;box-shadow:0 7px 18px rgba(2,8,24,.22)}" +
           ".kite-challenge-actions .hint>svg:first-child{flex:none}" +
@@ -4685,8 +4685,9 @@
         var hintPanel = doc.getElementById("hb");
         var caseCount = doc.getElementById("tc");
         var cases = caseCount && caseCount.closest(".tc");
+        var results = doc.getElementById("res");
         var label = main && main.querySelector('label[for="ed"]');
-        if (!main || !editor || !run || !hint || !hintPanel || !cases || !label) return;
+        if (!main || !editor || !run || !hint || !hintPanel || !cases || !results || !label) return;
         label.removeAttribute("style");
         label.className = "kite-challenge-editor-label";
         label.textContent = "Your solution";
@@ -4704,7 +4705,7 @@
         }
         actions.append(run, hint);
         main.insertBefore(actions, cases);
-        main.insertBefore(hintPanel, cases);
+        main.insertBefore(hintPanel, results.nextSibling);
       }
       function renderChallengeBrief(doc, challenge) {
         var panel = doc.getElementById("q");
