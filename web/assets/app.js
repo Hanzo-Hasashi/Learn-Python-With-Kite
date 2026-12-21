@@ -845,13 +845,43 @@
     body.querySelector("[data-kite-home]").addEventListener("click", function () { navigate("home"); });
     addGuestProgressPrompt(doc, body, false);
   }
+  function storeGoogleVerifier(verifier) {
+    sessionStorage.setItem(googleVerifierKey, verifier);
+    try {
+      window.localStorage.setItem(googleVerifierKey, JSON.stringify({
+        value: verifier,
+        expiresAt: Date.now() + 15 * 60 * 1000
+      }));
+    } catch (e) { /* sessionStorage remains active */ }
+  }
+  function readGoogleVerifier() {
+    var sessionVal = sessionStorage.getItem(googleVerifierKey);
+    if (sessionVal) return sessionVal;
+    try {
+      var raw = window.localStorage.getItem(googleVerifierKey);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.value === "string" && parsed.expiresAt > Date.now()) {
+        return parsed.value;
+      }
+      window.localStorage.removeItem(googleVerifierKey);
+    } catch (e) { /* ignore storage errors */ }
+    return null;
+  }
+  function clearGoogleVerifier() {
+    sessionStorage.removeItem(googleVerifierKey);
+    try { window.localStorage.removeItem(googleVerifierKey); } catch (e) { /* ignore */ }
+  }
   function completeAuthentication(doc, data, destination) {
     authStateVersion += 1;
     authUser = data.user || null;
     authCsrf = data.csrf_token || "";
     authRestoration = Promise.resolve(authUser);
+    authRestorationSettled = true;
+    setBackendStatus("ready", "");
     setMoreMenuAuthState(Boolean(authUser));
     if (authUser) hydrateShellUser(doc, authUser);
+    refreshVisibleNotificationBadge(doc);
     var requestedDestination = sessionStorage.getItem(authDestinationKey);
     var nextDestination = requestedDestination || destination || "home";
     sessionStorage.removeItem(authDestinationKey);
@@ -864,7 +894,12 @@
       return;
     }
     if (nextDestination && nextDestination !== "launch" && knownRoutes.indexOf(nextDestination) >= 0) {
-      navigate(nextDestination, Boolean(requestedDestination));
+      if (nextDestination === routeKeyFromHash(window.location.hash || "#launch") &&
+          typeof window.kiteReloadRoute === "function") {
+        window.kiteReloadRoute();
+      } else {
+        navigate(nextDestination, true);
+      }
       return;
     }
     showSignedIn(doc, (data.user && data.user.name) || "Kite learner");
@@ -943,23 +978,44 @@
     });
   }
   function cleanAuthCallbackUrl() {
-    window.history.replaceState(null, "", window.location.pathname);
+    var existing = window.history.state;
+    var routeName = existing && existing.kiteRoute && knownRoutes.indexOf(existing.kiteRoute) >= 0
+      ? existing.kiteRoute : "launch";
+    var seq = existing && Number.isInteger(existing.kiteSequence) ? existing.kiteSequence : 0;
+    window.history.replaceState({ kiteRoute: routeName, kiteSequence: seq }, "", window.location.pathname);
+  }
+  function extractAuthCallbackParams() {
+    var rawHash = window.location.hash.slice(1);
+    var hashParams = new URLSearchParams(rawHash);
+    var queryParams = new URLSearchParams(window.location.search);
+    var nestedQueryIndex = rawHash.indexOf("?");
+    var nestedHashParams = nestedQueryIndex >= 0
+      ? new URLSearchParams(rawHash.slice(nestedQueryIndex + 1).replace(/#/g, "&"))
+      : new URLSearchParams();
+    var recoveryHashText = rawHash.replace(/^reset(?:[?#&])?/i, "");
+    var recoveryHashParams = new URLSearchParams(recoveryHashText.replace(/[?#]/g, "&"));
+    return {
+      get: function (key) {
+        return queryParams.get(key) || nestedHashParams.get(key) || hashParams.get(key) || recoveryHashParams.get(key);
+      },
+      hasAny: function () {
+        return Boolean(
+          this.get("code") || this.get("access_token") ||
+          this.get("error") || this.get("error_description")
+        );
+      }
+    };
   }
   function handleAuthCallback(doc) {
-    var hashParams = new URLSearchParams(window.location.hash.slice(1));
-    var queryParams = new URLSearchParams(window.location.search);
-    var type = hashParams.get("type") || queryParams.get("type");
+    var cb = extractAuthCallbackParams();
+    var type = cb.get("type");
     var recoveryVerifier = sessionStorage.getItem(recoveryVerifierKey);
-    var recoveryHashText = window.location.hash.slice(1).replace(/^reset(?:[?#&])?/i, "");
-    var recoveryHashParams = new URLSearchParams(recoveryHashText.replace(/[?#]/g, "&"));
-    var isRecovery = type === "recovery" ||
-      recoveryHashParams.get("type") === "recovery" ||
-      Boolean(recoveryVerifier && queryParams.get("code"));
+    var code = cb.get("code");
+    var isRecovery = type === "recovery" || Boolean(recoveryVerifier && code);
     if (isRecovery) type = "recovery";
-    var oauthError = queryParams.get("error_description") || queryParams.get("error") ||
-      hashParams.get("error_description") || hashParams.get("error");
+    var oauthError = cb.get("error_description") || cb.get("error");
     if (oauthError) {
-      sessionStorage.removeItem(googleVerifierKey);
+      clearGoogleVerifier();
       cleanAuthCallbackUrl();
       if (type === "recovery") {
         tell(doc, "This password-reset link is invalid or expired. Request a new one and try again.", true);
@@ -969,7 +1025,6 @@
       }
       return true;
     }
-    var code = queryParams.get("code") || recoveryHashParams.get("code");
     if (type === "recovery" && code && recoveryVerifier) {
       if (oauthCallbackStarted) return true;
       oauthCallbackStarted = true;
@@ -998,27 +1053,36 @@
       }
       return false;
     }
-    var accessToken = hashParams.get("access_token") ||
-      recoveryHashParams.get("access_token");
+    var accessToken = cb.get("access_token");
     if (accessToken) {
+      if (oauthCallbackStarted) return true;
+      oauthCallbackStarted = true;
+      var refreshToken = cb.get("refresh_token");
       cleanAuthCallbackUrl();
-      if (["signup", "email_change", "magiclink", "invite"].indexOf(type) < 0) {
+      var allowedImplicit = !type || type === "google" ||
+        ["signup", "email_change", "magiclink", "invite"].indexOf(type) >= 0;
+      if (!allowedImplicit) {
+        oauthCallbackStarted = false;
         tell(doc, "This sign-in link could not be verified. Request a new link and try again.", true);
         return true;
       }
+      setBackendStatus("auth-restoring", "Completing sign-in…");
       api("/api/auth/session", {
         access_token: accessToken,
-        refresh_token: hashParams.get("refresh_token"),
+        refresh_token: refreshToken,
         remember_me: sessionStorage.getItem(rememberMeKey) === "true"
       }).then(function (data) {
-        completeAuthentication(doc, data, type === "signup" ? "home" : undefined);
+        clearGoogleVerifier();
+        completeAuthentication(doc, data, type === "signup" || !type || type === "google" ? "home" : undefined);
       }).catch(function (error) {
-        tell(doc, friendlyAuthMessage(error, "verify"), true);
+        oauthCallbackStarted = false;
+        setBackendStatus("ready", "");
+        tell(doc, friendlyAuthMessage(error, !type || type === "google" ? "google" : "verify"), true);
       });
       return true;
     }
-    var verifier = sessionStorage.getItem(googleVerifierKey);
     if (!code) return false;
+    var verifier = readGoogleVerifier();
     if (!verifier) {
       cleanAuthCallbackUrl();
       tell(doc, friendlyAuthMessage(new Error("Missing secure sign-in session."), "google"), true);
@@ -1026,16 +1090,19 @@
     }
     if (oauthCallbackStarted) return true;
     oauthCallbackStarted = true;
+    setBackendStatus("auth-restoring", "Completing Google sign-in…");
     api("/api/auth/google/exchange", {
       code: code,
       code_verifier: verifier,
       remember_me: sessionStorage.getItem(rememberMeKey) === "true"
     }).then(function (data) {
-      sessionStorage.removeItem(googleVerifierKey);
+      clearGoogleVerifier();
       cleanAuthCallbackUrl();
-      completeAuthentication(doc, data);
+      completeAuthentication(doc, data, "home");
     }).catch(function (error) {
-      sessionStorage.removeItem(googleVerifierKey);
+      oauthCallbackStarted = false;
+      clearGoogleVerifier();
+      setBackendStatus("ready", "");
       cleanAuthCallbackUrl();
       tell(doc, friendlyAuthMessage(error, "google"), true);
     });
@@ -1064,14 +1131,14 @@
     var random = new Uint8Array(32);
     window.crypto.getRandomValues(random);
     var verifier = base64UrlEncode(random);
-    sessionStorage.setItem(googleVerifierKey, verifier);
+    storeGoogleVerifier(verifier);
     return window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)).then(function (digest) {
       var challenge = base64UrlEncode(digest);
       return api("/api/auth/google/authorize?code_challenge=" + encodeURIComponent(challenge));
     }).then(function (data) {
       window.location.assign(data.authorization_url);
     }).catch(function (error) {
-      sessionStorage.removeItem(googleVerifierKey);
+      clearGoogleVerifier();
       throw error;
     });
   }
@@ -7611,7 +7678,8 @@
       }
     }
 
-    if (route === "home") prepareHomeLoading(doc);
+      if (route !== "launch" && extractAuthCallbackParams().hasAny() && handleAuthCallback(doc)) return;
+      if (route === "home") prepareHomeLoading(doc);
     if (route === "lesson") hydrateLesson(doc);
     if (route === "learn") hydrateLearn(doc);
     if (route === "playground") enhancePlayground(doc);

@@ -4,6 +4,26 @@ import { enforceRateLimit } from '../../../../../lib/rate-limit.js';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+function resolveRedirectOrigin(request) {
+  const reqUrl = new URL(request.url);
+  const forwardedHost = (request.headers.get('x-forwarded-host') || '').split(',')[0].trim();
+  const forwardedProto = (request.headers.get('x-forwarded-proto') || '').split(',')[0].trim().toLowerCase();
+  const requestOrigin = forwardedHost
+    ? `${forwardedProto || reqUrl.protocol.replace(':', '')}://${forwardedHost}`
+    : reqUrl.origin;
+  const configured = (process.env.PUBLIC_APP_URL || '').replace(/\/+$/, '');
+  const allowed = (process.env.KITE_CORS_ORIGINS || '').split(',').map((v) => v.trim().replace(/\/+$/, '')).filter(Boolean);
+  if (allowed.includes(requestOrigin)) return requestOrigin;
+  try {
+    const parsed = new URL(requestOrigin);
+    if (configured && requestOrigin === configured) return requestOrigin;
+    if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname.endsWith('.vercel.app')) {
+      return requestOrigin;
+    }
+  } catch { /* fall back to configured PUBLIC_APP_URL */ }
+  return (configured || requestOrigin).replace(/\/+$/, '');
+}
+
 export async function GET(request) {
   try {
     await enforceRateLimit(request, 'google', '', 10, 900);
@@ -15,7 +35,7 @@ export async function GET(request) {
     if (!supabaseUrl || !process.env.SUPABASE_ANON_KEY) {
       return Response.json({ detail: 'Google sign-in requires configured Supabase Auth and Google OAuth credentials.' }, { status: 503 });
     }
-    const redirect = `${(process.env.PUBLIC_APP_URL || new URL(request.url).origin).replace(/\/+$/, '')}/`;
+    const redirect = `${resolveRedirectOrigin(request)}/`;
     const params = new URLSearchParams({ provider: 'google', redirect_to: redirect,
       code_challenge: challenge, code_challenge_method: 's256' });
     return Response.json({ authorization_url: `${supabaseUrl}/auth/v1/authorize?${params}` },

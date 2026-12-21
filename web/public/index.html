@@ -475,6 +475,7 @@ function navigateTo(r,replace,openQuizList){
  saveRouteHistory();cur=null;show()
 }
 window.kiteNavigate=navigateTo;
+window.kiteReloadRoute=function(){cur=null;show()};
 function syncNavigation(){
  var r=route(),state=history.state;
  if(state&&state.kiteRoute===r&&Number.isInteger(state.kiteSequence)){
@@ -549,7 +550,7 @@ show();
 })();
 </script>
 <script src="/assets/config.js?v=config-2" defer></script>
-<script src="/assets/app.js?v=free-launch-56" defer></script>
+<script src="/assets/app.js?v=auth-fix-57" defer></script>
 <script src="/assets/pwa.js?v=pwa-7" defer></script>
 </body>
 </html>

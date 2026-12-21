@@ -84,7 +84,12 @@ export function csrfToken(userId) {
 }
 
 export function verifiedEmail(user) {
-  return Boolean(user?.email_confirmed_at || user?.confirmed_at || user?.email_verified === true);
+  return Boolean(
+    user?.email_confirmed_at ||
+    user?.confirmed_at ||
+    user?.email_verified === true ||
+    user?.user_metadata?.email_verified === true
+  );
 }
 
 export async function localUser(authUser) {
@@ -107,15 +112,17 @@ export async function localUser(authUser) {
   if (user?.auth_subject && user.auth_subject !== subject) {
     throw Object.assign(new Error('This email is already connected to another Kite sign-in method.'), { status: 409 });
   }
+  const displayName = String(
+    metadata.full_name || metadata.name || metadata.given_name || email.split('@')[0]
+  ).trim().slice(0, 80) || email.split('@')[0];
   if (!user) {
-    const name = String(metadata.name || email.split('@')[0]).slice(0, 80);
     [user] = await sql`insert into users (email, auth_subject, name, password_hash, xp, streak,
                                           best_streak, settings, auth_session_version, created_at)
-                        values (${email}, ${subject}, ${name}, ${`supabase:${randomBytes(32).toString('hex')}`},
+                        values (${email}, ${subject}, ${displayName}, ${`supabase:${randomBytes(32).toString('hex')}`},
                                 0, 0, 0, '{}', 0, now())
                         returning id, auth_subject, email, name, xp, streak, best_streak, last_active, settings`;
   } else {
-    const name = metadata.name ? String(metadata.name).slice(0, 80) : user.name;
+    const name = (metadata.full_name || metadata.name || metadata.given_name) ? displayName : user.name;
     [user] = await sql`update users set auth_subject = ${subject}, email = ${email}, name = ${name}
                         where id = ${user.id}
                         returning id, auth_subject, email, name, xp, streak, best_streak, last_active, settings`;
@@ -149,7 +156,11 @@ export async function premiumEntitled(userId) {
 function cookieOptions(request, remember) {
   const sameSite = (process.env.KITE_COOKIE_SAMESITE || 'lax').toLowerCase();
   if (!['lax', 'none'].includes(sameSite)) throw new Error("KITE_COOKIE_SAMESITE must be 'lax' or 'none'.");
-  const secure = sameSite === 'none' || new URL(request.url).protocol === 'https:' || process.env.KITE_COOKIE_SECURE === 'true';
+  const forwardedProto = (request.headers.get('x-forwarded-proto') || '').split(',')[0].trim().toLowerCase();
+  const secure = sameSite === 'none'
+    || forwardedProto === 'https'
+    || new URL(request.url).protocol === 'https:'
+    || process.env.KITE_COOKIE_SECURE === 'true';
   return { httpOnly: true, secure, sameSite, path: '/', ...(remember ? { maxAge: REMEMBER_DAYS * 86400 } : {}) };
 }
 
