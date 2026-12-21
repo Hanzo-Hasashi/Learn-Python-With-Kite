@@ -126,17 +126,17 @@
 
 #kite-playground-shortcut .kite-playground-close {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 6px;
+  right: 6px;
   display: grid;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
   color: var(--mut);
-  font: 500 18px/1 system-ui, sans-serif;
+  font: 500 20px/1 system-ui, sans-serif;
   cursor: pointer;
 }
 

@@ -114,8 +114,8 @@
   function token() {
     return authUser ? "cookie-session" : null;
   }
-  // The account actions live in three places: the mobile More sheet (#pn), the desktop/tablet
-  // sidebar (#desk-nav) and the in-screen drawer (#dr) inside the route iframe.
+  // The account actions live in two places: the single mobile Menu sheet (#pn) and the desktop/tablet
+  // sidebar (#desk-nav).
   function setMoreMenuAuthState(authenticated, screenDoc) {
     [document.getElementById("pn"), document.getElementById("desk-nav")].forEach(function (menu) {
       if (!menu) return;
@@ -125,23 +125,14 @@
       var logOut = menu.querySelector("button.out");
       if (logOut) logOut.style.display = authenticated === true ? "" : "none";
     });
-    try {
-      var doc = screenDoc || (frame && frame.contentDocument);
-      var drawer = doc && doc.getElementById("dr");
-      if (!drawer) return;
-      var drawerLogOut = drawer.querySelector('[data-t="Log out"]');
-      if (drawerLogOut) drawerLogOut.style.display = authenticated === true ? "" : "none";
-      var who = drawer.querySelector(".who");
-      if (who && authenticated === false) {
-        var avatar = who.querySelector(".av");
-        var name = who.querySelector("b");
-        var detail = who.querySelector("small");
-        if (avatar) avatar.textContent = "G";
-        if (name) name.textContent = "Guest";
-        if (detail) detail.textContent = "Progress is stored on this device";
-      }
-    } catch (error) {
-      console.error("Could not update the Kite account menu.", error);
+    var who = document.getElementById("kite-pn-who");
+    if (who && authenticated === false) {
+      var avatar = who.querySelector(".av");
+      var name = who.querySelector("b");
+      var detail = who.querySelector("small");
+      if (avatar) avatar.textContent = "G";
+      if (name) name.textContent = "Guest";
+      if (detail) detail.textContent = "Progress is stored on this device";
     }
   }
   function ensureMoreMenuActions() {
@@ -1438,7 +1429,7 @@
     if (pendingCode !== null) sessionStorage.removeItem(pendingPlaygroundCodeKey);
 
     var style = doc.createElement("style");
-    style.textContent = ".kite-playground-exit{min-width:42px;padding:0 8px}.kite-playground-controls{display:flex;align-items:center;gap:5px;flex:0 0 auto}.kite-playground-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line)}.kite-playground-actions b{flex:1}.kite-playground-actions .kite-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}.kite-playground-actions .btn{height:30px;padding:0 8px;font-size:12px}.kite-playground-actions .btn:disabled{opacity:.55;cursor:default}#out[aria-busy=true]{color:var(--mut);font-style:italic}@media(max-width:420px){header.top{display:grid;grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:'exit logo title' 'controls controls controls';column-gap:5px;row-gap:8px}header.top>.kite-playground-exit{grid-area:exit}header.top>img.kite-python-logo{grid-area:logo}header.top>h1{grid-area:title;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header.top>.kite-playground-controls{grid-area:controls;width:100%;justify-content:space-between}.kite-playground-actions .kite-actions{gap:4px}.kite-playground-actions .btn{padding:0 6px;font-size:11px}}";
+    style.textContent = ".kite-playground-exit{min-width:44px;min-height:44px;padding:0 12px}.kite-playground-controls{display:flex;align-items:center;gap:6px;flex:0 0 auto}.kite-playground-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line)}.kite-playground-actions b{flex:1;min-width:72px}.kite-playground-actions .kite-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}.kite-playground-actions .btn{min-height:44px;height:auto;padding:8px 12px;font-size:12.5px}.kite-playground-actions .btn:disabled{opacity:.55;cursor:default}#out[aria-busy=true]{color:var(--mut);font-style:italic}@media(max-width:480px){header.top{display:grid;grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:'exit logo title' 'controls controls controls';column-gap:6px;row-gap:8px}header.top>.kite-playground-exit{grid-area:exit}header.top>img.kite-python-logo{grid-area:logo}header.top>h1{grid-area:title;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header.top>.kite-playground-controls{grid-area:controls;width:100%;justify-content:flex-start;flex-wrap:wrap}.kite-playground-actions .kite-actions{justify-content:flex-start;gap:6px}.kite-playground-actions .btn{padding:8px 10px;font-size:12px}}";
     doc.head.appendChild(style);
 
     var exit = doc.createElement("button");
@@ -2769,7 +2760,7 @@
           badge = doc.createElement("span");
           badge.id = "kite-notification-count";
           badge.setAttribute("aria-hidden", "true");
-          badge.style.cssText = "position:absolute;top:0;right:0;min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:#d64545;color:#fff;font:700 10px/17px system-ui;text-align:center";
+          badge.style.cssText = "position:absolute;top:0;right:0;min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:#b42336;color:#fff;font:700 10px/17px system-ui;text-align:center";
           button.appendChild(badge);
         }
         badge.textContent = count > 99 ? "99+" : String(count);
@@ -2794,8 +2785,7 @@
             return;
           }
           setMoreMenuAuthState(Boolean(me), doc);
-          var menu = doc && doc.getElementById("dr");
-          var who = menu && menu.querySelector(".who");
+          var who = document.getElementById("kite-pn-who");
           if (!who) return;
           var avatar = who.querySelector(".av");
           var name = who.querySelector("b");
@@ -3153,6 +3143,32 @@
               ? visible + " " + (visible === 1 ? "lesson" : "lessons") + " found in " + matchingModules +
                 (matchingModules === 1 ? " module" : " modules")
               : lessonRows.length + " lessons across " + modules.length + " modules";
+            var emptySearch = doc.getElementById("kite-learning-empty");
+            if (query && visible === 0) {
+              if (!emptySearch) {
+                emptySearch = doc.createElement("li");
+                emptySearch.id = "kite-learning-empty";
+                emptySearch.style.cssText = "list-style:none;margin:12px 0;padding:24px 16px;border:1px dashed var(--line);border-radius:16px;background:var(--card);text-align:center;color:var(--mut)";
+                var emptyText = doc.createElement("p");
+                emptyText.style.cssText = "margin:0 0 12px;font-size:14px";
+                emptyText.textContent = "No lessons match your search. Try a different keyword.";
+                var clearSearchBtn = doc.createElement("button");
+                clearSearchBtn.type = "button";
+                clearSearchBtn.className = "go";
+                clearSearchBtn.style.cssText = "min-height:44px;padding:0 18px;border:0;border-radius:11px;font:700 14px system-ui,sans-serif;cursor:pointer";
+                clearSearchBtn.textContent = "Clear search";
+                clearSearchBtn.addEventListener("click", function () {
+                  search.value = "";
+                  search.dispatchEvent(new doc.defaultView.Event("input", { bubbles: false }));
+                  search.focus();
+                });
+                emptySearch.append(emptyText, clearSearchBtn);
+                list.appendChild(emptySearch);
+              }
+              emptySearch.hidden = false;
+            } else if (emptySearch) {
+              emptySearch.hidden = true;
+            }
           });
           search.dispatchEvent(new doc.defaultView.Event("input", { bubbles: false }));
         }).catch(function (error) {
@@ -3206,10 +3222,10 @@
           ".kite-example-sample-grid{display:grid;gap:14px;margin:16px 0}" +
           ".kite-example-code-card,.kite-example-output-card{min-width:0;margin:0;padding:15px;border:1px solid var(--line,#dbe4f2);border-radius:16px;background:var(--card,#fff)}" +
           ".kite-example-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px}.kite-example-card-head h3{margin:3px 0 0;font-size:16px}" +
-          ".kite-example-copy{min-height:40px;padding:8px 12px;border:1px solid var(--line,#dbe4f2);border-radius:10px;background:var(--card,#fff);color:var(--ink,#172338);font:650 13px system-ui,sans-serif;cursor:pointer}" +
-          ".kite-example-copy:hover{border-color:var(--blue,#2864cf);color:var(--blue,#2864cf)}.kite-example-copy:focus-visible{outline:2px solid var(--blue,#2864cf);outline-offset:2px}" +
-          ".kite-example-editor{display:block;width:100%;min-height:190px;max-height:420px;resize:vertical;margin:0;padding:15px;border:1px solid rgba(184,204,242,.2);border-radius:12px;background:#101b2d;color:#eef4ff;tab-size:4;white-space:pre;overflow:auto;font:14px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}.kite-example-editor:focus-visible{outline:2px solid var(--blue,#2864cf);outline-offset:2px}.kite-example-editor:disabled{opacity:.75}" +
-          ".kite-example-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}.kite-example-run,.kite-example-reset,.kite-example-stop{min-height:40px;padding:8px 12px;border:1px solid var(--line,#dbe4f2);border-radius:10px;background:var(--card,#fff);color:var(--ink,#172338);font:650 13px system-ui,sans-serif;cursor:pointer}.kite-example-run{border-color:var(--blue-fill,var(--blue,#2864cf));background:var(--blue-fill,var(--blue,#2864cf));color:#fff}.kite-example-stop{border-color:var(--red,#c83f52);color:var(--red,#c83f52)}.kite-example-run:disabled,.kite-example-reset:disabled,.kite-example-stop:disabled{opacity:.6;cursor:wait}.kite-example-run:focus-visible,.kite-example-reset:focus-visible,.kite-example-stop:focus-visible{outline:2px solid var(--blue,#2864cf);outline-offset:2px}" +
+          ".kite-example-copy{min-height:44px;padding:8px 14px;border:1px solid var(--line,#dbe4f2);border-radius:10px;background:var(--card,#fff);color:var(--ink,#172338);font:650 13px system-ui,sans-serif;cursor:pointer}" +
+          ".kite-example-copy:hover{border-color:var(--blue,#1e56bd);color:var(--blue,#1e56bd)}.kite-example-copy:focus-visible{outline:2px solid var(--blue,#1e56bd);outline-offset:2px}" +
+          ".kite-example-editor{display:block;width:100%;min-height:190px;max-height:420px;resize:vertical;margin:0;padding:15px;border:1px solid rgba(184,204,242,.2);border-radius:12px;background:#101b2d;color:#eef4ff;tab-size:4;white-space:pre;overflow:auto;font:14px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}.kite-example-editor:focus-visible{outline:2px solid var(--blue,#1e56bd);outline-offset:2px}.kite-example-editor:disabled{opacity:.75}" +
+          ".kite-example-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.kite-example-run,.kite-example-reset,.kite-example-stop{min-height:44px;padding:8px 14px;border:1px solid var(--line,#dbe4f2);border-radius:10px;background:var(--card,#fff);color:var(--ink,#172338);font:650 13px system-ui,sans-serif;cursor:pointer}.kite-example-run{border-color:var(--blue-fill,var(--blue,#1e56bd));background:var(--blue-fill,var(--blue,#1e56bd));color:#fff}.kite-example-stop{border-color:var(--red,#b42336);color:var(--red,#b42336)}.kite-example-run:disabled,.kite-example-reset:disabled,.kite-example-stop:disabled{opacity:.6;cursor:wait}.kite-example-run:focus-visible,.kite-example-reset:focus-visible,.kite-example-stop:focus-visible{outline:2px solid var(--blue,#1e56bd);outline-offset:2px}" +
           ".kite-example-code{overflow:auto;max-height:420px;margin:0;padding:15px;border-radius:12px;background:#101b2d;color:#eef4ff;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}" +
           ".kite-example-output-card{background:#101b2d;color:#eef4ff}.kite-example-output-card .kite-example-kicker{color:#b4c8ee}.kite-example-output-card h3{color:#fff}.kite-example-output{min-height:48px;margin:0;padding:13px;border:1px solid rgba(184,204,242,.2);border-radius:11px;background:#162844;color:#edfff5;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}" +
           ".kite-example-runner{margin:16px 0;padding:15px;border:1px solid var(--line,#dbe4f2);border-radius:16px;background:var(--card,#fff)}.kite-example-runner .kite-example-card-head{margin-bottom:8px}.kite-example-run-status{min-height:1.5em;margin:9px 0 0;color:var(--mut,#66758d);font-size:13px;line-height:1.5}" +
@@ -3879,46 +3895,49 @@
         var style = doc.createElement("style");
         style.id = "kite-assessment-styles";
         style.textContent =
+          ":root{--qz-mark-bg:#dceaff;--qz-mark-fg:#1e56bd;--qz-review-bg:#fff2d6;--qz-review-fg:#7a4f0c;--qz-pass-bg:#e4f6ed;--qz-pass-fg:#147a45;--qz-draft-bg:#e2f3f2;--qz-draft-fg:#125954;--qz-lock-bg:#eceff4;--qz-lock-fg:#4c5d75;--qz-type-bg:#efeaff;--qz-type-fg:#4f3596;--qz-hover:#f1f5fc;--qz-track:#e2e8f2;--qz-chip-fg:#2d486e}" +
+          "@media(prefers-color-scheme:dark){:root:not([data-theme=\"light\"]){--qz-mark-bg:rgba(154,186,255,.18);--qz-mark-fg:#a3c4ff;--qz-review-bg:rgba(255,199,77,.16);--qz-review-fg:#ffd477;--qz-pass-bg:rgba(97,223,163,.16);--qz-pass-fg:#61dfa3;--qz-draft-bg:rgba(94,218,210,.16);--qz-draft-fg:#7ee8e0;--qz-lock-bg:rgba(181,194,214,.16);--qz-lock-fg:#c4d0e2;--qz-type-bg:rgba(183,156,255,.18);--qz-type-fg:#cbb7ff;--qz-hover:#1f314d;--qz-track:#273852;--qz-chip-fg:#c9d8ef}}" +
+          ":root[data-theme=\"dark\"]{--qz-mark-bg:rgba(154,186,255,.18);--qz-mark-fg:#a3c4ff;--qz-review-bg:rgba(255,199,77,.16);--qz-review-fg:#ffd477;--qz-pass-bg:rgba(97,223,163,.16);--qz-pass-fg:#61dfa3;--qz-draft-bg:rgba(94,218,210,.16);--qz-draft-fg:#7ee8e0;--qz-lock-bg:rgba(181,194,214,.16);--qz-lock-fg:#c4d0e2;--qz-type-bg:rgba(183,156,255,.18);--qz-type-fg:#cbb7ff;--qz-hover:#1f314d;--qz-track:#273852;--qz-chip-fg:#c9d8ef}" +
           ".kite-assessment-dashboard{width:100%;max-width:1120px;margin:0 auto;padding:18px 0 30px;color:var(--ink,#0e1b36)}" +
-          ".kite-assessment-hero{padding:18px;border:1px solid var(--line,#e3eaf5);border-radius:20px;background:var(--card,#fff);box-shadow:0 8px 26px rgba(20,46,87,.06)}" +
-          ".kite-assessment-hero h2{margin:0 0 6px;font-size:22px;letter-spacing:-.3px}.kite-assessment-hero p{margin:0;color:var(--mut,#66758d);line-height:1.5}" +
+          ".kite-assessment-hero{padding:18px;border:1px solid var(--line,#dbe2ed);border-radius:20px;background:var(--card,#fff);box-shadow:var(--sh,0 8px 26px rgba(20,46,87,.06))}" +
+          ".kite-assessment-hero h2{margin:0 0 6px;font-size:22px;letter-spacing:-.3px}.kite-assessment-hero p{margin:0;color:var(--mut,#4c5d75);line-height:1.5}" +
           ".kite-assessment-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:16px}" +
-          ".kite-assessment-stat{padding:11px;border-radius:13px;background:var(--soft,#e8f0fe)}.kite-assessment-stat b{display:block;font-size:18px}.kite-assessment-stat span{font-size:12px;color:var(--mut,#66758d)}" +
+          ".kite-assessment-stat{padding:11px;border-radius:13px;background:var(--soft,#e8f0fe)}.kite-assessment-stat b{display:block;font-size:18px;color:var(--ink)}.kite-assessment-stat span{font-size:12px;color:var(--mut,#4c5d75)}" +
           ".kite-assessment-section{margin:24px 0}.kite-assessment-section h2{margin:0 0 12px;font-size:18px}.kite-assessment-grid{display:grid;gap:12px;align-items:stretch}" +
-          ".kite-assessment-card{display:flex;flex-direction:column;min-width:0;padding:17px;border:1px solid var(--line,#e3eaf5);border-radius:18px;background:var(--card,#fff);box-shadow:0 4px 16px rgba(20,46,87,.045);transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}" +
-          ".kite-assessment-card:hover{transform:translateY(-2px);border-color:#b7c8e8;box-shadow:0 12px 28px rgba(20,46,87,.1)}" +
+          ".kite-assessment-card{display:flex;flex-direction:column;min-width:0;padding:17px;border:1px solid var(--line,#dbe2ed);border-radius:18px;background:var(--card,#fff);box-shadow:var(--sh,0 4px 16px rgba(20,46,87,.045));transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}" +
+          ".kite-assessment-card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--blue) 45%,var(--line));box-shadow:0 12px 28px rgba(20,46,87,.12)}" +
           ".kite-assessment-card-head{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:11px;align-items:start}" +
-          ".kite-assessment-mark{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#dceaff,#edf3ff);color:#2059af;font-size:13px;font-weight:800;letter-spacing:-.3px}" +
-          ".kite-assessment-heading{min-width:0}.kite-assessment-eyebrow{display:block;margin:1px 0 4px;color:var(--blue,#2864cf);font-size:10px;font-weight:800;letter-spacing:.08em;line-height:1.35;overflow-wrap:anywhere;text-transform:uppercase}" +
-          ".kite-assessment-card h3{margin:0;font-size:17px;line-height:1.3;letter-spacing:-.2px}.kite-assessment-status{max-width:125px;padding:5px 8px;border-radius:999px;background:var(--soft,#e8f0fe);color:#35537e;font-size:10px;font-weight:750;line-height:1.25;text-align:center}" +
-          ".kite-assessment-status.is-review{background:#fff2d6;color:#805714}.kite-assessment-status.is-passed{background:#e8f7ef;color:#176b42}.kite-assessment-status.is-draft{background:#e7f6f5;color:#17665f}.kite-assessment-status.is-locked{background:#f0f1f4;color:#596579}" +
-          ".kite-assessment-description{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;min-height:38px;overflow:hidden;margin:12px 0 0!important;color:var(--mut,#66758d);font-size:13px;line-height:1.5}" +
-          ".kite-assessment-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0 0}.kite-assessment-meta>div{min-width:0;padding:8px 9px;border-radius:11px;background:var(--soft,#f3f6fb)}" +
-          ".kite-assessment-meta b{display:block;overflow:hidden;color:var(--ink,#0e1b36);font-size:13px;line-height:1.25;text-overflow:ellipsis;white-space:nowrap}.kite-assessment-meta span{display:block;margin-top:3px;color:var(--mut,#66758d);font-size:10px;line-height:1.25}" +
-          ".kite-assessment-best{margin:11px 0 0!important;padding:9px 11px;border-radius:11px;background:#eff8f2;color:#176b42!important;font-size:12px!important;font-weight:700}.kite-assessment-best.is-review{background:#fff7e8;color:#805714!important}" +
-          ".kite-assessment-card p{margin:7px 0;color:var(--mut,#66758d);font-size:13px;line-height:1.5}" +
-          ".kite-assessment-badges{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}.kite-assessment-badge{padding:4px 8px;border-radius:999px;background:var(--soft,#e8f0fe);font-size:11px;font-weight:700}" +
-          ".kite-assessment-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.kite-assessment-button{min-height:44px;padding:10px 14px;border:1px solid var(--line,#e3eaf5);border-radius:12px;background:var(--card,#fff);color:var(--ink,#0e1b36);font:600 14px system-ui,sans-serif;cursor:pointer}" +
-          ".kite-assessment-button.primary{background:var(--blue-fill,var(--blue,#1d6bf0));border-color:var(--blue-fill,var(--blue,#1d6bf0));color:#fff}.kite-assessment-button:disabled{opacity:.55;cursor:not-allowed}" +
-          ".kite-assessment-details{margin-top:11px;border-top:1px solid var(--line,#e3eaf5);padding-top:10px;font-size:13px}.kite-assessment-details summary{cursor:pointer;font-weight:650;padding:5px 0}" +
-          ".kite-assessment-details li{margin:6px 0;color:var(--mut,#66758d)}.kite-assessment-empty{padding:14px;border-radius:13px;background:var(--soft,#e8f0fe);color:var(--mut,#66758d)}" +
-          ".kite-quiz-type{display:inline-block;margin:0 0 10px;padding:5px 9px;border-radius:999px;background:var(--soft,#e8f0fe);font-size:12px;font-weight:700}" +
+          ".kite-assessment-mark{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--qz-mark-bg);color:var(--qz-mark-fg);font-size:13px;font-weight:800;letter-spacing:-.3px}" +
+          ".kite-assessment-heading{min-width:0}.kite-assessment-eyebrow{display:block;margin:1px 0 4px;color:var(--blue,#1e56bd);font-size:10.5px;font-weight:800;letter-spacing:.08em;line-height:1.35;overflow-wrap:anywhere;text-transform:uppercase}" +
+          ".kite-assessment-card h3{margin:0;font-size:17px;line-height:1.3;letter-spacing:-.2px;color:var(--ink)}.kite-assessment-status{max-width:132px;padding:5px 9px;border-radius:999px;background:var(--soft,#e8f0fe);color:var(--qz-chip-fg);font-size:10.5px;font-weight:750;line-height:1.25;text-align:center}" +
+          ".kite-assessment-status.is-review{background:var(--qz-review-bg);color:var(--qz-review-fg)}.kite-assessment-status.is-passed{background:var(--qz-pass-bg);color:var(--qz-pass-fg)}.kite-assessment-status.is-draft{background:var(--qz-draft-bg);color:var(--qz-draft-fg)}.kite-assessment-status.is-locked{background:var(--qz-lock-bg);color:var(--qz-lock-fg)}" +
+          ".kite-assessment-description{margin:12px 0 0!important;color:var(--mut,#4c5d75);font-size:13.5px;line-height:1.5;overflow-wrap:anywhere}" +
+          ".kite-assessment-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0 0}.kite-assessment-meta>div{min-width:0;padding:8px 9px;border-radius:11px;background:var(--soft,#e8f0fe)}" +
+          ".kite-assessment-meta b{display:block;overflow:hidden;color:var(--ink,#0e1b36);font-size:13px;line-height:1.25;text-overflow:ellipsis;white-space:nowrap}.kite-assessment-meta span{display:block;margin-top:3px;color:var(--mut,#4c5d75);font-size:10.5px;line-height:1.25}" +
+          ".kite-assessment-best{margin:11px 0 0!important;padding:9px 11px;border-radius:11px;background:var(--qz-pass-bg);color:var(--qz-pass-fg)!important;font-size:12.5px!important;font-weight:700}.kite-assessment-best.is-review{background:var(--qz-review-bg);color:var(--qz-review-fg)!important}" +
+          ".kite-assessment-card p{margin:7px 0;color:var(--mut,#4c5d75);font-size:13px;line-height:1.5}" +
+          ".kite-assessment-badges{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}.kite-assessment-badge{padding:4px 8px;border-radius:999px;background:var(--soft,#e8f0fe);color:var(--ink);font-size:11px;font-weight:700}" +
+          ".kite-assessment-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.kite-assessment-button{min-height:44px;padding:10px 14px;border:1px solid var(--line,#dbe2ed);border-radius:12px;background:var(--card,#fff);color:var(--ink,#0e1b36);font:600 14px system-ui,sans-serif;cursor:pointer}" +
+          ".kite-assessment-button.primary{background:var(--blue-fill,var(--blue,#1e56bd));border-color:var(--blue-fill,var(--blue,#1e56bd));color:#fff}.kite-assessment-button:disabled{opacity:.55;cursor:not-allowed}" +
+          ".kite-assessment-details{margin-top:11px;border-top:1px solid var(--line,#dbe2ed);padding-top:10px;font-size:13px}.kite-assessment-details summary{cursor:pointer;font-weight:650;padding:8px 0;min-height:44px;display:flex;align-items:center}" +
+          ".kite-assessment-details li{margin:6px 0;color:var(--mut,#4c5d75)}.kite-assessment-empty{padding:14px;border-radius:13px;background:var(--soft,#e8f0fe);color:var(--mut,#4c5d75)}" +
+          ".kite-quiz-type{display:inline-block;margin:0 0 10px;padding:5px 9px;border-radius:999px;background:var(--qz-type-bg);color:var(--qz-type-fg);font-size:12px;font-weight:700}" +
           ".kite-quiz-code{overflow:auto;padding:14px;border-radius:12px;background:#101b2d;color:#eef4ff;white-space:pre-wrap;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}" +
-          ".kite-quiz-intro{padding:12px;border-radius:13px;background:var(--soft,#e8f0fe);margin-bottom:16px}.kite-quiz-validation{min-height:0;color:var(--mut,#66758d);font-size:13px}" +
-          ".kite-quiz-runner{max-width:860px;margin:0 auto}.kite-quiz-question-card{margin:8px 0 28px;padding:clamp(18px,3vw,30px);border:1px solid var(--line,#e3eaf5);border-radius:20px;background:var(--card,#fff);box-shadow:0 10px 30px rgba(20,46,87,.07)}" +
-          ".kite-quiz-context{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 18px}.kite-quiz-context span{padding:6px 9px;border-radius:999px;background:var(--soft,#e8f0fe);color:#435675;font-size:11px;font-weight:700}.kite-quiz-context span:first-child{background:#e5efff;color:#2059af}" +
-          ".kite-quiz-question-card .kite-quiz-type{margin:0 0 8px;background:#f1edff;color:#6042a2;font-size:11px}.kite-quiz-question-card h2{margin:4px 0 10px;font-size:clamp(22px,3vw,29px);line-height:1.3;letter-spacing:-.4px}" +
-          ".kite-quiz-instruction{margin:0;color:var(--mut,#66758d);font-size:13px;line-height:1.5}.kite-quiz-options{display:grid;gap:10px;margin:18px 0 0}" +
-          ".kite-quiz-runner .opt{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:12px;width:100%;min-height:54px;padding:13px 15px;border:1px solid var(--line,#dbe4f2);border-radius:14px;background:var(--card,#fff);color:var(--ink,#172338);font:500 15px/1.45 system-ui,sans-serif;text-align:left;cursor:pointer;transition:background .15s ease,border-color .15s ease,box-shadow .15s ease}" +
-          ".kite-quiz-runner .opt:hover{border-color:#9bb8ec;background:#f8faff}.kite-quiz-runner .opt[aria-checked=\"true\"]{border-color:var(--blue,#2864cf);background:#eef4ff;box-shadow:0 0 0 2px rgba(40,100,207,.12)}" +
-          ".kite-quiz-runner .opt .rd{display:grid;place-items:center;width:18px;height:18px;border:2px solid #9aa8bd;border-radius:50%}.kite-quiz-runner .opt[aria-checked=\"true\"] .rd{border-color:var(--blue,#2864cf)}.kite-quiz-runner .opt[aria-checked=\"true\"] .rd:after{width:8px;height:8px;border-radius:50%;background:var(--blue,#2864cf);content:\"\"}.kite-quiz-runner .opt:focus-visible{outline:3px solid rgba(40,100,207,.35);outline-offset:2px}" +
-          "#pb{height:8px;overflow:hidden;border-radius:999px;background:#e8edf5}#bar{height:100%;border-radius:inherit;background:linear-gradient(90deg,#2864cf,#68a6ff);transition:width .25s ease}" +
-          ".kite-quiz-results{max-width:900px;margin:0 auto;padding-bottom:24px}.kite-quiz-result-hero{display:grid;grid-template-columns:124px minmax(0,1fr);gap:20px;align-items:center;margin:8px 0 24px;padding:22px;border:1px solid var(--line,#e3eaf5);border-radius:20px;background:var(--card,#fff);box-shadow:0 10px 30px rgba(20,46,87,.07)}" +
-          ".kite-quiz-result-score{display:grid;place-items:center;width:112px;height:112px;border-radius:50%;background:conic-gradient(var(--score-color,#2864cf) var(--quiz-score,0%),#e8edf5 0);position:relative}.kite-quiz-result-score:before{position:absolute;inset:9px;border-radius:50%;background:var(--card,#fff);content:\"\"}.kite-quiz-result-score strong,.kite-quiz-result-score span{position:relative}.kite-quiz-result-score strong{font-size:27px;line-height:1}.kite-quiz-result-score span{margin-top:-22px;color:var(--mut,#66758d);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}" +
-          ".kite-quiz-result-hero h2{margin:0 0 7px;font-size:24px;line-height:1.25}.kite-quiz-result-hero p{margin:5px 0;line-height:1.5}.kite-quiz-result-hero .kite-quiz-result-pass{color:#176b42;font-weight:750}.kite-quiz-result-hero .kite-quiz-result-fail{color:#9a5800;font-weight:750}.kite-quiz-result-stats{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.kite-quiz-result-stats span{padding:6px 9px;border-radius:9px;background:var(--soft,#e8f0fe);font-size:12px;font-weight:700}" +
-          ".kite-quiz-feedback{margin:12px 0;padding:16px;border:1px solid var(--line,#e3eaf5);border-left:4px solid #d59a38;border-radius:15px;background:var(--card,#fff)}.kite-quiz-feedback.is-correct{border-left-color:#23935b}.kite-quiz-feedback h3{margin:0 0 10px;font-size:15px}.kite-quiz-feedback-question{font-weight:700;color:var(--ink,#172338)}.kite-quiz-feedback-answer{padding:8px 10px;border-radius:9px;background:var(--soft,#f3f6fb)}.kite-quiz-feedback-explanation{margin-top:10px!important;padding-top:10px;border-top:1px solid var(--line,#e3eaf5);line-height:1.6}" +
-          ".kite-quiz-recommendations{margin:20px 0;padding:17px;border:1px solid var(--line,#e3eaf5);border-radius:16px;background:var(--soft,#f3f6fb)}.kite-quiz-recommendations h3{margin:0 0 10px}.kite-quiz-recommendations ul{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}.kite-quiz-recommendations li{margin:0}" +
-          ".kite-quiz-feedback p{margin:6px 0;line-height:1.5}.kite-quiz-result-pass{color:#16824b}.kite-quiz-result-fail{color:var(--red,#d64545)}" +
+          ".kite-quiz-intro{padding:12px;border-radius:13px;background:var(--soft,#e8f0fe);margin-bottom:16px;color:var(--ink)}.kite-quiz-validation{min-height:0;color:var(--mut,#4c5d75);font-size:13px}" +
+          ".kite-quiz-runner{max-width:860px;margin:0 auto}.kite-quiz-question-card{margin:8px 0 28px;padding:clamp(18px,3vw,30px);border:1px solid var(--line,#dbe2ed);border-radius:20px;background:var(--card,#fff);box-shadow:var(--sh,0 10px 30px rgba(20,46,87,.07))}" +
+          ".kite-quiz-context{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 18px}.kite-quiz-context span{padding:6px 9px;border-radius:999px;background:var(--soft,#e8f0fe);color:var(--qz-chip-fg);font-size:11px;font-weight:700}.kite-quiz-context span:first-child{background:var(--qz-mark-bg);color:var(--qz-mark-fg)}" +
+          ".kite-quiz-question-card .kite-quiz-type{margin:0 0 8px;background:var(--qz-type-bg);color:var(--qz-type-fg);font-size:11px}.kite-quiz-question-card h2{margin:4px 0 10px;font-size:clamp(22px,3vw,29px);line-height:1.3;letter-spacing:-.4px;color:var(--ink)}" +
+          ".kite-quiz-instruction{margin:0;color:var(--mut,#4c5d75);font-size:13px;line-height:1.5}.kite-quiz-options{display:grid;gap:10px;margin:18px 0 0}" +
+          ".kite-quiz-runner .opt{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:12px;width:100%;min-height:54px;height:auto;padding:13px 15px;border:1.5px solid var(--line,#dbe2ed);border-radius:14px;background:var(--card,#fff);color:var(--ink,#172338);font:500 15px/1.45 system-ui,sans-serif;text-align:left;cursor:pointer;transition:background .15s ease,border-color .15s ease,box-shadow .15s ease}" +
+          ".kite-quiz-runner .opt:hover{border-color:var(--blue);background:var(--qz-hover)}.kite-quiz-runner .opt[aria-checked=\"true\"]{border-color:var(--blue,#1e56bd);background:var(--soft,#e8f0fe);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 18%,transparent)}" +
+          ".kite-quiz-runner .opt .rd{display:grid;place-items:center;width:18px;height:18px;border:2px solid var(--mut);border-radius:50%}.kite-quiz-runner .opt[aria-checked=\"true\"] .rd{border-color:var(--blue,#1e56bd)}.kite-quiz-runner .opt[aria-checked=\"true\"] .rd:after{width:8px;height:8px;border-radius:50%;background:var(--blue,#1e56bd);content:\"\"}.kite-quiz-runner .opt:focus-visible{outline:3px solid var(--blue);outline-offset:2px}" +
+          "#pb{height:8px;overflow:hidden;border-radius:999px;background:var(--qz-track)}#bar{height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--blue),color-mix(in srgb,var(--blue) 55%,#7db6ff));transition:width .25s ease}" +
+          ".kite-quiz-results{max-width:900px;margin:0 auto;padding-bottom:24px}.kite-quiz-result-hero{display:grid;grid-template-columns:124px minmax(0,1fr);gap:20px;align-items:center;margin:8px 0 24px;padding:22px;border:1px solid var(--line,#dbe2ed);border-radius:20px;background:var(--card,#fff);box-shadow:var(--sh,0 10px 30px rgba(20,46,87,.07))}" +
+          ".kite-quiz-result-score{display:grid;place-items:center;width:112px;height:112px;border-radius:50%;background:conic-gradient(var(--score-color,var(--blue)) var(--quiz-score,0%),var(--qz-track) 0);position:relative}.kite-quiz-result-score:before{position:absolute;inset:9px;border-radius:50%;background:var(--card,#fff);content:\"\"}.kite-quiz-result-score strong,.kite-quiz-result-score span{position:relative}.kite-quiz-result-score strong{font-size:27px;line-height:1;color:var(--ink)}.kite-quiz-result-score span{margin-top:-22px;color:var(--mut,#4c5d75);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}" +
+          ".kite-quiz-result-hero h2{margin:0 0 7px;font-size:24px;line-height:1.25;color:var(--ink)}.kite-quiz-result-hero p{margin:5px 0;line-height:1.5;color:var(--ink)}.kite-quiz-result-hero .kite-quiz-result-pass{color:var(--qz-pass-fg);font-weight:750}.kite-quiz-result-hero .kite-quiz-result-fail{color:var(--qz-review-fg);font-weight:750}.kite-quiz-result-stats{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.kite-quiz-result-stats span{padding:6px 9px;border-radius:9px;background:var(--soft,#e8f0fe);color:var(--ink);font-size:12px;font-weight:700}" +
+          ".kite-quiz-feedback{margin:12px 0;padding:16px;border:1px solid var(--line,#dbe2ed);border-left:4px solid #d59a38;border-radius:15px;background:var(--card,#fff)}.kite-quiz-feedback.is-correct{border-left-color:var(--qz-pass-fg)}.kite-quiz-feedback h3{margin:0 0 10px;font-size:15px;color:var(--ink)}.kite-quiz-feedback-question{font-weight:700;color:var(--ink)}.kite-quiz-feedback-answer{padding:8px 10px;border-radius:9px;background:var(--soft,#e8f0fe);color:var(--ink)}.kite-quiz-feedback-explanation{margin-top:10px!important;padding-top:10px;border-top:1px solid var(--line,#dbe2ed);line-height:1.6;color:var(--ink)}" +
+          ".kite-quiz-recommendations{margin:20px 0;padding:17px;border:1px solid var(--line,#dbe2ed);border-radius:16px;background:var(--soft,#e8f0fe)}.kite-quiz-recommendations h3{margin:0 0 10px;color:var(--ink)}.kite-quiz-recommendations ul{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}.kite-quiz-recommendations li{margin:0}" +
+          ".kite-quiz-feedback p{margin:6px 0;line-height:1.5}.kite-quiz-result-pass{color:var(--qz-pass-fg)}.kite-quiz-result-fail{color:var(--red,#b42336)}" +
           ".kite-quiz-navigation{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))}" +
           ".kite-quiz-navigation button{min-height:46px}.kite-quiz-back{margin-bottom:14px}" +
           "@media(min-width:760px){.kite-assessment-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.kite-assessment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kite-assessment-dashboard{padding:24px 24px 38px}}" +
@@ -4765,8 +4784,48 @@
           "#ed.ed{display:block;width:100%;min-width:0;min-height:clamp(300px,52vh,620px);margin:0;padding:16px;border:1px solid #354a75;border-radius:16px;background:#081329;color:#f3f7ff;line-height:1.65;resize:vertical;box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 10px 26px rgba(2,8,24,.12)}" +
           "#ed.ed:focus-visible{outline:3px solid #8db7ff;outline-offset:2px}" +
           "#ed.ed::selection{background:rgba(93,145,255,.48);color:#fff}" +
-          ".kite-challenge-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0;padding:0}" +
-          ".kite-challenge-actions .run{width:100%;min-width:0;min-height:56px;margin:0;background:linear-gradient(115deg,#3985ff,#1c5ed3);box-shadow:0 10px 23px rgba(29,107,240,.32)}" +
+          ".kite-challenge-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin:0;padding:0}" +
+          ".kite-challenge-actions .run{width:100%;min-width:0;min-height:54px;margin:0;background:linear-gradient(115deg,#2e7bf6,#1c5ed3);box-shadow:0 10px 23px rgba(29,107,240,.32)}" +
+          ".kite-challenge-reset{min-height:54px;padding:0 16px;border:1px solid #44609a;border-radius:14px;background:#132346;color:#eaf0ff;font:700 14px system-ui,sans-serif;cursor:pointer;white-space:nowrap}" +
+          ".kite-challenge-reset:hover{background:#1b305f;border-color:#6888c8}" +
+          ".kite-challenge-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:10px 14px;border:1px solid #293e67;border-radius:16px;background:#0e1b36}" +
+          ".kite-challenge-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;color:#dbe7ff;font-size:13px;font-weight:650}" +
+          ".kite-challenge-status-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;border:1px solid #3c5488;background:#16254a;color:#dce7ff;font-size:11.5px;font-weight:750}" +
+          ".kite-challenge-status-pill.is-solved{border-color:rgba(97,223,163,.55);background:rgba(60,196,122,.16);color:#8af0bc}" +
+          ".kite-challenge-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}" +
+          ".kite-challenge-nav-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 13px;border:1px solid #3c5488;border-radius:11px;background:#16254a;color:#eef4ff;font:700 13px system-ui,sans-serif;cursor:pointer}" +
+          ".kite-challenge-nav-btn:hover:not(:disabled){background:#1f3566;border-color:#6f92d6}" +
+          ".kite-challenge-nav-btn:disabled{opacity:.45;cursor:not-allowed}" +
+          ".kite-challenge-nav-btn.primary{border-color:#2e7bf6;background:#1e56bd;color:#fff}" +
+          ".kite-challenge-result-summary{padding:10px 13px;border-radius:12px;border:1px solid #38527f;background:#132346;color:#eaf0ff;font-size:13px;font-weight:750}" +
+          ".kite-challenge-result-summary.is-pass{border-color:rgba(97,223,163,.55);background:rgba(60,196,122,.14);color:#9bf3c5}" +
+          ".kite-challenge-result-summary.is-fail{border-color:rgba(255,157,165,.5);background:rgba(255,141,141,.12);color:#ffd1d6}" +
+          ".kite-cb-ov{position:fixed;inset:0;z-index:35;display:flex;align-items:flex-end;justify-content:center;background:rgba(3,8,24,.76);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}" +
+          ".kite-cb-ov.on{opacity:1;visibility:visible}" +
+          ".kite-cb-sheet{position:relative;display:flex;flex-direction:column;width:min(760px,100%);max-height:88vh;border:1px solid #2e4578;border-radius:24px 24px 0 0;background:#0d1733;color:#eef4ff;overflow:hidden;box-shadow:0 -18px 60px rgba(0,0,0,.5)}" +
+          "@media(min-width:740px){.kite-cb-ov{align-items:center;padding:20px}.kite-cb-sheet{border-radius:24px;max-height:84vh}}" +
+          ".kite-cb-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px 12px;border-bottom:1px solid #1f2d52}" +
+          ".kite-cb-head h2{margin:0;font-size:20px;font-weight:800}.kite-cb-head p{margin:3px 0 0;color:#9cafd3;font-size:13px}" +
+          ".kite-cb-close{display:grid;place-items:center;width:44px;height:44px;flex:none;border:1px solid #3c5488;border-radius:12px;background:#16254a;color:#eef4ff;cursor:pointer}" +
+          ".kite-cb-controls{display:grid;gap:10px;padding:12px 20px;border-bottom:1px solid #1f2d52;background:#0a132a}" +
+          ".kite-cb-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}" +
+          ".kite-cb-input,.kite-cb-select{flex:1;min-width:0;max-width:100%;min-height:44px;padding:0 12px;border:1px solid #354a75;border-radius:11px;background:#081226;color:#eef4ff;font:500 14px system-ui,sans-serif}" +
+          "@media(max-width:520px){.kite-cb-row{flex-direction:column;align-items:stretch}.kite-cb-input,.kite-cb-select{flex:none;width:100%}}" +
+          ".kite-cb-input::placeholder{color:#8fa0c7}" +
+          ".kite-cb-chips{display:flex;flex-wrap:wrap;gap:6px}" +
+          ".kite-cb-chip{min-height:44px;padding:0 13px;border:1px solid #354a75;border-radius:99px;background:#112042;color:#dbe7ff;font:650 12.5px system-ui,sans-serif;cursor:pointer}" +
+          ".kite-cb-chip[aria-pressed=true]{border-color:#78adff;background:#1e56bd;color:#fff}" +
+          ".kite-cb-list{flex:1;overflow-y:auto;padding:14px 20px 22px;display:grid;gap:9px;align-content:start}" +
+          ".kite-cb-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:13px 15px;border:1px solid #263b66;border-radius:15px;background:#112042;color:#eef4ff;text-align:left;cursor:pointer}" +
+          ".kite-cb-item:hover:not(:disabled){border-color:#6f92d6;background:#172b57}" +
+          ".kite-cb-item.is-current{border-color:#78adff;box-shadow:0 0 0 2px rgba(120,173,255,.25)}" +
+          ".kite-cb-item.is-locked{opacity:.72;cursor:not-allowed}" +
+          ".kite-cb-item strong{display:block;font-size:14.5px;line-height:1.35;overflow-wrap:anywhere}" +
+          ".kite-cb-item small{display:block;margin-top:3px;color:#9cafd3;font-size:12px;overflow-wrap:anywhere}" +
+          ".kite-cb-badges{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:none}" +
+          ".kite-cb-xp{color:#ffd477;font-size:12px;font-weight:800;white-space:nowrap}" +
+          ".kite-cb-bar{height:6px;border-radius:99px;background:#1c2d52;overflow:hidden;margin-top:8px}.kite-cb-bar i{display:block;height:100%;background:#61dfa3;border-radius:99px;transition:width .35s ease}" +
+          "@media(max-width:460px){.kite-challenge-actions{grid-template-columns:minmax(0,1fr)}.kite-challenge-reset{min-height:48px}}" +
           ".kite-challenge-output,.kite-challenge-hints{min-width:0;padding:17px;border:1px solid #293e67;border-radius:20px;background:linear-gradient(150deg,#122344,#0d1932);box-shadow:0 12px 30px rgba(2,8,24,.16)}" +
           ".kite-challenge-section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 12px}" +
           ".kite-challenge-section-heading h2{margin:0;color:#f3f7ff;font-size:16px;font-weight:800;letter-spacing:-.2px}" +
@@ -4902,6 +4961,44 @@
         results.setAttribute("aria-label", "Challenge test output");
         results.setAttribute("aria-live", "polite");
         actions.appendChild(run);
+        var resetCodeBtn = doc.getElementById("kite-challenge-reset");
+        if (!resetCodeBtn) {
+          resetCodeBtn = doc.createElement("button");
+          resetCodeBtn.type = "button";
+          resetCodeBtn.id = "kite-challenge-reset";
+          resetCodeBtn.className = "kite-challenge-reset";
+          resetCodeBtn.textContent = "Reset code";
+          resetCodeBtn.setAttribute("aria-label", "Reset editor to starter code");
+          actions.appendChild(resetCodeBtn);
+        }
+        if (!editor.dataset.kiteIndentBound) {
+          editor.dataset.kiteIndentBound = "true";
+          editor.addEventListener("keydown", function (event) {
+            if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+              event.preventDefault();
+              var runBtn = doc.getElementById("run");
+              if (runBtn) runBtn.click();
+              return;
+            }
+            if (event.key === "Tab") {
+              event.preventDefault();
+              var v = editor.value, s = editor.selectionStart, en = editor.selectionEnd;
+              if (event.shiftKey) {
+                var ls = v.lastIndexOf("\n", s - 1) + 1;
+                var linePrefix = v.slice(ls, ls + 4);
+                var remove = linePrefix.match(/^ {1,4}/);
+                if (remove) {
+                  editor.value = v.slice(0, ls) + v.slice(ls + remove[0].length);
+                  editor.selectionStart = Math.max(ls, s - remove[0].length);
+                  editor.selectionEnd = Math.max(ls, en - remove[0].length);
+                }
+              } else {
+                editor.value = v.slice(0, s) + "    " + v.slice(en);
+                editor.selectionStart = editor.selectionEnd = s + 4;
+              }
+            }
+          });
+        }
         editorPanel.append(label, editor, actions);
         outputPanel.append(cases, emptyState, results);
         hintsPanel.append(hint, hintPanel);
@@ -4982,6 +5079,275 @@
         };
         more.onclick = revealNextHint;
       }
+      var guestSolvedChallengesKey = "kite.guestSolvedChallenges";
+      function readGuestSolvedChallenges() {
+        try {
+          var saved = JSON.parse(window.localStorage.getItem(guestSolvedChallengesKey) || "[]");
+          return Array.isArray(saved) ? saved.filter(function (id) { return typeof id === "string"; }) : [];
+        } catch (e) { return []; }
+      }
+      function markGuestChallengeSolved(id) {
+        if (!id) return;
+        var list = readGuestSolvedChallenges();
+        if (list.indexOf(id) < 0) {
+          list.push(id);
+          try { window.localStorage.setItem(guestSolvedChallengesKey, JSON.stringify(list)); }
+          catch (e) { console.error("Could not save guest challenge progress.", e); }
+        }
+      }
+      function isChallengeSolved(item) {
+        if (!item) return false;
+        return Boolean(item.solved) || readGuestSolvedChallenges().indexOf(item.id) >= 0;
+      }
+      function openChallengeBrowser(doc, catalog, currentId, onSelect, trigger) {
+        var ov = doc.getElementById("kite-cb-ov");
+        if (!ov) {
+          ov = doc.createElement("div");
+          ov.id = "kite-cb-ov";
+          ov.className = "kite-cb-ov";
+          ov.setAttribute("role", "dialog");
+          ov.setAttribute("aria-modal", "true");
+          ov.setAttribute("aria-labelledby", "kite-cb-title");
+          ov.setAttribute("aria-hidden", "true");
+          doc.body.appendChild(ov);
+        }
+        var total = catalog.length;
+        var solvedTotal = catalog.filter(isChallengeSolved).length;
+        var pct = total ? Math.round(solvedTotal / total * 100) : 0;
+        var modules = [];
+        var seenMod = new Set();
+        catalog.forEach(function (c) {
+          if (c.module_id && !seenMod.has(c.module_id)) {
+            seenMod.add(c.module_id);
+            modules.push({ id: c.module_id, title: c.module_title || c.module_id });
+          }
+        });
+        ov.textContent = "";
+        var sheet = doc.createElement("div");
+        sheet.className = "kite-cb-sheet";
+        var head = doc.createElement("div");
+        head.className = "kite-cb-head";
+        var headCopy = doc.createElement("div");
+        var title = doc.createElement("h2");
+        title.id = "kite-cb-title";
+        title.textContent = "Browse Challenges";
+        var sub = doc.createElement("p");
+        sub.textContent = solvedTotal + " of " + total + " solved (" + pct + "%)";
+        var bar = doc.createElement("div");
+        bar.className = "kite-cb-bar";
+        bar.setAttribute("role", "progressbar");
+        bar.setAttribute("aria-label", "Challenges solved");
+        bar.setAttribute("aria-valuemin", "0");
+        bar.setAttribute("aria-valuemax", String(total));
+        bar.setAttribute("aria-valuenow", String(solvedTotal));
+        var barFill = doc.createElement("i");
+        barFill.style.width = pct + "%";
+        bar.appendChild(barFill);
+        headCopy.append(title, sub, bar);
+        var closeBtn = doc.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "kite-cb-close";
+        closeBtn.setAttribute("aria-label", "Close challenge browser");
+        closeBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+        head.append(headCopy, closeBtn);
+
+        var controls = doc.createElement("div");
+        controls.className = "kite-cb-controls";
+        var row = doc.createElement("div");
+        row.className = "kite-cb-row";
+        var search = doc.createElement("input");
+        search.type = "search";
+        search.className = "kite-cb-input";
+        search.placeholder = "Search challenges or topics...";
+        search.setAttribute("aria-label", "Search challenges");
+        var modSelect = doc.createElement("select");
+        modSelect.className = "kite-cb-select";
+        modSelect.setAttribute("aria-label", "Filter by module");
+        var allOpt = doc.createElement("option");
+        allOpt.value = "";
+        allOpt.textContent = "All modules";
+        modSelect.appendChild(allOpt);
+        modules.forEach(function (m) {
+          var opt = doc.createElement("option");
+          opt.value = m.id;
+          opt.textContent = m.title;
+          modSelect.appendChild(opt);
+        });
+        row.append(search, modSelect);
+        var chips = doc.createElement("div");
+        chips.className = "kite-cb-chips";
+        chips.setAttribute("role", "group");
+        chips.setAttribute("aria-label", "Filter by status");
+        var statusFilter = "all";
+        [["all", "All"], ["unsolved", "Unsolved"], ["solved", "Solved"], ["locked", "Premium"]].forEach(function (pair) {
+          var chip = doc.createElement("button");
+          chip.type = "button";
+          chip.className = "kite-cb-chip";
+          chip.dataset.filter = pair[0];
+          chip.setAttribute("aria-pressed", String(pair[0] === "all"));
+          chip.textContent = pair[1];
+          chips.appendChild(chip);
+        });
+        controls.append(row, chips);
+
+        var list = doc.createElement("div");
+        list.className = "kite-cb-list";
+        sheet.append(head, controls, list);
+        ov.appendChild(sheet);
+
+        function closeBrowser() {
+          ov.classList.remove("on");
+          ov.setAttribute("aria-hidden", "true");
+          var scBtn = parent.document.getElementById("kite-playground-shortcut");
+          if (scBtn && scBtn.dataset.prevHidden !== "1") scBtn.hidden = false;
+          if (trigger && trigger.isConnected) trigger.focus();
+        }
+        function renderList() {
+          var q = search.value.trim().toLocaleLowerCase();
+          var mod = modSelect.value;
+          var filtered = catalog.filter(function (c) {
+            if (mod && c.module_id !== mod) return false;
+            var solved = isChallengeSolved(c);
+            if (statusFilter === "solved" && !solved) return false;
+            if (statusFilter === "unsolved" && (solved || c.locked)) return false;
+            if (statusFilter === "locked" && !c.locked) return false;
+            if (q) {
+              var hay = [c.title, c.module_title, c.description].join(" ").toLocaleLowerCase();
+              if (hay.indexOf(q) < 0) return false;
+            }
+            return true;
+          });
+          list.textContent = "";
+          if (!filtered.length) {
+            var empty = doc.createElement("p");
+            empty.className = "kite-challenge-empty";
+            empty.textContent = "No challenges match your filters. Try clearing the search or choosing All.";
+            list.appendChild(empty);
+            return;
+          }
+          filtered.forEach(function (c) {
+            var solved = isChallengeSolved(c);
+            var btn = doc.createElement("button");
+            btn.type = "button";
+            btn.className = "kite-cb-item" + (c.id === currentId ? " is-current" : "") + (c.locked ? " is-locked" : "");
+            btn.disabled = Boolean(c.locked);
+            var info = doc.createElement("span");
+            var name = doc.createElement("strong");
+            name.textContent = c.title;
+            var meta = doc.createElement("small");
+            meta.textContent = (c.module_title || "Python") + " · " + c.test_count + " " + (c.test_count === 1 ? "test" : "tests");
+            info.append(name, meta);
+            var badges = doc.createElement("span");
+            badges.className = "kite-cb-badges";
+            var st = doc.createElement("span");
+            st.className = "kite-challenge-status-pill" + (solved ? " is-solved" : "");
+            st.textContent = c.locked ? "Premium" : solved ? "✓ Solved" : "Available";
+            var xp = doc.createElement("span");
+            xp.className = "kite-cb-xp";
+            xp.textContent = c.xp + " XP";
+            badges.append(st, xp);
+            btn.append(info, badges);
+            btn.addEventListener("click", function () {
+              if (c.locked) return;
+              closeBrowser();
+              onSelect(c.id);
+            });
+            list.appendChild(btn);
+          });
+        }
+        chips.addEventListener("click", function (event) {
+          var chip = event.target.closest("[data-filter]");
+          if (!chip) return;
+          statusFilter = chip.dataset.filter;
+          Array.prototype.forEach.call(chips.children, function (el) {
+            el.setAttribute("aria-pressed", String(el === chip));
+          });
+          renderList();
+        });
+        search.addEventListener("input", renderList);
+        modSelect.addEventListener("change", renderList);
+        closeBtn.addEventListener("click", closeBrowser);
+        ov.onclick = function (event) { if (event.target === ov) closeBrowser(); };
+        ov.onkeydown = function (event) {
+          if (event.key === "Escape") { event.stopPropagation(); closeBrowser(); return; }
+          if (event.key === "Tab") {
+            var focusables = Array.prototype.slice.call(sheet.querySelectorAll("button,input,select,[tabindex]:not([tabindex='-1'])"))
+              .filter(function (el) { return !el.disabled && el.offsetParent !== null; });
+            if (!focusables.length) return;
+            var idx = focusables.indexOf(doc.activeElement);
+            if (event.shiftKey && idx <= 0) { event.preventDefault(); focusables[focusables.length - 1].focus(); }
+            else if (!event.shiftKey && idx === focusables.length - 1) { event.preventDefault(); focusables[0].focus(); }
+          }
+        };
+        renderList();
+        ov.setAttribute("aria-hidden", "false");
+        ov.classList.add("on");
+        var scBtn = parent.document.getElementById("kite-playground-shortcut");
+        if (scBtn) { scBtn.dataset.prevHidden = scBtn.hidden ? "1" : "0"; scBtn.hidden = true; }
+        search.focus();
+      }
+      function updateChallengeToolbar(doc, catalog, selected, onSelect) {
+        var main = doc.getElementById("sc");
+        if (!main || !selected) return;
+        var toolbar = doc.getElementById("kite-challenge-toolbar");
+        if (!toolbar) {
+          toolbar = doc.createElement("div");
+          toolbar.id = "kite-challenge-toolbar";
+          toolbar.className = "kite-challenge-toolbar";
+        }
+        var unlocked = catalog.filter(function (c) { return !c.locked; });
+        var curIdx = unlocked.findIndex(function (c) { return c.id === selected.id; });
+        var prev = curIdx > 0 ? unlocked[curIdx - 1] : null;
+        var next = curIdx >= 0 && curIdx < unlocked.length - 1 ? unlocked[curIdx + 1] : null;
+        var solvedTotal = catalog.filter(isChallengeSolved).length;
+        var solvedNow = isChallengeSolved(selected);
+
+        toolbar.textContent = "";
+        var meta = doc.createElement("div");
+        meta.className = "kite-challenge-meta";
+        var statusPill = doc.createElement("span");
+        statusPill.id = "kite-challenge-solved-pill";
+        statusPill.className = "kite-challenge-status-pill" + (solvedNow ? " is-solved" : "");
+        statusPill.textContent = solvedNow ? "✓ Solved" : "Unsolved";
+        var pos = doc.createElement("span");
+        pos.textContent = "Challenge " + (curIdx >= 0 ? curIdx + 1 : 1) + " of " + unlocked.length + " · " + solvedTotal + " solved";
+        meta.append(statusPill, pos);
+
+        var nav = doc.createElement("div");
+        nav.className = "kite-challenge-nav";
+        var browseBtn = doc.createElement("button");
+        browseBtn.type = "button";
+        browseBtn.className = "kite-challenge-nav-btn primary";
+        browseBtn.id = "kite-challenge-browse";
+        browseBtn.textContent = "Browse all (" + catalog.length + ")";
+        browseBtn.addEventListener("click", function () {
+          openChallengeBrowser(doc, catalog, selected.id, onSelect, browseBtn);
+        });
+        var prevBtn = doc.createElement("button");
+        prevBtn.type = "button";
+        prevBtn.className = "kite-challenge-nav-btn";
+        prevBtn.textContent = "← Prev";
+        prevBtn.disabled = !prev;
+        prevBtn.setAttribute("aria-label", prev ? "Previous challenge: " + prev.title : "No previous challenge");
+        if (prev) prevBtn.addEventListener("click", function () { onSelect(prev.id); });
+        var nextBtn = doc.createElement("button");
+        nextBtn.type = "button";
+        nextBtn.className = "kite-challenge-nav-btn";
+        nextBtn.textContent = "Next →";
+        nextBtn.disabled = !next;
+        nextBtn.setAttribute("aria-label", next ? "Next challenge: " + next.title : "Last available challenge");
+        if (next) nextBtn.addEventListener("click", function () { onSelect(next.id); });
+        nav.append(browseBtn, prevBtn, nextBtn);
+
+        toolbar.append(meta, nav);
+        var picker = doc.getElementById("kite-challenge-select");
+        var pickerWrap = picker && picker.closest(".kite-content-picker");
+        if (pickerWrap && pickerWrap.parentNode === main) {
+          main.insertBefore(toolbar, pickerWrap.nextSibling);
+        } else {
+          main.insertBefore(toolbar, main.firstChild);
+        }
+      }
       function hydrateChallenge(doc, selectedId) {
         api("/api/challenges").then(function (catalog) {
           var requested = selectedId || sessionStorage.getItem("kite.challengeId") || "hello-world";
@@ -4990,14 +5356,17 @@
             catalog.find(function (item) { return !item.locked; });
           if (!selected) throw new Error("No coding challenges are currently available.");
           doc.documentElement.kiteChallengeCatalog = catalog;
-          addContentPicker(doc, "challenge", catalog, selected.id, function (nextId) {
+          function selectChallenge(nextId) {
             sessionStorage.setItem("kite.challengeId", nextId);
+            sessionStorage.removeItem(pendingChallengeCodeKey);
             hydrateChallenge(doc, nextId);
-          });
+          }
+          addContentPicker(doc, "challenge", catalog, selected.id, selectChallenge);
           sessionStorage.setItem("kite.challengeId", selected.id);
           doc.documentElement.kiteChallenge = selected;
           ensureChallengeStyles(doc);
           prepareChallengeActions(doc);
+          updateChallengeToolbar(doc, catalog, selected, selectChallenge);
           setupChallengeHints(doc, selected);
           setText(doc, "header h1", selected.title);
           renderChallengeBrief(doc, selected);
@@ -5008,6 +5377,58 @@
             var savedCode = sessionStorage.getItem(pendingChallengeCodeKey);
             editor.value = savedCode !== null ? savedCode : selected.starter_code;
             if (savedCode !== null) sessionStorage.removeItem(pendingChallengeCodeKey);
+          }
+          var resetBtn = doc.getElementById("kite-challenge-reset");
+          if (resetBtn && editor) {
+            resetBtn.onclick = function () {
+              if (editor.value !== selected.starter_code &&
+                  !doc.defaultView.confirm("Reset your solution back to the starter code?")) {
+                return;
+              }
+              editor.value = selected.starter_code;
+              var resultsEl = doc.getElementById("res");
+              if (resultsEl) resultsEl.textContent = "";
+              var emptyEl = doc.getElementById("kite-challenge-empty");
+              if (emptyEl) {
+                emptyEl.hidden = false;
+                emptyEl.textContent = "Starter code restored. Run your solution to check each test.";
+              }
+              setText(doc, "#tc", "0 / " + selected.test_count);
+              editor.focus();
+            };
+          }
+          var win = doc.getElementById("win");
+          if (win) {
+            win.classList.remove("on");
+            win.setAttribute("aria-hidden", "true");
+            var closeWin = function () {
+              win.classList.remove("on");
+              win.setAttribute("aria-hidden", "true");
+              var runBtn = doc.getElementById("run");
+              if (runBtn && runBtn.isConnected) runBtn.focus();
+            };
+            var winClose = doc.getElementById("win-close");
+            var winReview = doc.getElementById("win-review");
+            var winNext = doc.getElementById("nx");
+            var winTrophies = doc.getElementById("win-trophies");
+            if (winClose) winClose.onclick = closeWin;
+            if (winReview) winReview.onclick = closeWin;
+            if (winTrophies) winTrophies.onclick = function () { closeWin(); navigate("progress"); };
+            win.onclick = function (event) { if (event.target === win) closeWin(); };
+            var unlockedList = catalog.filter(function (c) { return !c.locked; });
+            var curIdx = unlockedList.findIndex(function (c) { return c.id === selected.id; });
+            var nextItem = curIdx >= 0 && curIdx < unlockedList.length - 1 ? unlockedList[curIdx + 1] : null;
+            if (winNext) {
+              winNext.textContent = nextItem ? "Next: " + nextItem.title : "Browse all challenges";
+              winNext.onclick = function () {
+                closeWin();
+                if (nextItem) selectChallenge(nextItem.id);
+                else openChallengeBrowser(doc, catalog, selected.id, selectChallenge, doc.getElementById("kite-challenge-browse"));
+              };
+            }
+            win.onkeydown = function (event) {
+              if (event.key === "Escape") { event.stopPropagation(); closeWin(); }
+            };
           }
           var results = doc.getElementById("res");
           if (results) results.textContent = "";
@@ -5022,8 +5443,6 @@
           if (hintButton) hintButton.setAttribute("aria-expanded", "false");
           if (hintPanel) hintPanel.hidden = true;
           if (hintList) hintList.textContent = "";
-          var win = doc.getElementById("win");
-          if (win) win.classList.remove("on");
 
         }).catch(function (error) {
           setText(doc, "header h1", "Challenge unavailable");
@@ -5216,7 +5635,237 @@
         }
       }
 
+      function achievementProgressInfo(data, id) {
+        if (!data) return null;
+        if (id === "first-lesson") {
+          var doneL = (data.completed_lessons || []).length;
+          return { current: Math.min(doneL, 1), target: 1, label: Math.min(doneL, 1) + " / 1 lesson completed" };
+        }
+        if (id === "quiz-master") {
+          var bestQ = Number(data.average_quiz_score);
+          if (!Number.isFinite(bestQ)) return { current: 0, target: 80, label: "Score 80% or higher on any quiz" };
+          return { current: Math.min(bestQ, 80), target: 80, label: "Best avg: " + bestQ + "% (goal: 80%)" };
+        }
+        if (id === "coding-star") {
+          var solvedC = Number(data.challenge_count || 0) + (data.guest ? readGuestSolvedChallenges().length : 0);
+          return { current: Math.min(solvedC, 1), target: 1, label: Math.min(solvedC, 1) + " / 1 challenge passed" };
+        }
+        if (id === "python-pro") {
+          var dl = (data.completed_lessons || []).length, tl = Number(data.total_lessons || 0);
+          var dc = Number(data.challenge_count || 0), tc = Number(data.total_challenges || 0);
+          var cur = dl + dc, tot = tl + tc;
+          return tot ? { current: Math.min(cur, tot), target: tot, label: dl + "/" + tl + " lessons · " + dc + "/" + tc + " challenges" } : null;
+        }
+        if (id === "12-day-streak") {
+          if (data.guest) return { current: 0, target: 12, label: "Sign in to track your daily streak" };
+          var st = Math.max(Number(data.streak || 0), 0);
+          return { current: Math.min(st, 12), target: 12, label: st + " / 12 day streak" };
+        }
+        if (id === "bug-hunter") {
+          return data.guest
+            ? { current: 0, target: 10, label: "Sign in to track fixed Playground errors" }
+            : { current: 0, target: 10, label: "Fix 10 errors in the Python Playground" };
+        }
+        if (id === "top-10") {
+          return { current: 0, target: 1, label: "Finish in the weekly Leaderboard top 10" };
+        }
+        if (id === "certified") {
+          return { current: 0, target: 1, label: "Pass the comprehensive final assessment (80%+)" };
+        }
+        return null;
+      }
+      function applyProgressView(doc, data) {
+        if (!doc || !data) return;
+        var percent = Number(data.completion_percent) || 0;
+        var catalog = Array.isArray(data.achievement_catalog) ? data.achievement_catalog : [];
+        var names = catalog.map(function (item) { return item.name; });
+        var achievementPreview = isAchievementPreview();
+        var earnedNames = achievementPreview ? names : (Array.isArray(data.achievements) ? data.achievements : []);
+        var earned = new Set(earnedNames);
+        var activeTab = doc.documentElement.dataset.kiteProgressTab || "progress";
+        doc.documentElement.dataset.kiteAchievements = JSON.stringify(earnedNames);
+        doc.documentElement.kiteProgressData = Object.assign({}, data, {
+          achievements: earnedNames,
+          achievement_count: earnedNames.length
+        });
+        if (doc.defaultView) {
+          doc.defaultView.kiteProgressData = doc.documentElement.kiteProgressData;
+          if (typeof doc.defaultView.kiteSyncProgressBadges === "function") {
+            doc.defaultView.kiteSyncProgressBadges();
+          }
+        }
+        setText(doc, "#xp", Number(data.xp || 0).toLocaleString());
+        setText(doc, "#pc", percent + "%");
+        var progressLabel = doc.querySelector("#pc") &&
+          doc.querySelector("#pc").parentElement.querySelector("small");
+        if (progressLabel) progressLabel.textContent = data.guest
+          ? "Accessible Progress" : "Overall Progress";
+        var arc = doc.getElementById("arc");
+        if (arc) arc.style.strokeDashoffset = String(314.16 * (1 - percent / 100));
+        var modsDone = doc.getElementById("mods-done");
+        if (modsDone && data.total_modules !== undefined) {
+          modsDone.textContent = data.completed_modules + " / " + data.total_modules;
+        }
+        var skillLabel = doc.querySelector(".stk .cardx small");
+        var skillValue = doc.querySelector(".stk .cardx b");
+        if (skillLabel && skillValue && data.total_modules !== undefined) {
+          skillLabel.textContent = data.guest ? "Accessible modules" : "Modules completed";
+          skillValue.textContent = data.completed_modules + " / " + data.total_modules;
+        }
+        Array.prototype.forEach.call(doc.querySelectorAll("[data-b]"), function (badge) {
+          var index = Number(badge.getAttribute("data-b"));
+          var item = catalog[index];
+          var name = (item && item.name) || names[index];
+          var on = earned.has(name) || Boolean(item && item.earned);
+          badge.classList.toggle("off", !on);
+          badge.classList.toggle("earned", on);
+          badge.style.opacity = "";
+          if (doc.defaultView && typeof doc.defaultView.kiteBadgeSvg === "function") {
+            var oldSvg = badge.querySelector("svg");
+            if (oldSvg) {
+              var holder = doc.createElement("div");
+              holder.innerHTML = doc.defaultView.kiteBadgeSvg(index, on);
+              var freshSvg = holder.querySelector("svg");
+              if (freshSvg) oldSvg.replaceWith(freshSvg);
+            }
+          }
+          var badgeSvg = badge.querySelector("svg");
+          addAchievementArtwork(doc, badgeSvg, index);
+          if (achievementPreview) applyAchievementPreviewArtwork(badgeSvg, index);
+          var stateSpan = badge.querySelector(".bg-state");
+          if (stateSpan) {
+            stateSpan.className = "bg-state" + (on ? " ok" : "");
+            stateSpan.textContent = on ? "✓ Earned" : "Locked";
+          }
+          badge.setAttribute("aria-label", name +
+            (on ? (achievementPreview ? ", earned in preview" : ", earned") : ", locked"));
+        });
+        var summary = doc.querySelector(".lead");
+        if (summary && achievementPreview) {
+          summary.textContent = "Preview only — all " + names.length +
+            " badges shown as earned. Your progress is unchanged.";
+        } else if (summary) {
+          summary.textContent = data.guest
+            ? earnedNames.length + " of " + data.total_achievements +
+              " badges earned from progress saved on this device."
+            : earnedNames.length + " of " + data.total_achievements +
+              " badges earned. Tap a badge to see how to earn it.";
+        }
+        var guestNote = doc.getElementById("kite-guest-progress-note");
+        if (data.guest && summary && !guestNote) {
+          guestNote = doc.createElement("p");
+          guestNote.id = "kite-guest-progress-note";
+          guestNote.className = "sub";
+          guestNote.style.cssText = "margin:6px 0 0;color:var(--mut);font-size:12.5px;line-height:1.45";
+          guestNote.textContent = "Guest lesson, quiz, and challenge attempts are stored on this device. Streak and ranking trophies require sign-in.";
+          summary.parentNode.insertBefore(guestNote, summary.nextSibling);
+        } else if (!data.guest && guestNote) {
+          guestNote.remove();
+        }
+        var stats = doc.querySelectorAll(".tiles .cardx");
+        var values = [
+          data.completed_lessons.length + " / " + data.total_lessons,
+          data.quiz_count + " / " + data.total_quizzes,
+          data.challenge_count + " / " + data.total_challenges,
+          data.guest ? "Sign in to track" : data.active_days_7 + " / 7 days",
+          data.guest ? "Sign in to track" : data.streak + " days",
+          data.guest ? "Sign in to track" : data.best_streak + " days"
+        ];
+        var labels = data.guest
+          ? ["Accessible lessons", "Quizzes attempted", "Available challenges"]
+          : ["Lessons completed", "Quizzes completed", "Challenges solved"];
+        Array.prototype.forEach.call(stats, function (tile, index) {
+          var value = tile.querySelector("b");
+          if (value && values[index] !== undefined) value.textContent = String(values[index]);
+          var label = tile.querySelector("small");
+          if (label && labels[index]) label.textContent = labels[index];
+        });
+        var chart = doc.querySelector(".chart");
+        if (chart && data.guest) {
+          chart.textContent = "";
+          chart.style.cssText = "min-height:120px;display:flex;align-items:center;justify-content:center;padding:0 12px;color:var(--mut);text-align:center;font-size:13px";
+          chart.textContent = "Sign in to record daily XP history across devices.";
+          chart.setAttribute("aria-label", "Daily XP history is not recorded for guest activity");
+          setText(doc, ".sh .mut", "Guest XP history");
+        } else if (chart && Array.isArray(data.weekly_activity)) {
+          chart.style.cssText = "";
+          var maxXp = data.weekly_activity.reduce(function (max, day) {
+            return Math.max(max, day.xp);
+          }, 0);
+          chart.textContent = "";
+          chart.setAttribute("aria-label", "XP earned each day during the last seven days");
+          data.weekly_activity.forEach(function (day) {
+            var column = doc.createElement("div");
+            if (maxXp && day.xp === maxXp) column.className = "hl";
+            var valLabel = doc.createElement("span");
+            valLabel.className = "bar-val";
+            valLabel.textContent = day.xp ? String(day.xp) : "0";
+            var bar = doc.createElement("i");
+            bar.style.height = (maxXp ? Math.max(4, Math.round(day.xp / maxXp * 80)) : 4) + "%";
+            var daySpan = doc.createElement("span");
+            daySpan.textContent = day.weekday.slice(0, 3);
+            column.setAttribute("aria-label", day.date + ": " + day.xp + " XP");
+            column.append(valLabel, bar, daySpan);
+            chart.appendChild(column);
+          });
+          setText(doc, ".sh .mut", "XP per day");
+        }
+        var oldAssessmentSummary = doc.getElementById("kite-progress-assessments");
+        if (oldAssessmentSummary) oldAssessmentSummary.remove();
+        if (activeTab === "stats") {
+          ensureQuizStyles(doc);
+          var assessmentSummary = doc.createElement("section");
+          assessmentSummary.id = "kite-progress-assessments";
+          assessmentSummary.className = "kite-assessment-section";
+          var assessmentTitle = doc.createElement("h2");
+          assessmentTitle.textContent = "Quiz performance";
+          var assessmentText = doc.createElement("p");
+          assessmentText.className = "kite-assessment-empty";
+          assessmentText.textContent = data.quiz_count + " of " + data.total_quizzes +
+            " accessible quizzes completed · " + (data.quiz_attempt_count || 0) +
+            " recorded attempts · average best score " +
+            (data.average_quiz_score === null || data.average_quiz_score === undefined
+              ? "not available yet" : data.average_quiz_score + "%") + ".";
+          assessmentSummary.append(assessmentTitle, assessmentText);
+          var quizRecommendations = data.quiz_recommendations || [];
+          if (quizRecommendations.length) {
+            var recommendationHeading = doc.createElement("h3");
+            recommendationHeading.textContent = "Topics to study next";
+            assessmentSummary.appendChild(recommendationHeading);
+            var recommendationList = doc.createElement("div");
+            recommendationList.className = "kite-assessment-grid";
+            quizRecommendations.forEach(function (item) {
+              var button = makeQuizButton(doc,
+                item.title + (item.percentage === null || item.percentage === undefined
+                  ? " · Not attempted" : " · Best " + item.percentage + "%"),
+                function () {
+                  sessionStorage.setItem("kite.quizId", item.id);
+                  sessionStorage.setItem(quizEntryModeKey, "runner");
+                  sessionStorage.removeItem(pendingQuizAnswersKey);
+                  sessionStorage.removeItem(pendingQuizIndexKey);
+                  sessionStorage.removeItem(completedQuizResultKey);
+                  navigate("quiz");
+                }, false, false);
+              recommendationList.appendChild(button);
+            });
+            assessmentSummary.appendChild(recommendationList);
+          } else {
+            var noRecommendation = doc.createElement("p");
+            noRecommendation.textContent = "No quiz revisions are recommended from your recorded results.";
+            assessmentSummary.appendChild(noRecommendation);
+          }
+          var progressHost = doc.querySelector(".scroll") || doc.querySelector("main") || doc.body;
+          progressHost.appendChild(assessmentSummary);
+        }
+      }
       function hydrateProgress(doc, me) {
+        if (doc.defaultView) {
+          doc.defaultView.kiteApplyCachedProgress = function () {
+            if (doc.documentElement.kiteProgressData) {
+              applyProgressView(doc, doc.documentElement.kiteProgressData);
+            }
+          };
+        }
         var dataRequest = me
           ? Promise.all([api("/api/progress"), api("/api/modules")]).then(function (values) {
             var data = values[0];
@@ -5238,167 +5887,19 @@
           })
           : api("/api/modules").then(function (modules) { return guestProgressSnapshot(doc, modules); });
         dataRequest.then(function (data) {
-          var percent = Number(data.completion_percent) || 0;
-          var catalog = Array.isArray(data.achievement_catalog) ? data.achievement_catalog : [];
-          var names = catalog.map(function (item) { return item.name; });
-          var achievementPreview = isAchievementPreview();
-          if (achievementPreview) {
-            data.achievements = names;
-            data.achievement_count = names.length;
-          }
-          var earned = new Set(data.achievements);
-          doc.documentElement.dataset.kiteAchievements = JSON.stringify(data.achievements);
-          function applyProgress() {
-            setText(doc, "#xp", String(data.xp));
-            setText(doc, "#pc", percent + "%");
-            var progressLabel = doc.querySelector("#pc") &&
-              doc.querySelector("#pc").parentElement.querySelector("small");
-            if (progressLabel) progressLabel.textContent = data.guest
-              ? "Accessible Progress" : "Overall Progress";
-            var arc = doc.getElementById("arc");
-            if (arc) arc.style.strokeDashoffset = String(314.16 * (1 - percent / 100));
-            var skillLabel = doc.querySelector(".stk .cardx small");
-            var skillValue = doc.querySelector(".stk .cardx b");
-            if (skillLabel && skillValue) {
-              skillLabel.textContent = data.guest ? "Accessible modules completed" : "Modules completed";
-              skillValue.textContent = data.completed_modules + " / " + data.total_modules;
-            }
-            Array.prototype.forEach.call(doc.querySelectorAll("[data-b]"), function (badge) {
-              var index = Number(badge.getAttribute("data-b"));
-              var name = names[index];
-              var on = earned.has(name);
-              var badgeSvg = badge.querySelector("svg");
-              addAchievementArtwork(doc, badgeSvg, index);
-              if (achievementPreview) {
-                badge.classList.remove("off");
-                applyAchievementPreviewArtwork(badgeSvg, index);
+          if (data.guest) {
+            var guestSolved = readGuestSolvedChallenges();
+            data.challenge_count = guestSolved.length;
+            if (guestSolved.length > 0 && Array.isArray(data.achievement_catalog)) {
+              var star = data.achievement_catalog.find(function (item) { return item.id === "coding-star"; });
+              if (star && !star.earned) {
+                star.earned = true;
+                if (data.achievements.indexOf(star.name) < 0) data.achievements.push(star.name);
+                data.achievement_count = data.achievements.length;
               }
-              badge.style.opacity = on ? "1" : "0.5";
-              badge.setAttribute("aria-label", name +
-                (on ? achievementPreview ? ", earned in preview" : ", earned" : ", locked"));
-            });
-            var summary = doc.querySelector(".lead");
-            if (summary && achievementPreview) {
-              summary.textContent = "Preview only — all " + names.length +
-                " badges shown as earned. Your progress is unchanged.";
-            } else if (summary) summary.textContent = data.guest
-              ? data.achievement_count + " of " + data.total_achievements +
-                " badges earned from progress saved on this device."
-              : data.achievement_count + " of " + data.total_achievements +
-                " badges earned. Tap a badge to see how to earn it.";
-            var guestNote = doc.getElementById("kite-guest-progress-note");
-            if (data.guest && summary && !guestNote) {
-              guestNote = doc.createElement("p");
-              guestNote.id = "kite-guest-progress-note";
-              guestNote.className = "sub";
-              guestNote.textContent = "Guest lesson and quiz progress is stored on this device. XP reflects new lesson completions; challenge and streak history require sign-in.";
-              summary.parentNode.insertBefore(guestNote, summary.nextSibling);
-            } else if (!data.guest && guestNote) {
-              guestNote.remove();
             }
-            var stats = doc.querySelectorAll(".tiles .cardx");
-            var values = [
-              data.completed_lessons.length + " / " + data.total_lessons,
-              data.quiz_count + " / " + data.total_quizzes,
-              data.challenge_count + " / " + data.total_challenges,
-              data.guest ? "Not tracked" : data.active_days_7 + " / 7 days",
-              data.guest ? "Not tracked" : data.streak + " days",
-              data.guest ? "Not tracked" : data.best_streak + " days"
-            ];
-            var labels = data.guest
-              ? ["Accessible lessons", "Quizzes attempted", "Available challenges"]
-              : ["Lessons completed", "Quizzes completed", "Challenges solved"];
-            Array.prototype.forEach.call(stats, function (tile, index) {
-              var value = tile.querySelector("b");
-              if (value && values[index] !== undefined) value.textContent = String(values[index]);
-              var label = tile.querySelector("small");
-              if (label && labels[index]) label.textContent = labels[index];
-            });
-            var chart = doc.querySelector(".chart");
-            if (chart && data.guest) {
-              chart.textContent = "";
-              chart.style.minHeight = "120px";
-              chart.style.display = "flex";
-              chart.style.alignItems = "center";
-              chart.style.justifyContent = "center";
-              chart.style.padding = "0 12px";
-              chart.style.color = "var(--mut)";
-              chart.style.textAlign = "center";
-              chart.style.fontSize = "12px";
-              chart.textContent = "Daily XP history is not recorded for guest activity.";
-              chart.setAttribute("aria-label", "Daily XP history is not recorded for guest activity");
-              setText(doc, ".sh .mut", "Guest XP history");
-            } else if (chart && Array.isArray(data.weekly_activity)) {
-              ["minHeight", "display", "alignItems", "justifyContent", "padding", "color",
-                "textAlign", "fontSize"].forEach(function (property) {
-                chart.style[property] = "";
-              });
-              var maxXp = data.weekly_activity.reduce(function (max, day) {
-                return Math.max(max, day.xp);
-              }, 0);
-              chart.textContent = "";
-              chart.setAttribute("aria-label", "XP earned each day during the last seven days");
-              data.weekly_activity.forEach(function (day) {
-                var column = doc.createElement("div");
-                if (maxXp && day.xp === maxXp) column.className = "hl";
-                var bar = doc.createElement("i");
-                bar.setAttribute("role", "img");
-                bar.setAttribute("aria-label", day.date + ": " + day.xp + " XP");
-                bar.style.height = (maxXp ? Math.round(day.xp / maxXp * 100) : 0) + "%";
-                column.appendChild(bar);
-                column.appendChild(doc.createTextNode(day.weekday.slice(0, 1)));
-                chart.appendChild(column);
-              });
-              setText(doc, ".sh .mut", "XP per day");
-            }
-            ensureQuizStyles(doc);
-            var oldAssessmentSummary = doc.getElementById("kite-progress-assessments");
-            if (oldAssessmentSummary) oldAssessmentSummary.remove();
-            var assessmentSummary = doc.createElement("section");
-            assessmentSummary.id = "kite-progress-assessments";
-            assessmentSummary.className = "kite-assessment-section";
-            var assessmentTitle = doc.createElement("h2");
-            assessmentTitle.textContent = "Quiz performance";
-            var assessmentText = doc.createElement("p");
-            assessmentText.className = "kite-assessment-empty";
-            assessmentText.textContent = data.quiz_count + " of " + data.total_quizzes +
-              " accessible quizzes completed · " + (data.quiz_attempt_count || 0) +
-              " recorded attempts · average best score " +
-              (data.average_quiz_score === null || data.average_quiz_score === undefined
-                ? "not available yet" : data.average_quiz_score + "%") + ".";
-            assessmentSummary.append(assessmentTitle, assessmentText);
-            var quizRecommendations = data.quiz_recommendations || [];
-            if (quizRecommendations.length) {
-              var recommendationHeading = doc.createElement("h3");
-              recommendationHeading.textContent = "Topics to study next";
-              assessmentSummary.appendChild(recommendationHeading);
-              var recommendationList = doc.createElement("div");
-              recommendationList.className = "kite-assessment-grid";
-              quizRecommendations.forEach(function (item) {
-                var button = makeQuizButton(doc,
-                  item.title + (item.percentage === null || item.percentage === undefined
-                    ? " · Not attempted" : " · Best " + item.percentage + "%"),
-                  function () {
-                    sessionStorage.setItem("kite.quizId", item.id);
-                    sessionStorage.setItem(quizEntryModeKey, "runner");
-                    sessionStorage.removeItem(pendingQuizAnswersKey);
-                    sessionStorage.removeItem(pendingQuizIndexKey);
-                    sessionStorage.removeItem(completedQuizResultKey);
-                    navigate("quiz");
-                  }, false, false);
-                recommendationList.appendChild(button);
-              });
-              assessmentSummary.appendChild(recommendationList);
-            } else {
-              var noRecommendation = doc.createElement("p");
-              noRecommendation.textContent = "No quiz revisions are recommended from your recorded results.";
-              assessmentSummary.appendChild(noRecommendation);
-            }
-            var progressHost = doc.querySelector(".scroll") || doc.querySelector("main") || doc.body;
-            progressHost.appendChild(assessmentSummary);
           }
-          applyProgress();
-          setTimeout(applyProgress, 1200);
+          applyProgressView(doc, data);
         }).catch(function (error) {
           showContentUnavailable(doc, doc.querySelector(".scroll"), "progress data",
             function () { window.location.reload(); }, error);
@@ -5411,6 +5912,10 @@
         if (leaderboardRefreshTimer) window.clearInterval(leaderboardRefreshTimer);
         var requestVersion = ++leaderboardRequestVersion;
         var refreshInFlight = false;
+        function isCurrentRouteDocument() {
+          if (!frame || frame.contentDocument !== doc) return false;
+          return routeKeyFromHash(window.location.hash || "#launch") === "leaderboard";
+        }
         function refreshLeaderboard() {
           if (!isCurrentRouteDocument() || refreshInFlight) return;
           refreshInFlight = true;
@@ -5419,18 +5924,23 @@
           var list = doc.getElementById("ls");
           if (!list) return;
           list.textContent = "";
+          var statusEl = doc.getElementById("ls-status");
           data.leaders.forEach(function (entry) {
             var row = doc.createElement("li");
-            row.className = "r";
+            var isMe = Boolean(data.current && data.current.rank === entry.rank && data.current.xp === entry.xp &&
+              (!routeUser || entry.name.toLowerCase() === routeUser.name.split(" ")[0].toLowerCase()));
+            row.className = "r" + (isMe ? " is-me" : "");
             var rank = doc.createElement("span");
             rank.className = "rk";
             rank.textContent = String(entry.rank);
+            rank.setAttribute("aria-label", "Rank " + entry.rank);
             var avatar = doc.createElement("span");
             avatar.className = "av";
+            avatar.setAttribute("aria-hidden", "true");
             avatar.textContent = entry.name.slice(0, 1).toUpperCase();
             var name = doc.createElement("span");
             name.className = "nm";
-            name.textContent = entry.name;
+            name.textContent = entry.name + (isMe ? " (You)" : "");
             var xp = doc.createElement("span");
             xp.className = "xp";
             xp.textContent = entry.xp.toLocaleString() + " XP";
@@ -5440,18 +5950,34 @@
           if (!data.leaders.length) {
             var empty = doc.createElement("li");
             empty.className = "empty";
-            empty.textContent = "No leaderboard activity yet.";
+            empty.style.cssText = "padding:32px 16px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:16px;background:var(--card)";
+            empty.textContent = "No leaderboard activity yet. Complete a lesson or challenge to claim the top spot!";
             list.appendChild(empty);
+          }
+          if (statusEl) {
+            statusEl.textContent = data.leaders.length + " learners ranked.";
           }
           var current = doc.getElementById("you");
           if (current) {
             var periodLabel = period === "week" ? "this week" :
               period === "month" ? "this month" : "overall";
-            current.textContent = !data.current
-              ? "Sign in to see your personal rank."
-              : data.current.rank === null
-                ? "Earn XP " + periodLabel + " to join the leaderboard."
-                : "You · Rank " + data.current.rank + " · " + data.current.xp.toLocaleString() + " XP";
+            current.textContent = "";
+            var textSpan = doc.createElement("span");
+            if (!data.current) {
+              textSpan.textContent = "Sign in to see your personal rank.";
+              var signInBtn = doc.createElement("button");
+              signInBtn.type = "button";
+              signInBtn.className = "you-cta";
+              signInBtn.textContent = "Sign in";
+              signInBtn.addEventListener("click", function () { signInForRoute("leaderboard"); });
+              current.append(textSpan, signInBtn);
+            } else if (data.current.rank === null) {
+              textSpan.textContent = "Earn XP " + periodLabel + " to join the leaderboard.";
+              current.appendChild(textSpan);
+            } else {
+              textSpan.textContent = "You · Rank " + data.current.rank + " · " + data.current.xp.toLocaleString() + " XP";
+              current.appendChild(textSpan);
+            }
           }
           }).catch(function (error) {
           if (requestVersion !== leaderboardRequestVersion || !isCurrentRouteDocument()) return;
@@ -5469,9 +5995,17 @@
           } else if (document.visibilityState === "visible") refreshLeaderboard();
         }, 30000);
       }
+      var notificationIcons = {
+        achievements: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM5 6H3v1a3 3 0 0 0 3 3M19 6h2v1a3 3 0 0 1-3 3M12 14v4M8 20h8"/></svg>',
+        learning: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v14H6.5A2.5 2.5 0 0 0 4 19.5zm0 0A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>',
+        reminders: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg>',
+        billing: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg>',
+        updates: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>'
+      };
       function renderNotificationItems(doc, items, category, unread, guest) {
         var panel = doc.getElementById("pn");
         if (!panel) return;
+        doc.documentElement.dataset.kiteNotifCategory = category || "all";
         var visible = items.filter(function (item) {
           if (!category || category === "all") return true;
           if (category === "updates") return item.category !== "reminders";
@@ -5494,22 +6028,33 @@
         visible.forEach(function (item) {
           var li = doc.createElement("li");
           var button = doc.createElement("button");
+          button.type = "button";
           button.className = "n" + (item.read ? "" : " un");
           button.dataset.id = (guest ? "guest-" : "kite-") + item.id;
+          var catKey = notificationIcons[item.category] ? item.category : "updates";
           var icon = doc.createElement("span");
-          icon.className = "ic";
+          icon.className = "ic cat-" + catKey;
           icon.setAttribute("aria-hidden", "true");
+          icon.innerHTML = notificationIcons[catKey];
           var content = doc.createElement("span");
           content.className = "c";
           var title = doc.createElement("b");
           title.textContent = item.title;
+          if (!item.read) {
+            var unreadTag = doc.createElement("span");
+            unreadTag.className = "n-unread-tag";
+            unreadTag.textContent = "Unread";
+            title.appendChild(unreadTag);
+          }
           var body = doc.createElement("span");
           body.className = "bd";
           body.textContent = item.body;
           var time = doc.createElement("span");
           time.className = "tm";
           var createdAt = new Date(item.created_at);
-          time.textContent = Number.isNaN(createdAt.getTime()) ? "Time unavailable" : createdAt.toLocaleString();
+          var timeText = Number.isNaN(createdAt.getTime()) ? "Time unavailable" : createdAt.toLocaleString();
+          time.textContent = timeText;
+          button.setAttribute("aria-label", item.title + ". " + item.body + ". " + timeText + (item.read ? "" : ". Unread"));
           content.append(title, body);
           button.append(icon, content, time);
           if (!item.read) {
@@ -5526,11 +6071,14 @@
         else {
           var empty = doc.createElement("div");
           empty.className = "empty";
+          empty.innerHTML = '<svg width="46" height="64" viewBox="-48 -70 96 176" aria-hidden="true"><path d="M0 -66L44 -10L0 -10Z" fill="#4a93f5"/><path d="M0 -66L-44 -10L0 -10Z" fill="#7db6ff"/><path d="M-44 -10L0 68L0 -10Z" fill="#1349b9"/><path d="M44 -10L0 68L0 -10Z" fill="#ffa826"/><path d="M0 -66L44 -10L0 68L-44 -10Z" fill="none" stroke="#0a2f73" stroke-width="5"/></svg>';
+          var emptyHeading = doc.createElement("h2");
+          emptyHeading.textContent = "You’re all caught up";
           var message = doc.createElement("p");
           message.textContent = guest
             ? (items.length ? "No guest notifications in this category." : "Guest activity notifications will appear here on this device.")
-            : "You’re all caught up. New Kite updates will appear here.";
-          empty.appendChild(message);
+            : (items.length ? "No notifications in this category right now." : "New Kite updates, achievements, and reminders will appear here.");
+          empty.append(emptyHeading, message);
           panel.appendChild(empty);
         }
       }
@@ -5672,34 +6220,94 @@
         if (doc.getElementById("kite-delete-account")) return;
         var container = doc.querySelector(".scroll") || doc.getElementById("sbody") || doc.body;
         if (!container) return;
+        var section = doc.createElement("div");
+        section.style.cssText = "margin:22px 0 8px;padding:16px;border:1px solid var(--red,#b42336);border-radius:18px;background:var(--card)";
+        var dangerHeading = doc.createElement("h2");
+        dangerHeading.style.cssText = "margin:0 0 6px;font-size:15px;color:var(--red,#b42336)";
+        dangerHeading.textContent = "Delete account";
+        var dangerCopy = doc.createElement("p");
+        dangerCopy.style.cssText = "margin:0 0 12px;font-size:13.5px;color:var(--mut)";
+        dangerCopy.textContent = "Permanently remove your Kite account, saved progress, achievements, and notifications.";
         var deleteButton = doc.createElement("button");
         deleteButton.type = "button";
         deleteButton.id = "kite-delete-account";
         deleteButton.textContent = "Delete account";
-        deleteButton.style.cssText = "display:block;width:calc(100% - 32px);min-height:44px;margin:16px;border:1px solid var(--red,#d64545);border-radius:12px;background:transparent;color:var(--red,#d64545);font:700 14px system-ui";
+        deleteButton.style.cssText = "display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;border:1.5px solid var(--red,#b42336);border-radius:12px;background:transparent;color:var(--red,#b42336);font:700 14px system-ui;cursor:pointer";
         deleteButton.addEventListener("click", function () {
-          var confirmation = doc.defaultView.prompt(
-            "This permanently deletes your Kite account and app data. Type DELETE to continue."
-          );
-          if (!confirmation || confirmation.trim().toUpperCase() !== "DELETE") {
-            tell(doc, "Account deletion was cancelled.", false);
-            return;
-          }
-          deleteButton.disabled = true;
-          deleteButton.textContent = "Deleting account…";
-          api("/api/me", { confirmation: "DELETE" }, "DELETE").then(function () {
-            [tokenKey, refreshKey, rememberMeKey].forEach(function (key) {
-              sessionStorage.removeItem(key);
+          var ov = doc.getElementById("ov");
+          var sh = doc.getElementById("sh");
+          if (!ov || !sh) return;
+          sh.textContent = "";
+          var closeX = doc.createElement("button");
+          closeX.type = "button";
+          closeX.className = "sheet-x";
+          closeX.setAttribute("data-x", "");
+          closeX.setAttribute("aria-label", "Close dialog");
+          closeX.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+          var h3 = doc.createElement("h3");
+          h3.id = "st";
+          h3.textContent = "Delete your account?";
+          var sub = doc.createElement("p");
+          sub.className = "sub";
+          sub.textContent = "This action cannot be undone. Type DELETE below to confirm.";
+          var form = doc.createElement("form");
+          form.noValidate = true;
+          var label = doc.createElement("label");
+          label.setAttribute("for", "kite-del-confirm");
+          label.textContent = "Confirmation";
+          var input = doc.createElement("input");
+          input.id = "kite-del-confirm";
+          input.className = "fi";
+          input.type = "text";
+          input.autocomplete = "off";
+          input.spellcheck = false;
+          input.placeholder = "Type DELETE";
+          var err = doc.createElement("div");
+          err.className = "err";
+          err.setAttribute("role", "alert");
+          var two = doc.createElement("div");
+          two.className = "two";
+          var cancel = doc.createElement("button");
+          cancel.type = "button";
+          cancel.className = "bt";
+          cancel.setAttribute("data-x", "");
+          cancel.textContent = "Cancel";
+          var confirmBtn = doc.createElement("button");
+          confirmBtn.type = "submit";
+          confirmBtn.className = "bt";
+          confirmBtn.style.cssText = "border:1.5px solid var(--red,#b42336);background:transparent;color:var(--red,#b42336)";
+          confirmBtn.textContent = "Permanently delete";
+          two.append(cancel, confirmBtn);
+          form.append(label, input, err, two);
+          sh.append(closeX, h3, sub, form);
+          ov.setAttribute("aria-hidden", "false");
+          ov.classList.add("on");
+          input.focus();
+          form.addEventListener("submit", function (event) {
+            event.preventDefault();
+            if (input.value.trim().toUpperCase() !== "DELETE") {
+              err.textContent = "Please type DELETE exactly to confirm account deletion.";
+              input.focus();
+              return;
+            }
+            confirmBtn.disabled = true;
+            confirmBtn.textContent = "Deleting…";
+            api("/api/me", { confirmation: "DELETE" }, "DELETE").then(function () {
+              [tokenKey, refreshKey, rememberMeKey].forEach(function (key) {
+                sessionStorage.removeItem(key);
+              });
+              clearAuthTokens();
+              ov.classList.remove("on");
+              navigate("welcome");
+            }).catch(function (error) {
+              confirmBtn.disabled = false;
+              confirmBtn.textContent = "Permanently delete";
+              err.textContent = error.message;
             });
-            clearAuthTokens();
-            navigate("welcome");
-          }).catch(function (error) {
-            deleteButton.disabled = false;
-            deleteButton.textContent = "Delete account";
-            tell(doc, error.message, true);
           });
         });
-        container.appendChild(deleteButton);
+        section.append(dangerHeading, dangerCopy, deleteButton);
+        container.appendChild(section);
       }
       function hydratePreferences(doc) {
         if (!token()) return;
@@ -5755,12 +6363,19 @@
               data.total_achievements + " badges earned";
             if (chips) {
               chips.textContent = "";
-              data.achievements.forEach(function (name) {
-                var chip = doc.createElement("span");
-                chip.className = "chip";
-                chip.textContent = name;
-                chips.appendChild(chip);
-              });
+              if (!data.achievements.length) {
+                var emptyAch = doc.createElement("p");
+                emptyAch.style.cssText = "margin:4px 0 0;color:var(--mut);font-size:14px";
+                emptyAch.textContent = "No trophies earned yet. Complete a lesson or coding challenge to unlock your first badge!";
+                chips.appendChild(emptyAch);
+              } else {
+                data.achievements.forEach(function (name) {
+                  var chip = doc.createElement("span");
+                  chip.className = "chip";
+                  chip.textContent = "✓ " + name;
+                  chips.appendChild(chip);
+                });
+              }
             }
             return;
           }
@@ -6046,7 +6661,7 @@
           if (guestNotice) {
             guestNotice.read = true;
             writeGuestNotifications(guestItems);
-            hydrateGuestNotifications(doc, "all");
+            hydrateGuestNotifications(doc, doc.documentElement.dataset.kiteNotifCategory || "all");
             if (knownRoutes.indexOf(guestNotice.target_route) >= 0) navigate(guestNotice.target_route);
           }
           return;
@@ -6057,7 +6672,7 @@
         });
         api("/api/notifications/" + encodeURIComponent(noticeId) + "/read", {}, "POST")
           .then(function () {
-            hydrateNotifications(doc, "all");
+            hydrateNotifications(doc, doc.documentElement.dataset.kiteNotifCategory || "all");
             if (notice && knownRoutes.indexOf(notice.target_route) >= 0) navigate(notice.target_route);
           })
           .catch(function (error) { tell(doc, error.message, true); });
@@ -6066,29 +6681,33 @@
       if (route === "notifications" && target.dataset.k) {
         event.stopImmediatePropagation();
         var category = target.dataset.k === "u" ? "updates" : target.dataset.k === "r" ? "reminders" : "all";
+        doc.documentElement.dataset.kiteNotifCategory = category;
         if (token()) hydrateNotifications(doc, category);
         else hydrateGuestNotifications(doc, category);
       }
       if (route === "notifications" && target.id === "mr") {
         event.stopImmediatePropagation();
+        var activeNotifCat = doc.documentElement.dataset.kiteNotifCategory || "all";
         if (!token()) {
           var guestItemsToRead = readGuestNotifications();
           guestItemsToRead.forEach(function (item) { item.read = true; });
           writeGuestNotifications(guestItemsToRead);
-          hydrateGuestNotifications(doc, "all");
+          hydrateGuestNotifications(doc, activeNotifCat);
         } else {
-          api("/api/notifications/read-all", {}, "POST").then(function () { hydrateNotifications(doc, "all"); })
+          api("/api/notifications/read-all", {}, "POST").then(function () { hydrateNotifications(doc, activeNotifCat); })
             .catch(function (error) { tell(doc, error.message, true); });
         }
         return;
       }
       if (route === "notifications" && target.id === "ca") {
         event.stopImmediatePropagation();
+        if (!doc.defaultView.confirm("Clear all notifications? This cannot be undone.")) return;
+        var clearCat = doc.documentElement.dataset.kiteNotifCategory || "all";
         if (!token()) {
           writeGuestNotifications([]);
-          hydrateGuestNotifications(doc, "all");
+          hydrateGuestNotifications(doc, clearCat);
         } else {
-          api("/api/notifications", null, "DELETE").then(function () { hydrateNotifications(doc, "all"); })
+          api("/api/notifications", null, "DELETE").then(function () { hydrateNotifications(doc, clearCat); })
             .catch(function (error) { tell(doc, error.message, true); });
         }
         return;
@@ -6591,14 +7210,21 @@
           });
         }).then(function (result) {
           var passed = result.results.filter(function (item) { return item.passed; }).length;
-          setText(doc, "#tc", passed + " / " + result.results.length);
+          var totalTests = result.results.length;
+          setText(doc, "#tc", passed + " / " + totalTests);
           if (emptyState) emptyState.hidden = true;
+          var summaryLine = doc.createElement("li");
+          summaryLine.className = "kite-challenge-result-summary " + (result.passed ? "is-pass" : "is-fail");
+          summaryLine.textContent = result.passed
+            ? "✓ All " + totalTests + " " + (totalTests === 1 ? "test" : "tests") + " passed! Great work."
+            : passed + " of " + totalTests + " " + (totalTests === 1 ? "test" : "tests") + " passed — check the details below and try again.";
+          results.appendChild(summaryLine);
           result.results.forEach(function (item, index) {
             var line = doc.createElement("li");
             line.className = item.passed ? "p" : "f";
             var title = doc.createElement("strong");
             title.className = "kite-challenge-result-title";
-            title.textContent = "Test " + (index + 1) + " · " + (item.passed ? "Passed" : "Needs another try");
+            title.textContent = (item.passed ? "✓ " : "✕ ") + "Test " + (index + 1) + " · " + (item.passed ? "Passed" : "Needs another try");
             line.appendChild(title);
             if (item.stdout) {
               var output = doc.createElement("pre");
@@ -6620,23 +7246,37 @@
             results.appendChild(line);
           });
           if (result.passed) {
-            if (result.guest && guestNotificationsEnabled()) {
-              recordGuestNotification(
-                "challenge-completed:" + challengeId,
-                "Coding challenge complete",
-                "You passed " + challenge.title + ". Your result is saved on this device.",
-                "challenge",
-                "learning"
-              );
+            if (challenge) challenge.solved = true;
+            var solvedPill = doc.getElementById("kite-challenge-solved-pill");
+            if (solvedPill) {
+              solvedPill.className = "kite-challenge-status-pill is-solved";
+              solvedPill.textContent = "✓ Solved";
+            }
+            if (result.guest) {
+              markGuestChallengeSolved(challengeId);
+              if (guestNotificationsEnabled()) {
+                recordGuestNotification(
+                  "challenge-completed:" + challengeId,
+                  "Coding challenge complete",
+                  "You passed " + challenge.title + ". Your result is saved on this device.",
+                  "challenge",
+                  "learning"
+                );
+              }
             }
             refreshNotificationBadge(doc);
             setText(doc, "#wt", result.guest ? "Challenge passed!" : "Challenge complete!");
-            setText(doc, "#wp", result.guest ? "Guest attempt · 0 XP" : "+" + result.xp_awarded + " XP");
+            setText(doc, "#wp", result.guest ? "Guest attempt · 0 XP" : (result.xp_awarded ? "+" + result.xp_awarded + " XP" : "Solved!"));
             setText(doc, "#wtot", result.guest
               ? "Sign in later to save challenge progress and earn XP."
               : "Total: " + result.total_xp + " XP");
             var win = doc.getElementById("win");
-            if (win) win.classList.add("on");
+            if (win) {
+              win.setAttribute("aria-hidden", "false");
+              win.classList.add("on");
+              var nextBtn = doc.getElementById("nx");
+              if (nextBtn) setTimeout(function () { nextBtn.focus(); }, 60);
+            }
           }
         }).catch(function (error) {
           setText(doc, "#tc", "Run failed");
@@ -6776,34 +7416,59 @@
         });
         setTimeout(function () { hydrateLeaderboard(doc, period); }, 0);
       }
-      if (route === "progress" && target.id === "t-progress") {
-        setTimeout(function () { hydrateProgress(doc, routeUser); }, 0);
-      }
-      if (route === "progress" && target.id === "t-ach") {
-        setTimeout(function () { hydrateProgress(doc, routeUser); }, 0);
-      }
-      if (route === "progress" && target.id === "t-stats") {
-        setTimeout(function () { hydrateProgress(doc, routeUser); }, 0);
-      }
-      if (route === "progress" && target.id === "va") {
-        setTimeout(function () { hydrateProgress(doc, routeUser); }, 0);
+      if (route === "progress" && (target.id === "t-progress" || target.id === "t-ach" || target.id === "t-stats" || target.id === "va")) {
+        setTimeout(function () {
+          if (doc.documentElement.kiteProgressData) {
+            applyProgressView(doc, doc.documentElement.kiteProgressData);
+          } else {
+            hydrateProgress(doc, routeUser);
+          }
+        }, 0);
       }
       if (route === "progress" && target.hasAttribute("data-b")) {
         setTimeout(function () {
+          var liveData = doc.documentElement.kiteProgressData;
           var data = doc.documentElement.dataset.kiteAchievements;
           var earned = data ? JSON.parse(data) : [];
           var index = Number(target.getAttribute("data-b"));
+          var catalog = liveData && Array.isArray(liveData.achievement_catalog) ? liveData.achievement_catalog : [];
+          var item = catalog[index];
+          var badgeTitle = (item && item.name) || (doc.getElementById("bn") ? doc.getElementById("bn").textContent : "");
+          var isEarned = isAchievementPreview() || earned.indexOf(badgeTitle) >= 0 || Boolean(item && item.earned);
+          var artHost = doc.getElementById("bsv");
+          if (artHost && doc.defaultView && typeof doc.defaultView.kiteBadgeSvg === "function") {
+            artHost.innerHTML = doc.defaultView.kiteBadgeSvg(index, isEarned);
+          }
           var badgeSvg = doc.querySelector("#bsv svg");
           addAchievementArtwork(doc, badgeSvg, index);
-          if (isAchievementPreview()) {
-            applyAchievementPreviewArtwork(badgeSvg, index);
-            var status = doc.getElementById("bs");
-            if (status) {
-              status.textContent = "Preview earned";
-              status.className = "pill ok";
+          if (isAchievementPreview()) applyAchievementPreviewArtwork(badgeSvg, index);
+          if (item && item.description) setText(doc, "#bd", item.description);
+          var status = doc.getElementById("bs");
+          if (status) {
+            status.textContent = isAchievementPreview() ? "Preview earned" : (isEarned ? "✓ Earned" : "Locked");
+            status.className = "pill" + (isEarned ? " ok" : "");
+          }
+          var progBox = doc.getElementById("bp");
+          if (progBox) {
+            var info = !isEarned && item ? achievementProgressInfo(liveData, item.id) : null;
+            if (info) {
+              progBox.hidden = false;
+              progBox.textContent = "";
+              var plabel = doc.createElement("div");
+              plabel.textContent = info.label;
+              progBox.appendChild(plabel);
+              if (info.target > 1 || info.current > 0) {
+                var pbar = doc.createElement("div");
+                pbar.className = "badge-prog-bar";
+                var pfill = doc.createElement("i");
+                pfill.style.width = Math.round(info.current / info.target * 100) + "%";
+                pbar.appendChild(pfill);
+                progBox.appendChild(pbar);
+              }
+            } else {
+              progBox.hidden = true;
+              progBox.textContent = "";
             }
-          } else {
-            setText(doc, "#bs", earned.indexOf(doc.getElementById("bn").textContent) >= 0 ? "Earned" : "Locked");
           }
         }, 0);
       }
