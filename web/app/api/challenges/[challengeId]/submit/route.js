@@ -3,6 +3,7 @@ import { db } from '../../../../../lib/db.js';
 import { challengeData, challengeMetadata, lessonRows, moduleIsLocked } from '../../../../../lib/curriculum.js';
 import { hasAuthCredential } from '../../../../../lib/request-auth.js';
 import { earnedAchievementIds, notifyNewAchievements } from '../../../../../lib/achievements.js';
+import { PAYMENTS_ENABLED } from '../../../../../lib/features.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -39,10 +40,10 @@ export async function POST(request, { params }) {
   const sql = auth ? db() : null;
   try {
     const lessons = auth ? await sql`select id, premium from lessons` : lessonRows;
-    const entitled = auth ? await sql`select 1 from subscriptions where user_id = ${auth.user.id}
+    const entitled = PAYMENTS_ENABLED && auth ? await sql`select 1 from subscriptions where user_id = ${auth.user.id}
       and state in ('SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD', 'SUBSCRIPTION_STATE_CANCELED')
       and expires_at > now() limit 1` : [];
-    if (moduleIsLocked(metadata.module_id, lessons) && !entitled.length) {
+    if (PAYMENTS_ENABLED && moduleIsLocked(metadata.module_id, lessons) && !entitled.length) {
       return authJson(request, { detail: 'This challenge is part of Kite Premium.' }, { status: 402 });
     }
     const results = challenge.tests.map(([, expected], index) => {

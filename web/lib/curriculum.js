@@ -2,6 +2,7 @@ import curriculum from '../data/curriculum.json';
 import lessonSeed from '../data/lessons.json';
 import quizExpansion from '../data/quiz-expansions.json';
 import challengeExpansion from '../data/challenge-expansions.json';
+import { PAYMENTS_ENABLED } from './features.js';
 
 export const modules = curriculum.modules;
 export const lessonRows = lessonSeed.map(([id, title, description, content, order_num, premium, xp_reward]) => ({
@@ -30,14 +31,15 @@ export function lessonPayload(row, progress = {}, premium = false) {
     module_title: module.title,
     module_order: module.order,
     module_lesson_order: moduleLessonOrder,
-    premium: row.premium,
-    locked: Boolean(row.premium && !premium),
+    premium: PAYMENTS_ENABLED ? row.premium : false,
+    locked: PAYMENTS_ENABLED ? Boolean(row.premium && !premium) : false,
     completed: Boolean(item?.completed),
     started: Boolean(item && !item.completed),
   };
 }
 
 export function moduleIsLocked(moduleId, lessonRows) {
+  if (!PAYMENTS_ENABLED) return false;
   const moduleLessons = lessonRows.filter((row) => lessonModuleMap[row.id]?.[0] === moduleId);
   return moduleLessons.length > 0 && moduleLessons.every((row) => row.premium);
 }

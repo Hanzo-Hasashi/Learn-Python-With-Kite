@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { db } from './db.js';
+import { PAYMENTS_ENABLED } from './features.js';
 
 const COOKIE_ACCESS = 'kite_access';
 const COOKIE_REFRESH = 'kite_refresh';
@@ -137,6 +138,7 @@ export async function userPayload(user) {
 }
 
 export async function premiumEntitled(userId) {
+  if (!PAYMENTS_ENABLED) return true;
   const [subscription] = await db()`select 1 from subscriptions
     where user_id = ${userId}
       and state in ('SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD', 'SUBSCRIPTION_STATE_CANCELED')

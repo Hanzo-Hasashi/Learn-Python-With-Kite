@@ -525,7 +525,7 @@
       body.insertBefore(target, body.firstChild);
     }
     target.textContent = text;
-    if (target.classList.contains("err")) target.className = "err" + (isError ? " on" : "");
+    if (target.classList.contains("err")) target.className = isError ? "err on" : "err ok";
   }
   function showContentUnavailable(doc, target, resource, retry, error) {
     console.error("Could not load the " + resource + ".", error);
@@ -869,31 +869,77 @@
     }
     showSignedIn(doc, (data.user && data.user.name) || "Kite learner");
   }
+  function paymentsEnabled() {
+    return window.KITE_PAYMENTS_ENABLED === true;
+  }
+  function syncPlansNavigationVisibility() {
+    var enabled = paymentsEnabled();
+    var subLink = document.querySelector('#desk-nav [data-subscription-link="true"]');
+    if (subLink) subLink.hidden = !enabled;
+    Array.prototype.forEach.call(document.querySelectorAll('#pn button[data-r="preferences"]'), function (btn) {
+      if (/Plans/i.test(btn.textContent)) btn.hidden = !enabled;
+    });
+  }
   function logOut(doc) {
+    var logoutButtons = Array.prototype.slice.call(document.querySelectorAll("#pn button.out, #desk-nav button.out"));
+    if (doc) {
+      var profileOut = doc.getElementById("m-out");
+      if (profileOut) logoutButtons.push(profileOut);
+    }
+    function setLogoutBusy(busyState) {
+      logoutButtons.forEach(function (button) {
+        if (!button) return;
+        if (busyState) {
+          if (!button.dataset.kiteLabel) button.dataset.kiteLabel = button.textContent;
+          button.disabled = true;
+          button.setAttribute("aria-busy", "true");
+          var label = button.querySelector("span");
+          if (label) label.textContent = "Signing out…";
+        } else {
+          button.disabled = false;
+          button.removeAttribute("aria-busy");
+          var restoreLabel = button.querySelector("span");
+          if (restoreLabel && button.dataset.kiteLabel) restoreLabel.textContent = button.dataset.kiteLabel;
+        }
+      });
+    }
     function finish() {
       [tokenKey, refreshKey, pendingPlanKey, subscriptionReturnKey, authDestinationKey, authModeKey,
         rememberMeKey, pendingPlaygroundCodeKey, pendingChallengeCodeKey, pendingQuizAnswersKey,
+        pendingQuizIndexKey, pendingQuizDraftIdKey, pendingQuizSubmissionIdKey,
+        completedQuizResultKey, quizEntryModeKey, "kite.lessonQuizContext",
+        "kite.openProgressTab", "kite.preferencesTab", "kite.pendingVerificationEmail",
+        "kite.challengeId", "kite.lessonId", "kite.quizId",
         googleVerifierKey, recoveryVerifierKey, recoveryTokenKey, recoveryErrorKey,
         subscriptionRegistrationAccessKey]
         .forEach(function (key) { sessionStorage.removeItem(key); });
+      try { window.localStorage.removeItem("kiteprof"); } catch (e) { /* ignore storage restrictions */ }
+      if (typeof leaderboardRefreshTimer !== "undefined" && leaderboardRefreshTimer) {
+        window.clearInterval(leaderboardRefreshTimer);
+        leaderboardRefreshTimer = null;
+      }
       clearAuthTokens();
+      hydrateShellUser(doc || (frame && frame.contentDocument), null);
+      refreshVisibleNotificationBadge(doc || (frame && frame.contentDocument));
+      setLogoutBusy(false);
       logoutInFlight = false;
-      navigate("welcome");
+      navigate("log-in", true);
+      setTimeout(function () {
+        tell(frame && frame.contentDocument ? frame.contentDocument : document, "You’ve been signed out.", false);
+      }, 220);
     }
     if (logoutInFlight) return;
     if (!token()) {
-      tell(doc || document, "Kite couldn't confirm your session. Refresh the page and try again.", true);
+      finish();
       return;
     }
     logoutInFlight = true;
+    setLogoutBusy(true);
     api("/api/auth/logout", {}, "POST").then(function () {
       finish();
     }).catch(function (error) {
-      console.error("Kite sign-out could not be revoked by the server.", error);
-      logoutInFlight = false;
-      tell(doc || document,
-        "We couldn't complete sign-out. Please try again.",
-        true);
+      console.warn("Kite server sign-out returned an error; finishing local sign-out.", error);
+      finish();
     });
   }
   function cleanAuthCallbackUrl() {
@@ -2029,6 +2075,7 @@
   }
 
   function addSubscriptionSection(doc) {
+    if (!paymentsEnabled()) return;
     var main = doc.querySelector(".scroll");
     if (!main || doc.getElementById("kite-subscription")) return;
     var heading = doc.createElement("h2");
@@ -2798,8 +2845,8 @@
           }
           if (avatar) avatar.textContent = me.name.trim().charAt(0).toUpperCase();
           if (name) name.textContent = me.name.split(" ")[0];
-          if (detail) detail.textContent = Number(me.xp).toLocaleString() + " XP · " +
-            (me.premium ? "Kite Premium" : "Kite Free");
+          if (detail) detail.textContent = Number(me.xp).toLocaleString() + " XP" +
+            (paymentsEnabled() ? " · " + (me.premium ? "Kite Premium" : "Kite Free") : " · Python Learner");
         } catch (error) {
           console.error("Could not update the Kite navigation profile.", error);
         }
@@ -5179,7 +5226,9 @@
         chips.setAttribute("role", "group");
         chips.setAttribute("aria-label", "Filter by status");
         var statusFilter = "all";
-        [["all", "All"], ["unsolved", "Unsolved"], ["solved", "Solved"], ["locked", "Premium"]].forEach(function (pair) {
+        var statusOptions = [["all", "All"], ["unsolved", "Unsolved"], ["solved", "Solved"]];
+        if (paymentsEnabled()) statusOptions.push(["locked", "Premium"]);
+        statusOptions.forEach(function (pair) {
           var chip = doc.createElement("button");
           chip.type = "button";
           chip.className = "kite-cb-chip";
@@ -7633,6 +7682,7 @@
     try { if (frame.contentDocument && frame.contentDocument.readyState === "complete") install(frame.contentDocument); } catch (error) { console.error("Kite bridge could not attach.", error); }
   }
   ensureMoreMenuActions();
+  syncPlansNavigationVisibility();
   setMoreMenuAuthState(null);
   document.addEventListener("click", function (event) {
     var signIn = event.target.closest && event.target.closest("#pn button.kite-menu-sign-in, #desk-nav button.kite-menu-sign-in");

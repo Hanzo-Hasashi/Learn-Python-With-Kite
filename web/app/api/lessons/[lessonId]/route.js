@@ -2,6 +2,7 @@ import { db } from '../../../../lib/db.js';
 import { authJsonError, applyAuthRefresh, authError, currentUser, premiumEntitled } from '../../../../lib/auth.js';
 import { hasAuthCredential } from '../../../../lib/request-auth.js';
 import { jsonError, lessonModuleMap, lessonRows, moduleById } from '../../../../lib/curriculum.js';
+import { PAYMENTS_ENABLED } from '../../../../lib/features.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,8 +23,8 @@ export async function GET(request, { params }) {
       : lessonRows.filter((item) => item.id === lessonId).slice(0, 1);
     const lesson = rows[0];
     if (!lesson) return authJsonError(request, 404, 'Lesson not found.');
-    const previewOnly = Boolean(lesson.premium && !premiumAccess && localPreview);
-    if (lesson.premium && !premiumAccess && !localPreview) return authJsonError(request, 402, 'This lesson is part of Kite Premium.', {
+    const previewOnly = PAYMENTS_ENABLED && Boolean(lesson.premium && !premiumAccess && localPreview);
+    if (PAYMENTS_ENABLED && lesson.premium && !premiumAccess && !localPreview) return authJsonError(request, 402, 'This lesson is part of Kite Premium.', {
       'X-Kite-Entitlement': 'premium',
     });
     const [moduleId, moduleLessonOrder] = lessonModuleMap[lesson.id]

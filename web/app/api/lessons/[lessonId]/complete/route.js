@@ -1,6 +1,7 @@
 import { applyAuthRefresh, authError, currentUser } from '../../../../../lib/auth.js';
 import { db } from '../../../../../lib/db.js';
 import { earnedAchievementIds, notifyNewAchievements } from '../../../../../lib/achievements.js';
+import { PAYMENTS_ENABLED } from '../../../../../lib/features.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -14,10 +15,10 @@ export async function POST(request, { params }) {
     const result = await sql.begin(async (tx) => {
       const [lesson] = await tx`select id, title, premium, xp_reward from lessons where id = ${lessonId} limit 1`;
       if (!lesson) return { status: 404, body: { detail: 'Lesson not found.' } };
-      const [entitlement] = lesson.premium ? await tx`select 1 from subscriptions where user_id = ${user.id}
+      const [entitlement] = PAYMENTS_ENABLED && lesson.premium ? await tx`select 1 from subscriptions where user_id = ${user.id}
         and state in ('SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD', 'SUBSCRIPTION_STATE_CANCELED')
         and expires_at > now() limit 1` : [null];
-      if (lesson.premium && !entitlement) {
+      if (PAYMENTS_ENABLED && lesson.premium && !entitlement) {
         return { status: 402, body: { detail: 'This lesson is part of Kite Premium.' } };
       }
       const [profile] = await tx`select xp, streak, best_streak, last_active, settings
