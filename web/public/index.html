@@ -553,8 +553,23 @@ initializeRouteHistory();
 show();
 })();
 </script>
+<script>
+(function(){
+ window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};
+ window.si=window.si||function(){(window.siq=window.siq||[]).push(arguments)};
+ window.kiteTrack=function(name,props){try{if(typeof window.va==="function")window.va("event",{name:String(name||"event"),data:props||{}})}catch(e){}};
+ var host=location.hostname;
+ if(host&&host!=="localhost"&&host!=="127.0.0.1"&&host!=="[::1]"){
+  ["/_vercel/insights/script.js","/_vercel/speed-insights/script.js"].forEach(function(src){
+   var s=document.createElement("script");s.defer=true;s.src=src;document.head.appendChild(s);
+  });
+  window.addEventListener("error",function(ev){window.kiteTrack("client_error",{msg:String(ev&&ev.message||"error").slice(0,120)})});
+  window.addEventListener("unhandledrejection",function(ev){var r=ev&&ev.reason;window.kiteTrack("client_rejection",{msg:String(r&&r.message||r||"rejection").slice(0,120)})});
+ }
+})();
+</script>
 <script src="/assets/config.js?v=config-2" defer></script>
-<script src="/assets/app.js?v=premium-61" defer></script>
+<script src="/assets/app.js?v=premium-62" defer></script>
 <script src="/assets/pwa.js?v=pwa-7" defer></script>
 </body>
 </html>

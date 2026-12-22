@@ -7593,6 +7593,7 @@
         if (token()) {
           api("/api/lessons/" + encodeURIComponent(activeLesson) + "/complete", {}, "POST")
             .then(function () {
+              if (typeof window.kiteTrack === "function") window.kiteTrack("lesson_completed", { lesson: activeLesson, guest: false });
               refreshNotificationBadge(doc);
               tell(doc, "Lesson completed. Your learning progress has been saved.", false);
             })
@@ -7600,6 +7601,7 @@
         } else {
           var lessonData = doc.documentElement.kiteLesson;
           recordGuestLesson(doc, activeLesson, true, lessonData && lessonData.xp_reward);
+          if (typeof window.kiteTrack === "function") window.kiteTrack("lesson_completed", { lesson: activeLesson, guest: true });
           refreshNotificationBadge(doc);
           tell(doc, "Lesson progress is stored on this device only until you sign in.", false);
         }
@@ -8228,6 +8230,9 @@
                 );
               }
             }
+            if (typeof window.kiteTrack === "function") {
+              window.kiteTrack("challenge_passed", { challenge: challengeId, guest: Boolean(result.guest) });
+            }
             refreshNotificationBadge(doc);
             setText(doc, "#wt", result.guest ? "Challenge passed!" : "Challenge complete!");
             setText(doc, "#wp", result.guest ? "Guest attempt · 0 XP" : (result.xp_awarded ? "+" + result.xp_awarded + " XP" : "Solved!"));
@@ -8367,6 +8372,9 @@
           target.removeAttribute("aria-busy");
           sessionStorage.setItem(completedQuizResultKey, JSON.stringify({ id: quizState.id, result: result }));
           renderQuizResult(doc, quizState, result);
+          if (typeof window.kiteTrack === "function") {
+            window.kiteTrack("quiz_submitted", { quiz: quizState.id, passed: Boolean(result.passed), guest: Boolean(result.guest) });
+          }
           refreshNotificationBadge(doc);
           tell(doc, result.guest ? "Quiz result saved on this device." :
             "Quiz score saved." + (result.xp_awarded ? " +" + result.xp_awarded + " XP." : ""), false);

@@ -1,12 +1,12 @@
 "use strict";
 
-const CACHE_NAME = "kite-shell-v54";
+const CACHE_NAME = "kite-shell-v55";
 const CACHE_PREFIX = "kite-shell-";
 const PYODIDE_CACHE_NAME = "kite-pyodide-0.29.3";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
-  "/assets/app.js?v=premium-61",
+  "/assets/app.js?v=premium-62",
   "/assets/config.js?v=config-2",
   "/assets/kite-premium.css?v=premium-2",
   "/assets/pwa.js?v=pwa-7",
@@ -27,7 +27,7 @@ const APP_SHELL = [
 ];
 const PUBLIC_ASSETS = new Set([
   "/manifest.webmanifest",
-  "/assets/app.js?v=premium-61",
+  "/assets/app.js?v=premium-62",
   "/assets/config.js?v=config-2",
   "/assets/kite-premium.css?v=premium-2",
   "/assets/playground-shortcut.js?v=playground-shortcut-2",
@@ -81,7 +81,8 @@ self.addEventListener("fetch", function (event) {
   if (
     url.origin !== self.location.origin ||
     url.pathname === "/api" ||
-    url.pathname.indexOf("/api/") === 0
+    url.pathname.indexOf("/api/") === 0 ||
+    url.pathname.indexOf("/_vercel/") === 0
   ) return;
 
   if (url.pathname.indexOf("/pyodide/") === 0) {
