@@ -16,15 +16,9 @@ export async function GET(request, { params }) {
       && requestUrl.searchParams.get('preview') === '1';
     const auth = hasAuthCredential(request) ? await currentUser(request) : null;
     const user = auth?.user || null;
-    const [premiumAccess, rows] = user
-      ? await Promise.all([
-        premiumEntitled(user.id),
-        db()`select id, title, description, content, order_num, premium, xp_reward
-             from lessons where id = ${lessonId} limit 1`,
-      ])
-      : [false, lessonRows.filter((item) => item.id === lessonId).slice(0, 1)];
-    const lesson = rows[0];
+    const lesson = lessonRows.find((item) => item.id === lessonId);
     if (!lesson) return authJsonError(request, 404, 'Lesson not found.');
+    const premiumAccess = user ? await premiumEntitled(user.id) : false;
     const previewOnly = PAYMENTS_ENABLED && Boolean(lesson.premium && !premiumAccess && localPreview);
     if (PAYMENTS_ENABLED && lesson.premium && !premiumAccess && !localPreview) return authJsonError(request, 402, 'This lesson is part of Kite Premium.', {
       'X-Kite-Entitlement': 'premium',

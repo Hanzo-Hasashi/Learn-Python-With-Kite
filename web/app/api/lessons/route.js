@@ -11,15 +11,14 @@ export async function GET(request) {
     const auth = hasAuthCredential(request) ? await currentUser(request) : null;
     const user = auth?.user || null;
     const sql = user ? db() : null;
-    const [rows, progressRows, premium] = user
+    const [progressRows, premium] = user
       ? await Promise.all([
-        sql`select id, title, description, order_num, premium from lessons order by order_num`,
         sql`select lesson_id, completed from lesson_progress where user_id = ${user.id}`,
         premiumEntitled(user.id),
       ])
-      : [lessonRows, [], false];
+      : [[], false];
     const progress = Object.fromEntries(progressRows.map((item) => [item.lesson_id, item]));
-    const response = Response.json(rows.map((row) => lessonPayload(row, progress, premium)), {
+    const response = Response.json(lessonRows.map((row) => lessonPayload(row, progress, premium)), {
       headers: {
         'Cache-Control': user ? 'private, no-store' : 'public, max-age=60, stale-while-revalidate=300',
       },

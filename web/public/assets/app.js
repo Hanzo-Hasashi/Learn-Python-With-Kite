@@ -211,14 +211,18 @@
   }
   function acceptAuthSession(data, expectedVersion) {
     if (expectedVersion !== undefined && expectedVersion !== authStateVersion) return authUser;
-    authUser = data && data.user ? data.user : null;
+    var previousId = authUser && authUser.id;
+    var nextUser = data && data.user ? data.user : null;
+    var nextId = nextUser && nextUser.id;
+    if (previousId !== nextId) clearApiCache();
+    authUser = nextUser;
     authCsrf = data && data.csrf_token ? data.csrf_token : "";
     setMoreMenuAuthState(Boolean(authUser));
     setBackendStatus("ready", "");
     return authUser;
   }
-  var sessionRequestTimeout = 70000;
-  var defaultRequestTimeout = 70000;
+  var sessionRequestTimeout = 25000;
+  var defaultRequestTimeout = 20000;
   function apiUrl(path) {
     return String(window.KITE_API_BASE || "").replace(/\/+$/, "") + path;
   }
@@ -479,11 +483,14 @@
       return Promise.reject(new Error("Kite is signing you out. Please wait."));
     }
     var requestMethod = (method || (body ? "POST" : "GET")).toUpperCase();
-    if (requestMethod !== "GET") {
+    var invalidatesCurriculumCache = requestMethod !== "GET" &&
+      path.indexOf("/api/notifications/") !== 0 &&
+      path !== "/api/playground/result";
+    if (invalidatesCurriculumCache) {
       clearApiCache();
     }
     var cacheable = requestMethod === "GET" && !extraHeaders && isCacheableApiGet(path);
-    var cacheKey = (token() ? "u:" : "g:") + path;
+    var cacheKey = (authUser ? "u:" + authUser.id + ":" : "g:") + path;
     if (cacheable) {
       var cached = apiCache[cacheKey];
       if (cached && (Date.now() - cached.at) < apiCacheTtlMs) {
@@ -555,10 +562,13 @@
   function prefetchCurriculum() {
     if (curriculumPrefetched) return;
     curriculumPrefetched = true;
-    var schedule = window.requestIdleCallback || function (cb) { return window.setTimeout(cb, 220); };
+    var schedule = window.requestIdleCallback || function (cb) { return window.setTimeout(cb, 500); };
     schedule(function () {
-      ["/api/modules", "/api/challenges", "/api/quizzes"].forEach(function (endpoint) {
-        api(endpoint).catch(function () {});
+      api("/api/modules").catch(function () {}).then(function () {
+        if (!token()) {
+          api("/api/challenges").catch(function () {});
+          api("/api/quizzes").catch(function () {});
+        }
       });
     });
   }
@@ -7125,15 +7135,27 @@
           refreshNotificationBadge(doc);
         });
       }
+      var lastNotificationSyncAt = 0;
+      var lastNotificationSyncUser = null;
       function syncNotificationCenter(doc, me, route) {
         if (!me) {
+          lastNotificationSyncAt = 0;
+          lastNotificationSyncUser = null;
           syncGuestNotificationCenter(doc, route);
           return;
         }
+        var now = Date.now();
+        var minInterval = route === "notifications" ? 15000 : 300000;
+        if (lastNotificationSyncUser === me.id && (now - lastNotificationSyncAt) < minInterval) {
+          return;
+        }
+        lastNotificationSyncUser = me.id;
+        lastNotificationSyncAt = now;
         api("/api/notifications/sync", {}, "POST").then(function (result) {
           updateNotificationBadge(doc, Number(result.count) || 0);
           if (route === "notifications") hydrateNotifications(doc, "all");
         }).catch(function (error) {
+          lastNotificationSyncAt = 0;
           console.error("Could not synchronize Kite notifications.", error);
           refreshNotificationBadge(doc);
         });

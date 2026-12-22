@@ -1,12 +1,12 @@
 "use strict";
 
-const CACHE_NAME = "kite-shell-v53";
+const CACHE_NAME = "kite-shell-v54";
 const CACHE_PREFIX = "kite-shell-";
 const PYODIDE_CACHE_NAME = "kite-pyodide-0.29.3";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
-  "/assets/app.js?v=premium-60",
+  "/assets/app.js?v=premium-61",
   "/assets/config.js?v=config-2",
   "/assets/kite-premium.css?v=premium-2",
   "/assets/pwa.js?v=pwa-7",
@@ -27,7 +27,7 @@ const APP_SHELL = [
 ];
 const PUBLIC_ASSETS = new Set([
   "/manifest.webmanifest",
-  "/assets/app.js?v=premium-60",
+  "/assets/app.js?v=premium-61",
   "/assets/config.js?v=config-2",
   "/assets/kite-premium.css?v=premium-2",
   "/assets/playground-shortcut.js?v=playground-shortcut-2",

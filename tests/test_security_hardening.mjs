@@ -133,3 +133,22 @@ test('progress import, account deletions, webhooks, health check, and security h
     'Python worker keeps its dedicated CSP',
   );
 });
+
+test('signed-in session verification avoids auth_sessions lock storms and redundant lessons scans', async () => {
+  const [dbLib, authLib, modulesRoute, lessonsRoute, appJs] = await Promise.all([
+    read('../web/lib/db.js'),
+    read('../web/lib/auth.js'),
+    read('../web/app/api/modules/route.js'),
+    read('../web/app/api/lessons/route.js'),
+    read('../web/assets/app.js'),
+  ]);
+  assert.match(dbLib, /max:\s*5/);
+  assert.match(authLib, /join users u on u\.id = s\.user_id/);
+  assert.match(authLib, /if \(!row \|\| row\.revoked_at \|\| new Date\(row\.expires_at\) <= new Date\(\)\)/);
+  assert.match(authLib, /LAST_SEEN_THROTTLE_MS/);
+  assert.match(authLib, /isTokenFreshlyVerified\(suppliedHash\)/);
+  assert.doesNotMatch(modulesRoute, /from lessons/);
+  assert.doesNotMatch(lessonsRoute, /from lessons/);
+  assert.match(appJs, /lastNotificationSyncAt/);
+  assert.match(appJs, /path\.indexOf\("\/api\/notifications\/"\) !== 0/);
+});

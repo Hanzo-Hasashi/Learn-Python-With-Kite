@@ -24,16 +24,15 @@ export async function GET(request) {
   try {
     const user = auth?.user;
     const sql = user ? db() : null;
-    const [lessons, entitled, results, counts, recent] = user
+    const [entitled, results, counts, recent] = user
       ? await Promise.all([
-        sql`select id, premium from lessons`,
         premiumEntitled(user.id),
         sql`select quiz_id, best_score, total_questions, updated_at from quiz_results where user_id = ${user.id}`,
         sql`select quiz_id, count(*)::int as count from quiz_attempts where user_id = ${user.id} group by quiz_id`,
         sql`select quiz_id, score, total_questions, percentage, passed, created_at, feedback_json
             from quiz_attempts where user_id = ${user.id} order by created_at desc, id desc limit 250`,
       ])
-      : [lessonRows, false, [], [], []];
+      : [false, [], [], []];
     const resultByQuiz = Object.fromEntries(results.map((item) => [item.quiz_id, item]));
     const attemptCounts = Object.fromEntries(counts.map((item) => [item.quiz_id, Number(item.count)]));
     const recentByQuiz = {};
@@ -42,7 +41,7 @@ export async function GET(request) {
       if (array.length < 5) array.push(item);
     }
     const payload = catalog.map((item) => {
-      const locked = moduleIsLocked(item.module_id, lessons) && !entitled;
+      const locked = moduleIsLocked(item.module_id, lessonRows) && !entitled;
       const result = resultByQuiz[item.id];
       const attempts = recentByQuiz[item.id] || [];
       return {

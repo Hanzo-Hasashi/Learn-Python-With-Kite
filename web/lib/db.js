@@ -7,7 +7,7 @@ let client;
 export function db() {
   if (!client) {
     client = postgres(databaseUrl(), {
-      max: 1,
+      max: 5,
       prepare: false,
       ssl: 'require',
       connect_timeout: 10,

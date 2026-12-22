@@ -14,17 +14,16 @@ export async function GET(request) {
     const auth = hasAuthCredential(request) ? await currentUser(request) : null;
     const user = auth?.user;
     const sql = user ? db() : null;
-    const [rows, progressRows, premium, quizResults, attempts] = user
+    const [progressRows, premium, quizResults, attempts] = user
       ? await Promise.all([
-        sql`select id, title, description, order_num, premium from lessons order by order_num`,
         sql`select lesson_id, completed from lesson_progress where user_id = ${user.id}`,
         premiumEntitled(user.id),
         sql`select quiz_id, best_score, total_questions from quiz_results where user_id = ${user.id}`,
         sql`select quiz_id, count(*)::int as count from quiz_attempts where user_id = ${user.id} group by quiz_id`,
       ])
-      : [lessonRows, [], false, [], []];
+      : [[], false, [], []];
     const progress = Object.fromEntries(progressRows.map((item) => [item.lesson_id, item]));
-    const lessons = rows.map((row) => lessonPayload(row, progress, premium));
+    const lessons = lessonRows.map((row) => lessonPayload(row, progress, premium));
     const resultById = Object.fromEntries(quizResults.map((item) => [item.quiz_id, item]));
     const attemptCounts = Object.fromEntries(attempts.map((item) => [item.quiz_id, Number(item.count)]));
     const quizzes = [...quizMetadata, ...lessonOnlyQuizMetadata];

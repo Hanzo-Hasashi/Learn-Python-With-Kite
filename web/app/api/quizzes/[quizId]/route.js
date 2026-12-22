@@ -24,11 +24,8 @@ export async function GET(request, { params }) {
   if (!scopeIsValid(metadata, lessonId)) return authJsonError(request, 404, 'Quiz not found.');
 
   try {
-    const lessons = auth
-      ? await db()`select id, premium from lessons`
-      : lessonRows;
     const premium = auth ? await premiumEntitled(auth.user.id) : false;
-    if (moduleIsLocked(metadata.module_id, lessons) && !premium) {
+    if (moduleIsLocked(metadata.module_id, lessonRows) && !premium) {
       return authJsonError(request, 402, 'This quiz is part of Kite Premium.');
     }
     const response = Response.json({

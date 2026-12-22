@@ -1,7 +1,7 @@
 import { authJsonError, applyAuthRefresh, authError, currentUser, premiumEntitled, userPayload } from '../../../lib/auth.js';
 import { db } from '../../../lib/db.js';
 import { isWeeklyTopTen } from '../../../lib/achievements.js';
-import { challengeData, lessonOnlyQuizMetadata, moduleIsLocked, pythonRound, quizMetadata } from '../../../lib/curriculum.js';
+import { challengeData, lessonOnlyQuizMetadata, lessonRows, moduleIsLocked, pythonRound, quizMetadata } from '../../../lib/curriculum.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -16,19 +16,19 @@ export async function GET(request) {
     const weekStart = new Date();
     weekStart.setUTCHours(0, 0, 0, 0);
     weekStart.setUTCDate(weekStart.getUTCDate() - 6);
-    const [progress, activity, results, attempts, lessons, fixedErrors, topTen, weeklyActivityRows, challengeRows] = await Promise.all([
+    const lessons = lessonRows;
+    const [progress, activity, results, attempts, fixedErrors, topTen, weeklyActivityRows, challengeRows, entitlement] = await Promise.all([
       sql`select lesson_id, completed from lesson_progress where user_id = ${user.id}`,
       sql`select kind, item_id, xp, created_at from activity where user_id = ${user.id} order by created_at desc limit 30`,
       sql`select quiz_id, best_score, total_questions from quiz_results where user_id = ${user.id}`,
       sql`select quiz_id from quiz_attempts where user_id = ${user.id}`,
-      sql`select id, premium from lessons`,
       sql`select count(*)::int as count from playground_errors where user_id = ${user.id} and fixed_at is not null`,
       isWeeklyTopTen(sql, user.id),
       sql`select kind, xp, created_at from activity where created_at >= ${weekStart.toISOString()}
         and user_id = ${user.id}`,
       sql`select distinct item_id from activity where user_id = ${user.id} and kind = 'challenge'`,
+      premiumEntitled(user.id),
     ]);
-    const entitlement = await premiumEntitled(user.id);
     const profile = await userPayload(user);
     const isLocked = (moduleId) => moduleIsLocked(moduleId, lessons) && !entitlement;
     const completed = progress.filter((item) => item.completed).map((item) => item.lesson_id);

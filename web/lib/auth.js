@@ -195,15 +195,53 @@ export function clearSessionCookies(request, response) {
   return response;
 }
 
+const VERIFIED_TOKEN_TTL_MS = 120_000;
+const LAST_SEEN_THROTTLE_MS = 300_000;
+const verifiedTokenCache = new Map();
+
+function jwtExpiryMs(jwt) {
+  try {
+    const parts = String(jwt || '').split('.');
+    if (parts.length !== 3) return 0;
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+    return Number.isFinite(payload?.exp) ? payload.exp * 1000 : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function rememberVerifiedToken(tokenHash, accessToken) {
+  if (!tokenHash) return;
+  const expMs = jwtExpiryMs(accessToken);
+  const now = Date.now();
+  const expiresAt = expMs > now ? Math.min(now + VERIFIED_TOKEN_TTL_MS, expMs - 15_000) : now + VERIFIED_TOKEN_TTL_MS;
+  if (expiresAt <= now) return;
+  if (verifiedTokenCache.size > 256) {
+    const oldestKey = verifiedTokenCache.keys().next().value;
+    if (oldestKey) verifiedTokenCache.delete(oldestKey);
+  }
+  verifiedTokenCache.set(tokenHash, expiresAt);
+}
+
+function isTokenFreshlyVerified(tokenHash) {
+  const expiresAt = verifiedTokenCache.get(tokenHash);
+  if (!expiresAt) return false;
+  if (Date.now() < expiresAt) return true;
+  verifiedTokenCache.delete(tokenHash);
+  return false;
+}
+
 export async function establishSession(request, response, user, accessToken, refreshToken, remember) {
   const sql = db();
   const sessionId = randomBytes(24).toString('hex');
   const durationSeconds = remember ? REMEMBER_DAYS * 86400 : SESSION_HOURS * 3600;
   const userAgent = (request.headers.get('user-agent') || 'Browser').slice(0, 200);
+  const tokenHash = createHash('sha256').update(accessToken).digest('hex');
   await sql`insert into auth_sessions (id, user_id, token_hash, created_at, last_seen_at, expires_at,
                                        remember_me, user_agent)
-            values (${sessionId}, ${user.id}, ${createHash('sha256').update(accessToken).digest('hex')},
+            values (${sessionId}, ${user.id}, ${tokenHash},
                     now(), now(), now() + (${durationSeconds} * interval '1 second'), ${remember}, ${userAgent})`;
+  rememberVerifiedToken(tokenHash, accessToken);
   const options = cookieOptions(request, remember);
   response.cookies.set(COOKIE_ACCESS, accessToken, options);
   if (refreshToken) response.cookies.set(COOKIE_REFRESH, refreshToken, options);
@@ -220,52 +258,106 @@ export async function currentUser(request, { write = false } = {}) {
   const usingCookie = !bearer;
   const sql = db();
   let session = null;
+  let joinedUser = null;
+  const suppliedHash = createHash('sha256').update(accessToken).digest('hex');
   if (usingCookie) {
     const sessionId = request.cookies.get(COOKIE_SESSION)?.value;
-    [session] = sessionId ? await sql`select * from auth_sessions where id = ${sessionId} limit 1` : [];
-    if (!session || session.revoked_at || new Date(session.expires_at) <= new Date()) {
+    const [row] = sessionId ? await sql`
+      select s.id, s.user_id, s.token_hash, s.created_at, s.last_seen_at, s.expires_at,
+             s.remember_me, s.user_agent, s.revoked_at,
+             u.auth_subject, u.email, u.name, u.xp, u.streak, u.best_streak, u.last_active, u.settings
+        from auth_sessions s
+        join users u on u.id = s.user_id
+       where s.id = ${sessionId}
+       limit 1` : [];
+    if (!row || row.revoked_at || new Date(row.expires_at) <= new Date()) {
       throw Object.assign(new Error('Your session has expired. Sign in again.'), { status: 401 });
     }
-    const suppliedHash = createHash('sha256').update(accessToken).digest('hex');
-    if (session.token_hash !== suppliedHash) throw Object.assign(new Error('Your session has expired. Sign in again.'), { status: 401 });
-  }
-  let authUser;
-  let refresh = null;
-  try {
-    authUser = await supabaseAuth('/user', { accessToken });
-  } catch (error) {
-    const refreshToken = request.cookies.get(COOKIE_REFRESH)?.value;
-    if (error.status !== 401 || !usingCookie || !refreshToken || !session) throw error;
-    const updated = await supabaseAuth('/token?grant_type=refresh_token', {
-      method: 'POST', data: { refresh_token: refreshToken },
-    });
-    accessToken = updated.access_token || '';
-    const nextRefreshToken = updated.refresh_token || refreshToken;
-    authUser = updated.user || {};
-    if (!accessToken || !authUser.id || !authUser.email) {
+    if (row.token_hash !== suppliedHash) {
       throw Object.assign(new Error('Your session has expired. Sign in again.'), { status: 401 });
     }
-    await sql`update auth_sessions set token_hash = ${createHash('sha256').update(accessToken).digest('hex')},
-      last_seen_at = now(), expires_at = now() + (${session.remember_me ? REMEMBER_DAYS * 86400 : SESSION_HOURS * 3600} * interval '1 second')
-      where id = ${session.id}`;
-    refresh = { accessToken, refreshToken: nextRefreshToken, sessionId: session.id,
-      remember: Boolean(session.remember_me) };
-    requestRefreshes.set(request, refresh);
+    session = {
+      id: row.id,
+      user_id: row.user_id,
+      token_hash: row.token_hash,
+      created_at: row.created_at,
+      last_seen_at: row.last_seen_at,
+      expires_at: row.expires_at,
+      remember_me: row.remember_me,
+      user_agent: row.user_agent,
+      revoked_at: row.revoked_at,
+    };
+    joinedUser = {
+      id: row.user_id,
+      auth_subject: row.auth_subject,
+      email: row.email,
+      name: row.name,
+      xp: row.xp,
+      streak: row.streak,
+      best_streak: row.best_streak,
+      last_active: row.last_active,
+      settings: row.settings,
+    };
   }
-  if (!authUser?.id || !authUser?.email) throw Object.assign(new Error('Your session has expired. Sign in again.'), { status: 401 });
+
   let user = null;
-  if (usingCookie && write) {
-    const supplied = request.headers.get('x-kite-csrf') || '';
-    user = await localUser(authUser);
-    const expected = csrfToken(user.id);
-    const a = Buffer.from(supplied); const b = Buffer.from(expected);
-    if (a.length !== b.length || !timingSafeEqual(a, b)) {
-      throw Object.assign(new Error('This request could not be verified. Refresh the page and try again.'), { status: 403 });
+  let refresh = null;
+  if (usingCookie && joinedUser && isTokenFreshlyVerified(suppliedHash)) {
+    user = joinedUser;
+    if (write) {
+      const supplied = request.headers.get('x-kite-csrf') || '';
+      const expected = csrfToken(user.id);
+      const a = Buffer.from(supplied); const b = Buffer.from(expected);
+      if (a.length !== b.length || !timingSafeEqual(a, b)) {
+        throw Object.assign(new Error('This request could not be verified. Refresh the page and try again.'), { status: 403 });
+      }
+    }
+  } else {
+    let authUser;
+    try {
+      authUser = await supabaseAuth('/user', { accessToken });
+      rememberVerifiedToken(suppliedHash, accessToken);
+    } catch (error) {
+      const refreshToken = request.cookies.get(COOKIE_REFRESH)?.value;
+      if (error.status !== 401 || !usingCookie || !refreshToken || !session) throw error;
+      const updated = await supabaseAuth('/token?grant_type=refresh_token', {
+        method: 'POST', data: { refresh_token: refreshToken },
+      });
+      accessToken = updated.access_token || '';
+      const nextRefreshToken = updated.refresh_token || refreshToken;
+      authUser = updated.user || {};
+      if (!accessToken || !authUser.id || !authUser.email) {
+        throw Object.assign(new Error('Your session has expired. Sign in again.'), { status: 401 });
+      }
+      const nextHash = createHash('sha256').update(accessToken).digest('hex');
+      await sql`update auth_sessions set token_hash = ${nextHash},
+        last_seen_at = now(), expires_at = now() + (${session.remember_me ? REMEMBER_DAYS * 86400 : SESSION_HOURS * 3600} * interval '1 second')
+        where id = ${session.id}`;
+      rememberVerifiedToken(nextHash, accessToken);
+      refresh = { accessToken, refreshToken: nextRefreshToken, sessionId: session.id,
+        remember: Boolean(session.remember_me) };
+      requestRefreshes.set(request, refresh);
+    }
+    if (!authUser?.id || !authUser?.email) throw Object.assign(new Error('Your session has expired. Sign in again.'), { status: 401 });
+    if (usingCookie && write) {
+      const supplied = request.headers.get('x-kite-csrf') || '';
+      user = joinedUser && joinedUser.auth_subject === String(authUser.id) ? joinedUser : await localUser(authUser);
+      const expected = csrfToken(user.id);
+      const a = Buffer.from(supplied); const b = Buffer.from(expected);
+      if (a.length !== b.length || !timingSafeEqual(a, b)) {
+        throw Object.assign(new Error('This request could not be verified. Refresh the page and try again.'), { status: 403 });
+      }
+    }
+    if (!user) {
+      user = joinedUser && joinedUser.auth_subject === String(authUser.id) ? joinedUser : await localUser(authUser);
     }
   }
-  if (!user) user = await localUser(authUser);
-  if (usingCookie && session) {
-    await sql`update auth_sessions set last_seen_at = now() where id = ${session.id} and revoked_at is null`;
+
+  if (usingCookie && session && !refresh) {
+    const lastSeenMs = session.last_seen_at ? new Date(session.last_seen_at).getTime() : 0;
+    if (!lastSeenMs || (Date.now() - lastSeenMs) > LAST_SEEN_THROTTLE_MS) {
+      await sql`update auth_sessions set last_seen_at = now() where id = ${session.id} and revoked_at is null`;
+    }
   }
   return { user, accessToken, usingCookie, session, refresh };
 }

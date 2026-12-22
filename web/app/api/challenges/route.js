@@ -11,16 +11,15 @@ export async function GET(request) {
     const auth = hasAuthCredential(request) ? await currentUser(request) : null;
     const user = auth?.user;
     const sql = user ? db() : null;
-    const [premium, lessons, solvedRows] = user
+    const [premium, solvedRows] = user
       ? await Promise.all([
         premiumEntitled(user.id),
-        sql`select id, premium from lessons`,
         sql`select distinct item_id from activity where user_id = ${user.id} and kind = 'challenge'`,
       ])
-      : [false, lessonRows, []];
+      : [false, []];
     const solvedIds = new Set(solvedRows.map((row) => row.item_id));
     const payload = challengeMetadata.map((item) => {
-      const locked = !premium && moduleIsLocked(item.module_id, lessons);
+      const locked = !premium && moduleIsLocked(item.module_id, lessonRows);
       return {
         ...item,
         tests: locked ? [] : (challengeData[item.id]?.tests || []).map(([prelude]) => prelude),
