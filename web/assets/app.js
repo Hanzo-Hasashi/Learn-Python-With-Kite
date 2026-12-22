@@ -172,8 +172,22 @@
       window.kiteRefreshNotifications(doc);
     }
   }
+  var apiCache = {};
+  var apiInFlight = {};
+  var apiCacheTtlMs = 60000;
+  var curriculumPrefetched = false;
+  function clearApiCache() {
+    apiCache = {};
+    apiInFlight = {};
+    curriculumPrefetched = false;
+  }
+  function isCacheableApiGet(path) {
+    if (!path || path.indexOf("preview=1") >= 0) return false;
+    return /^\/api\/(?:modules|lessons|challenges|quizzes|progress|leaderboard|notifications\/updates)(?:\/|\?|$)/.test(path);
+  }
   function clearAuthTokens() {
     authStateVersion += 1;
+    clearApiCache();
     sessionStorage.removeItem(tokenKey);
     sessionStorage.removeItem(refreshKey);
     sessionStorage.removeItem(rememberMeKey);
@@ -464,6 +478,21 @@
     if (logoutInFlight && path !== "/api/auth/logout") {
       return Promise.reject(new Error("Kite is signing you out. Please wait."));
     }
+    var requestMethod = (method || (body ? "POST" : "GET")).toUpperCase();
+    if (requestMethod !== "GET") {
+      clearApiCache();
+    }
+    var cacheable = requestMethod === "GET" && !extraHeaders && isCacheableApiGet(path);
+    var cacheKey = (token() ? "u:" : "g:") + path;
+    if (cacheable) {
+      var cached = apiCache[cacheKey];
+      if (cached && (Date.now() - cached.at) < apiCacheTtlMs) {
+        return Promise.resolve(JSON.parse(cached.raw));
+      }
+      if (apiInFlight[cacheKey]) {
+        return apiInFlight[cacheKey].then(function (raw) { return JSON.parse(raw); });
+      }
+    }
     var sessionIndependentAuth = [
       "/api/auth/login",
       "/api/auth/register",
@@ -500,7 +529,6 @@
           return responseData(response, path);
         });
     }
-    var requestMethod = (method || (body ? "POST" : "GET")).toUpperCase();
     var canReadBeforeAuth = requestMethod === "GET" &&
       !sessionStorage.getItem(tokenKey) && !sessionStorage.getItem(refreshKey);
     // Public curriculum reads can start while a stored session is being restored.
@@ -510,8 +538,29 @@
       (!sessionStorage.getItem(refreshKey) || Boolean(token()));
     var ready = sessionIndependentAuth || canReadBeforeAuth || canReadCurriculumEarly
       ? Promise.resolve() : (authRestoration || Promise.resolve());
-    return ready.catch(function () { return null; })
+    var execPromise = ready.catch(function () { return null; })
       .then(function () { return send(false); });
+    if (!cacheable) return execPromise;
+    var cachedPromise = execPromise.then(function (data) {
+      var raw = JSON.stringify(data);
+      apiCache[cacheKey] = { at: Date.now(), raw: raw };
+      return raw;
+    });
+    apiInFlight[cacheKey] = cachedPromise;
+    cachedPromise.catch(function () {}).finally(function () {
+      if (apiInFlight[cacheKey] === cachedPromise) delete apiInFlight[cacheKey];
+    });
+    return cachedPromise.then(function (raw) { return JSON.parse(raw); });
+  }
+  function prefetchCurriculum() {
+    if (curriculumPrefetched) return;
+    curriculumPrefetched = true;
+    var schedule = window.requestIdleCallback || function (cb) { return window.setTimeout(cb, 220); };
+    schedule(function () {
+      ["/api/modules", "/api/challenges", "/api/quizzes"].forEach(function (endpoint) {
+        api(endpoint).catch(function () {});
+      });
+    });
   }
   function tell(doc, text, isError) {
     var target = doc.getElementById("kite-verification-status") ||
@@ -3194,6 +3243,7 @@
             else scrollHost.appendChild(roadmap);
           }
           if (me) addGuestProgressPrompt(doc, doc.querySelector(".scroll"), true);
+          prefetchCurriculum();
         }).catch(function (error) {
           showHomeUnavailable(doc, error);
         });
@@ -5051,8 +5101,7 @@
         }
         var challenge = item.practice_challenge_id && challengesById[item.practice_challenge_id];
         if (challenge) {
-          actions.appendChild(makeQuizButton(doc,
-            signedIn ? "Coding practice" : "Coding practice · sign in to run", function () {
+          actions.appendChild(makeQuizButton(doc, "Open coding practice", function () {
             sessionStorage.setItem("kite.challengeId", challenge.id);
             navigate("challenge");
           }, false, challenge.locked));
@@ -5216,7 +5265,12 @@
         doc.documentElement.kiteQuizDashboard = true;
       }
       function hydrateQuizDashboard(doc) {
-        Promise.all([api("/api/quizzes"), api("/api/modules"), api("/api/challenges")])
+        var prefetchedCatalog = arguments[1];
+        Promise.all([
+          prefetchedCatalog ? Promise.resolve(prefetchedCatalog) : api("/api/quizzes"),
+          api("/api/modules"),
+          api("/api/challenges")
+        ])
           .then(function (data) {
             renderQuizDashboard(doc, data[0], data[1], data[2]);
           }).catch(function (error) {
@@ -5342,7 +5396,7 @@
           var code = doc.createElement("pre");
           code.className = "kite-quiz-code";
           code.setAttribute("aria-label", "Python code example");
-          code.textContent = question.code;
+          code.appendChild(renderHighlightedPython(doc, question.code));
           questionCard.appendChild(code);
         }
         var choices = doc.createElement("div");
@@ -5488,8 +5542,7 @@
             if (!returnToLessonFromQuiz()) showQuizDashboard(doc);
           }, false, false));
         if (result.practice_challenge_id) {
-          actions.appendChild(makeQuizButton(doc,
-            result.guest ? "Coding practice · sign in to run" : "Open coding practice", function () {
+          actions.appendChild(makeQuizButton(doc, "Open coding practice", function () {
             sessionStorage.setItem("kite.challengeId", result.practice_challenge_id);
             navigate("challenge");
           }, false, false));
@@ -5540,7 +5593,7 @@
           }
           doc.documentElement.kiteQuizCatalog = catalog;
           if (!runQuiz) {
-            hydrateQuizDashboard(doc);
+            hydrateQuizDashboard(doc, catalog);
             return;
           }
           if (selected.locked) throw new Error("This quiz is part of Kite Premium.");
@@ -5579,46 +5632,45 @@
           if (lessonQuizContext) {
             quizPath += "?lesson_id=" + encodeURIComponent(lessonQuizContext.lessonId);
           }
-          return api(quizPath).then(function (quiz) {
-            doc.documentElement.kiteModules = doc.documentElement.kiteModules || [];
-            return api("/api/modules").then(function (modules) {
-              doc.documentElement.kiteModules = modules;
-              var saved = [];
-              for (var answerIndex = 0; answerIndex < quiz.questions.length; answerIndex++) {
-                saved.push(null);
+          return Promise.all([api(quizPath), api("/api/modules")]).then(function (pair) {
+            var quiz = pair[0];
+            var modules = pair[1];
+            doc.documentElement.kiteModules = modules;
+            var saved = [];
+            for (var answerIndex = 0; answerIndex < quiz.questions.length; answerIndex++) {
+              saved.push(null);
+            }
+            var drafts = readQuizDrafts();
+            var storedDraft = drafts[selected.id];
+            var storedAnswers = storedDraft && storedDraft.answers;
+            if (storedDraft && storedDraft.submission_id &&
+                sessionStorage.getItem(pendingQuizSubmissionIdKey) !== storedDraft.submission_id) {
+              sessionStorage.setItem(pendingQuizSubmissionIdKey, storedDraft.submission_id);
+            }
+            if (!Array.isArray(storedAnswers) && sessionDraftAnswers) {
+              try {
+                storedAnswers = JSON.parse(sessionDraftAnswers);
+              } catch (error) {
+                console.error("Could not restore saved quiz answers.", error);
               }
-              var drafts = readQuizDrafts();
-              var storedDraft = drafts[selected.id];
-              var storedAnswers = storedDraft && storedDraft.answers;
-              if (storedDraft && storedDraft.submission_id &&
-                  sessionStorage.getItem(pendingQuizSubmissionIdKey) !== storedDraft.submission_id) {
-                sessionStorage.setItem(pendingQuizSubmissionIdKey, storedDraft.submission_id);
-              }
-              if (!Array.isArray(storedAnswers) && sessionDraftAnswers) {
-                try {
-                  storedAnswers = JSON.parse(sessionDraftAnswers);
-                } catch (error) {
-                  console.error("Could not restore saved quiz answers.", error);
-                }
-              }
-              if (Array.isArray(storedAnswers) && storedAnswers.length === quiz.questions.length &&
-                  storedAnswers.every(function (answer, index) {
-                    return answer === null || (Number.isInteger(answer) &&
-                      answer >= 0 && answer < quiz.questions[index].options.length);
-                  })) saved = storedAnswers;
-              else if (storedAnswers) {
-                console.warn("An unfinished quiz draft no longer matches the current assessment.");
-                removeQuizDraft(selected.id);
-              }
-              var savedIndex = Number(storedDraft ? storedDraft.index : sessionDraftIndex);
-              if (!Number.isInteger(savedIndex) || savedIndex < 0 || savedIndex >= quiz.questions.length) savedIndex = 0;
-              var state = {
-                id: quiz.id, title: quiz.title, questions: quiz.questions, answers: saved,
-                index: savedIndex, quiz: quiz
-              };
-              doc.documentElement.kiteQuizState = state;
-              renderQuizQuestionOrResult(doc, state);
-            });
+            }
+            if (Array.isArray(storedAnswers) && storedAnswers.length === quiz.questions.length &&
+                storedAnswers.every(function (answer, index) {
+                  return answer === null || (Number.isInteger(answer) &&
+                    answer >= 0 && answer < quiz.questions[index].options.length);
+                })) saved = storedAnswers;
+            else if (storedAnswers) {
+              console.warn("An unfinished quiz draft no longer matches the current assessment.");
+              removeQuizDraft(selected.id);
+            }
+            var savedIndex = Number(storedDraft ? storedDraft.index : sessionDraftIndex);
+            if (!Number.isInteger(savedIndex) || savedIndex < 0 || savedIndex >= quiz.questions.length) savedIndex = 0;
+            var state = {
+              id: quiz.id, title: quiz.title, questions: quiz.questions, answers: saved,
+              index: savedIndex, quiz: quiz
+            };
+            doc.documentElement.kiteQuizState = state;
+            renderQuizQuestionOrResult(doc, state);
           });
         }).catch(function (error) {
           var picker = doc.getElementById("kite-quiz-select");
@@ -7451,6 +7503,8 @@
     var playgroundEnhancedEarly = route === "playground";
     if (route.indexOf("access_token=") === 0 || route.indexOf("error=") === 0) route = "launch";
     if (route === "challenge") {
+      ensureChallengeStyles(doc);
+      prepareChallengeActions(doc);
       warmPythonRuntime();
       hydrateChallenge(doc);
     }

@@ -23,18 +23,25 @@ export function proxy(request) {
     return Response.json({ detail: 'This request origin is not allowed.' }, { status: 403,
       headers: { 'Cache-Control': 'private, no-store', 'X-Kite-Request-ID': requestId } });
   }
+  const isPublicCurriculumGet = request.method === 'GET'
+    && !request.headers.get('authorization')
+    && !request.headers.get('cookie')?.includes('kite_access=')
+    && !request.headers.get('cookie')?.includes('kite_refresh=')
+    && /^\/api\/(?:modules|lessons|challenges|quizzes)(?:\/|$)/.test(request.nextUrl.pathname);
   const headers = new Headers({
     'Access-Control-Allow-Methods': ALLOW_METHODS,
     'Access-Control-Allow-Headers': ALLOW_HEADERS,
     'Access-Control-Max-Age': '600',
     'Access-Control-Expose-Headers': 'X-Kite-Request-ID, X-Kite-Entitlement',
-    'Cache-Control': 'private, no-store',
     'X-Kite-Request-ID': requestId,
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'X-Frame-Options': 'DENY',
     Vary: 'Origin',
   });
+  if (!isPublicCurriculumGet) {
+    headers.set('Cache-Control', 'private, no-store');
+  }
   if (process.env.VERCEL || process.env.VERCEL_ENV) {
     headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
   }

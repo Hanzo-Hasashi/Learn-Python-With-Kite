@@ -107,16 +107,17 @@
   box-shadow: inset 3px 0 0 var(--kp-cobalt), var(--kp-shadow-sm) !important;
 }
 
-/* Global Screen Canvas & Typography Refinement */
-body[data-kite-screen]:not([data-kite-screen="launch"]) {
+/* Global Screen Canvas & Typography Refinement (Preserve dark IDE palette on challenge & playground) */
+body[data-kite-screen]:not([data-kite-screen="launch"]):not([data-kite-screen="challenge"]):not([data-kite-screen="playground"]) {
   background: var(--kp-canvas);
   color: var(--kp-ink);
   font-family: var(--kp-font-body);
   -webkit-font-smoothing: antialiased;
 }
 
-body[data-kite-screen]:not([data-kite-screen="launch"]) .phone {
+body[data-kite-screen]:not([data-kite-screen="launch"]):not([data-kite-screen="challenge"]):not([data-kite-screen="playground"]) .phone {
   background: var(--kp-canvas);
+  color: var(--kp-ink);
 }
 
 body[data-kite-screen]:not([data-kite-screen="launch"]) h1,
@@ -368,17 +369,32 @@ body[data-kite-screen="home"] .lc:not(.kite-guest-progress) {
   font-weight: 600;
 }
 
-/* Quick Access Tiles on Home */
+/* Quick Access Tiles on Home — High-Contrast Light & Dark Mode */
 body[data-kite-screen="home"] .qa {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)) !important;
   gap: 12px !important;
 }
 
+@media (max-width: 480px) {
+  body[data-kite-screen="home"] .qa {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+}
+
 body[data-kite-screen="home"] .tile {
-  padding: 14px 10px !important;
+  padding: 15px 12px !important;
+  min-height: 108px;
   border-radius: 18px;
   background: var(--kp-surface);
+  color: var(--kp-ink) !important;
   border: 1px solid var(--kp-hairline);
   box-shadow: var(--kp-shadow-sm);
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  gap: 10px !important;
+  justify-content: center;
   transition: transform 0.16s var(--kp-ease), box-shadow 0.16s var(--kp-ease), border-color 0.16s ease;
 }
 
@@ -387,6 +403,61 @@ body[data-kite-screen="home"] .tile:hover {
   border-color: var(--kp-cobalt);
   box-shadow: var(--kp-shadow-md);
 }
+
+body[data-kite-screen="home"] .ico {
+  width: 50px !important;
+  height: 50px !important;
+  max-width: 50px !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+}
+
+body[data-kite-screen="home"] .ico.a {
+  background: #fff2d6 !important;
+  color: #9a4a00 !important;
+}
+body[data-kite-screen="home"] .ico.b {
+  background: #e8f0ff !important;
+  color: #1752d6 !important;
+}
+body[data-kite-screen="home"] .ico.e {
+  background: #e3f7ee !important;
+  color: #0d7a49 !important;
+}
+body[data-kite-screen="home"] .ico.c {
+  background: #fff1cc !important;
+  color: #9a4a00 !important;
+}
+body[data-kite-screen="home"] .ico.d {
+  background: #e6efff !important;
+  color: #1648b8 !important;
+}
+
+body[data-kite-screen="home"] .ico svg {
+  width: 24px;
+  height: 24px;
+}
+
+body[data-kite-screen="home"] .ico.a svg path { fill: currentColor; stroke: currentColor; }
+body[data-kite-screen="home"] .ico.b svg { stroke: currentColor; }
+body[data-kite-screen="home"] .ico.e svg { stroke: currentColor; }
+body[data-kite-screen="home"] .ico.c svg circle,
+body[data-kite-screen="home"] .ico.c svg path:first-of-type { fill: currentColor; }
+body[data-kite-screen="home"] .ico.d svg circle { fill: currentColor; stroke: currentColor; }
+body[data-kite-screen="home"] .ico.d svg path { stroke: currentColor; }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body[data-kite-screen="home"] .ico.a { background: rgba(245, 158, 11, 0.2) !important; color: #ffcb6b !important; }
+  :root:not([data-theme="light"]) body[data-kite-screen="home"] .ico.b { background: rgba(59, 130, 246, 0.22) !important; color: #8cc2ff !important; }
+  :root:not([data-theme="light"]) body[data-kite-screen="home"] .ico.e { background: rgba(16, 185, 129, 0.2) !important; color: #5eead4 !important; }
+  :root:not([data-theme="light"]) body[data-kite-screen="home"] .ico.c { background: rgba(245, 158, 11, 0.2) !important; color: #ffd166 !important; }
+  :root:not([data-theme="light"]) body[data-kite-screen="home"] .ico.d { background: rgba(96, 165, 250, 0.22) !important; color: #93c5fd !important; }
+}
+:root[data-theme="dark"] body[data-kite-screen="home"] .ico.a { background: rgba(245, 158, 11, 0.2) !important; color: #ffcb6b !important; }
+:root[data-theme="dark"] body[data-kite-screen="home"] .ico.b { background: rgba(59, 130, 246, 0.22) !important; color: #8cc2ff !important; }
+:root[data-theme="dark"] body[data-kite-screen="home"] .ico.e { background: rgba(16, 185, 129, 0.2) !important; color: #5eead4 !important; }
+:root[data-theme="dark"] body[data-kite-screen="home"] .ico.c { background: rgba(245, 158, 11, 0.2) !important; color: #ffd166 !important; }
+:root[data-theme="dark"] body[data-kite-screen="home"] .ico.d { background: rgba(96, 165, 250, 0.22) !important; color: #93c5fd !important; }
 
 /* =========================================================
    LEARNING PATH & STAGE FILTERS
@@ -888,6 +959,145 @@ body[data-kite-screen="lesson"] .tabs button[aria-selected="true"] {
 .kp-btn-secondary:hover {
   border-color: var(--kp-cobalt);
   color: var(--kp-cobalt);
+}
+
+/* =========================================================
+   CHALLENGE ARENA & PYTHON PLAYGROUND (DARK IDE PALETTE)
+   ========================================================= */
+body[data-kite-screen="challenge"],
+body[data-kite-screen="playground"] {
+  background: #060d1f !important;
+  color: #eef4ff !important;
+  font-family: var(--kp-font-body);
+  -webkit-font-smoothing: antialiased;
+  color-scheme: dark;
+}
+
+body[data-kite-screen="challenge"] .phone,
+body[data-kite-screen="playground"] .phone {
+  background: #09132b !important;
+  color: #eef4ff !important;
+}
+
+body[data-kite-screen="challenge"] .top,
+body[data-kite-screen="playground"] .top {
+  background: #0b1631 !important;
+  color: #eef4ff !important;
+  border-bottom: 1px solid rgba(132, 168, 232, 0.2) !important;
+}
+
+body[data-kite-screen="challenge"] .top button,
+body[data-kite-screen="challenge"] .top .ib,
+body[data-kite-screen="playground"] .top .btn {
+  color: #eef4ff !important;
+}
+
+body[data-kite-screen="playground"] .btn {
+  background: #132347 !important;
+  border-color: rgba(132, 168, 232, 0.28) !important;
+  color: #eef4ff !important;
+}
+
+body[data-kite-screen="playground"] .btn:hover:not(:disabled) {
+  background: #1b3161 !important;
+  border-color: #6ea8ff !important;
+}
+
+body[data-kite-screen="playground"] .btn.run {
+  background: linear-gradient(120deg, #2563eb, #1752d6) !important;
+  border-color: #3b82f6 !important;
+  color: #ffffff !important;
+}
+
+body[data-kite-screen="playground"] .ed,
+body[data-kite-screen="playground"] .op {
+  background: #0d1935 !important;
+  border-color: rgba(132, 168, 232, 0.22) !important;
+}
+
+body[data-kite-screen="challenge"] .kite-content-picker {
+  border-radius: 16px;
+  padding: 12px 14px !important;
+  background: #0e1b38 !important;
+  border: 1px solid rgba(132, 168, 232, 0.22) !important;
+}
+
+body[data-kite-screen="challenge"] .kite-content-picker select {
+  background: #081227 !important;
+  color: #eef4ff !important;
+  border: 1px solid rgba(132, 168, 232, 0.32) !important;
+}
+
+body[data-kite-screen="challenge"] .kite-challenge-toolbar {
+  background: #0e1c3a !important;
+  border-color: rgba(132, 168, 232, 0.24) !important;
+}
+
+body[data-kite-screen="challenge"] #q.card {
+  border-color: rgba(132, 168, 232, 0.28) !important;
+}
+
+/* =========================================================
+   QUIZZES, LEADERBOARD, PROGRESS, PROFILE & UTILITY SCREENS
+   ========================================================= */
+body[data-kite-screen="quiz"] .kite-assessment-hero {
+  border-radius: 22px !important;
+  background: linear-gradient(135deg, #0d2354 0%, #1648b8 62%, #1d64de 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: var(--kp-shadow-lg) !important;
+}
+
+body[data-kite-screen="quiz"] .kite-assessment-hero h2,
+body[data-kite-screen="quiz"] .kite-assessment-hero p {
+  color: #ffffff !important;
+}
+
+body[data-kite-screen="quiz"] .kite-assessment-hero p {
+  opacity: 0.9;
+}
+
+body[data-kite-screen="quiz"] .kite-assessment-hero .kite-assessment-stat {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+body[data-kite-screen="quiz"] .kite-assessment-hero .kite-assessment-stat b,
+body[data-kite-screen="quiz"] .kite-assessment-hero .kite-assessment-stat span {
+  color: #ffffff !important;
+}
+
+body[data-kite-screen="quiz"] .kite-assessment-card,
+body[data-kite-screen="quiz"] .kite-quiz-question-card,
+body[data-kite-screen="quiz"] .kite-quiz-result-hero {
+  background: var(--kp-surface) !important;
+  border-color: var(--kp-hairline) !important;
+  box-shadow: var(--kp-shadow-sm) !important;
+}
+
+body[data-kite-screen="leaderboard"] .r,
+body[data-kite-screen="progress"] .card,
+body[data-kite-screen="progress"] .ach-hero,
+body[data-kite-screen="profile"] .who,
+body[data-kite-screen="profile"] .stats > div,
+body[data-kite-screen="profile"] .menu,
+body[data-kite-screen="preferences"] .grp,
+body[data-kite-screen="notifications"] .n,
+body[data-kite-screen="about"] .meta,
+body[data-kite-screen="about"] .lb {
+  background: var(--kp-surface);
+  border-color: var(--kp-hairline);
+  box-shadow: var(--kp-shadow-sm);
+}
+
+body[data-kite-screen="leaderboard"] .tabs button[aria-selected="true"] {
+  background: var(--kp-cobalt) !important;
+  color: #ffffff !important;
+}
+
+body[data-kite-screen="profile"] .menu button,
+body[data-kite-screen="preferences"] .row {
+  color: var(--kp-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {

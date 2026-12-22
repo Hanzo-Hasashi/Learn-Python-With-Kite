@@ -24,24 +24,22 @@ export async function GET(request) {
   try {
     const user = auth?.user;
     const sql = user ? db() : null;
-    const lessons = user ? await sql`select id, premium from lessons` : lessonRows;
-    const entitled = user ? await premiumEntitled(user.id) : false;
-    let resultByQuiz = {};
-    let attemptCounts = {};
-    const recentByQuiz = {};
-    if (user) {
-      const [results, counts, recent] = await Promise.all([
+    const [lessons, entitled, results, counts, recent] = user
+      ? await Promise.all([
+        sql`select id, premium from lessons`,
+        premiumEntitled(user.id),
         sql`select quiz_id, best_score, total_questions, updated_at from quiz_results where user_id = ${user.id}`,
         sql`select quiz_id, count(*)::int as count from quiz_attempts where user_id = ${user.id} group by quiz_id`,
         sql`select quiz_id, score, total_questions, percentage, passed, created_at, feedback_json
             from quiz_attempts where user_id = ${user.id} order by created_at desc, id desc limit 250`,
-      ]);
-      resultByQuiz = Object.fromEntries(results.map((item) => [item.quiz_id, item]));
-      attemptCounts = Object.fromEntries(counts.map((item) => [item.quiz_id, Number(item.count)]));
-      for (const item of recent) {
-        const array = recentByQuiz[item.quiz_id] || (recentByQuiz[item.quiz_id] = []);
-        if (array.length < 5) array.push(item);
-      }
+      ])
+      : [lessonRows, false, [], [], []];
+    const resultByQuiz = Object.fromEntries(results.map((item) => [item.quiz_id, item]));
+    const attemptCounts = Object.fromEntries(counts.map((item) => [item.quiz_id, Number(item.count)]));
+    const recentByQuiz = {};
+    for (const item of recent) {
+      const array = recentByQuiz[item.quiz_id] || (recentByQuiz[item.quiz_id] = []);
+      if (array.length < 5) array.push(item);
     }
     const payload = catalog.map((item) => {
       const locked = moduleIsLocked(item.module_id, lessons) && !entitled;
@@ -62,7 +60,11 @@ export async function GET(request) {
         feedback: typeof attempt.feedback_json === 'string' ? JSON.parse(attempt.feedback_json) : attempt.feedback_json })),
       };
     });
-    const response = Response.json(payload, { headers: { 'Cache-Control': 'private, no-store' } });
+    const response = Response.json(payload, {
+      headers: {
+        'Cache-Control': user ? 'private, no-store' : 'public, max-age=60, stale-while-revalidate=300',
+      },
+    });
     return applyAuthRefresh(request, response, auth);
   } catch (error) {
     if (hasAuthCredential(request) && error?.status) return authError(error, request);

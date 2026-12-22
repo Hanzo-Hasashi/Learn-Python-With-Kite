@@ -186,3 +186,34 @@ test('flagship design system, 4-stage Python roadmap, and interactive Lesson Stu
   assert.match(app, /Peek expected output/);
   assert.match(app, /kp-deep-dive/);
 });
+
+test('single-UI zero-FOUC rendering, contrast safety, Quick Access routes, and fast API caching are enforced', async () => {
+  const premiumCss = await readFile(new URL('../web/assets/kite-premium.css', import.meta.url), 'utf8');
+  const docs = routeDocuments();
+
+  // Synchronous CSS injection eliminates FOUC & extra CSS network round-trips per route
+  assert.match(shell, /function getPremiumCss\(\)/);
+  assert.match(shell, /var prem=getPremiumCss\(\)/);
+  assert.match(shell, /navigateTo\(r,false,r==="quiz"&&cur!=="lesson"\)/);
+
+  // Legacy prototype scripts must not render fake UIs or intercept challenge keys inside iframe
+  assert.match(docs.notifications, /if\(window===parent\)draw\(\)/);
+  assert.match(docs.progress, /if\(window===parent\)show\(initTab\)/);
+  assert.match(docs.challenge, /if\(window===parent\)\{\n\$\("run"\)\.onclick=check;/);
+  assert.match(docs.quiz, /id="pb" style="display:none"/);
+  assert.match(docs.quiz, /id="ft" style="display:none"/);
+
+  // Home Quick Access includes Playground + Challenges + Quizzes + Leaderboard + Profile
+  assert.match(docs.home, /data-t="Playground"/);
+  assert.match(docs.home, /"Playground":"playground"/);
+
+  // Challenge & Playground permanent dark IDE screens are excluded from light canvas override
+  assert.match(premiumCss, /body\[data-kite-screen\]:not\(\[data-kite-screen="launch"\]\):not\(\[data-kite-screen="challenge"\]\):not\(\[data-kite-screen="playground"\]\)/);
+
+  // Client-side API caching, deduplication, invalidation, idle prefetch, and synchronous Challenge prep
+  assert.match(app, /function clearApiCache\(\)/);
+  assert.match(app, /function isCacheableApiGet\(path\)/);
+  assert.match(app, /function prefetchCurriculum\(\)/);
+  assert.match(app, /if \(route === "challenge"\) \{\s*ensureChallengeStyles\(doc\);\s*prepareChallengeActions\(doc\);/);
+  assert.doesNotMatch(app, /Coding practice · sign in to run/);
+});

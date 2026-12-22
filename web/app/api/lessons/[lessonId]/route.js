@@ -16,11 +16,13 @@ export async function GET(request, { params }) {
       && requestUrl.searchParams.get('preview') === '1';
     const auth = hasAuthCredential(request) ? await currentUser(request) : null;
     const user = auth?.user || null;
-    const premiumAccess = user ? await premiumEntitled(user.id) : false;
-    const rows = user
-      ? await db()`select id, title, description, content, order_num, premium, xp_reward
-                  from lessons where id = ${lessonId} limit 1`
-      : lessonRows.filter((item) => item.id === lessonId).slice(0, 1);
+    const [premiumAccess, rows] = user
+      ? await Promise.all([
+        premiumEntitled(user.id),
+        db()`select id, title, description, content, order_num, premium, xp_reward
+             from lessons where id = ${lessonId} limit 1`,
+      ])
+      : [false, lessonRows.filter((item) => item.id === lessonId).slice(0, 1)];
     const lesson = rows[0];
     if (!lesson) return authJsonError(request, 404, 'Lesson not found.');
     const previewOnly = PAYMENTS_ENABLED && Boolean(lesson.premium && !premiumAccess && localPreview);
@@ -40,7 +42,11 @@ export async function GET(request, { params }) {
       module_lesson_order: moduleLessonOrder,
       xp_reward: lesson.xp_reward,
       preview_only: previewOnly,
-    }, { headers: { 'Cache-Control': 'private, no-store' } });
+    }, {
+      headers: {
+        'Cache-Control': user ? 'private, no-store' : 'public, max-age=60, stale-while-revalidate=300',
+      },
+    });
     return applyAuthRefresh(request, response, auth);
   } catch (error) {
     if (hasAuthCredential(request) && error?.status) return authError(error, request);

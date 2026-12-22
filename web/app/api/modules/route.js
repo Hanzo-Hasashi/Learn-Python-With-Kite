@@ -14,17 +14,17 @@ export async function GET(request) {
     const auth = hasAuthCredential(request) ? await currentUser(request) : null;
     const user = auth?.user;
     const sql = user ? db() : null;
-    const rows = user ? await sql`select id, title, description, order_num, premium
-                                  from lessons order by order_num`
-      : lessonRows;
-    const progressRows = user ? await sql`select lesson_id, completed from lesson_progress where user_id = ${user.id}` : [];
+    const [rows, progressRows, premium, quizResults, attempts] = user
+      ? await Promise.all([
+        sql`select id, title, description, order_num, premium from lessons order by order_num`,
+        sql`select lesson_id, completed from lesson_progress where user_id = ${user.id}`,
+        premiumEntitled(user.id),
+        sql`select quiz_id, best_score, total_questions from quiz_results where user_id = ${user.id}`,
+        sql`select quiz_id, count(*)::int as count from quiz_attempts where user_id = ${user.id} group by quiz_id`,
+      ])
+      : [lessonRows, [], false, [], []];
     const progress = Object.fromEntries(progressRows.map((item) => [item.lesson_id, item]));
-    const premium = user ? await premiumEntitled(user.id) : false;
     const lessons = rows.map((row) => lessonPayload(row, progress, premium));
-    const [quizResults, attempts] = user ? await Promise.all([
-      sql`select quiz_id, best_score, total_questions from quiz_results where user_id = ${user.id}`,
-      sql`select quiz_id, count(*)::int as count from quiz_attempts where user_id = ${user.id} group by quiz_id`,
-    ]) : [[], []];
     const resultById = Object.fromEntries(quizResults.map((item) => [item.quiz_id, item]));
     const attemptCounts = Object.fromEntries(attempts.map((item) => [item.quiz_id, Number(item.count)]));
     const quizzes = [...quizMetadata, ...lessonOnlyQuizMetadata];
@@ -62,7 +62,11 @@ export async function GET(request) {
         challenges: moduleChallenges.map((item) => ({ ...item, locked })),
       };
     });
-    const response = Response.json(result, { headers: { 'Cache-Control': 'private, no-store' } });
+    const response = Response.json(result, {
+      headers: {
+        'Cache-Control': user ? 'private, no-store' : 'public, max-age=60, stale-while-revalidate=300',
+      },
+    });
     return applyAuthRefresh(request, response, auth);
   } catch (error) {
     if (hasAuthCredential(request) && error?.status) return authError(error, request);
