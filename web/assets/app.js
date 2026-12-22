@@ -6429,12 +6429,9 @@
           if (right.percentage === null && left.percentage !== null) return -1;
           return (left.percentage || 0) - (right.percentage || 0);
         }).slice(0, 5);
-        var quizMasterEarned = Object.keys(quizHistories).some(function (id) {
-          return quizHistories[id].some(function (attempt) { return attempt.percentage >= 80; });
-        });
         var achievements = [
-          { id: "first-lesson", name: "First Lesson", description: "Complete a lesson.", earned: completed.length > 0 },
-          { id: "quiz-master", name: "Quiz Master", description: "Score at least 80% on a quiz.", earned: quizMasterEarned },
+          { id: "first-lesson", name: "First Lesson", description: "Complete a lesson.", earned: false },
+          { id: "quiz-master", name: "Quiz Master", description: "Score at least 80% on a quiz.", earned: false },
           { id: "coding-star", name: "Coding Star", description: "Pass a coding challenge.", earned: false },
           { id: "python-pro", name: "Python Pro", description: "Complete every published lesson and challenge.", earned: false },
           { id: "12-day-streak", name: "12-Day Streak", description: "Maintain a 12-day learning streak.", earned: false },
@@ -6442,8 +6439,7 @@
           { id: "top-10", name: "Top 10", description: "Rank in the top ten for weekly XP.", earned: false },
           { id: "certified", name: "Certified", description: "Pass the comprehensive final assessment.", earned: false }
         ];
-        var earned = achievements.filter(function (item) { return item.earned; })
-          .map(function (item) { return item.name; });
+        var earned = [];
         var totalQuizzes = availableQuizzes.length;
         var totalChallenges = modules.reduce(function (total, module) {
           return total + (module.challenges || []).filter(function (challenge) {
@@ -6558,6 +6554,9 @@
 
       function achievementProgressInfo(data, id) {
         if (!data) return null;
+        if (data.guest) {
+          return { current: 0, target: 1, label: "Sign in to unlock and save trophies" };
+        }
         if (id === "first-lesson") {
           var doneL = (data.completed_lessons || []).length;
           return { current: Math.min(doneL, 1), target: 1, label: Math.min(doneL, 1) + " / 1 lesson completed" };
@@ -6568,7 +6567,7 @@
           return { current: Math.min(bestQ, 80), target: 80, label: "Best avg: " + bestQ + "% (goal: 80%)" };
         }
         if (id === "coding-star") {
-          var solvedC = Number(data.challenge_count || 0) + (data.guest ? readGuestSolvedChallenges().length : 0);
+          var solvedC = Number(data.challenge_count || 0);
           return { current: Math.min(solvedC, 1), target: 1, label: Math.min(solvedC, 1) + " / 1 challenge passed" };
         }
         if (id === "python-pro") {
@@ -6578,14 +6577,11 @@
           return tot ? { current: Math.min(cur, tot), target: tot, label: dl + "/" + tl + " lessons · " + dc + "/" + tc + " challenges" } : null;
         }
         if (id === "12-day-streak") {
-          if (data.guest) return { current: 0, target: 12, label: "Sign in to track your daily streak" };
           var st = Math.max(Number(data.streak || 0), 0);
           return { current: Math.min(st, 12), target: 12, label: st + " / 12 day streak" };
         }
         if (id === "bug-hunter") {
-          return data.guest
-            ? { current: 0, target: 10, label: "Sign in to track fixed Playground errors" }
-            : { current: 0, target: 10, label: "Fix 10 errors in the Python Playground" };
+          return { current: 0, target: 10, label: "Fix 10 errors in the Python Playground" };
         }
         if (id === "top-10") {
           return { current: 0, target: 1, label: "Finish in the weekly Leaderboard top 10" };
@@ -6597,11 +6593,20 @@
       }
       function applyProgressView(doc, data) {
         if (!doc || !data) return;
+        var pnHost = doc.getElementById("pn");
+        if (pnHost && !pnHost.children.length && doc.defaultView &&
+            typeof doc.defaultView.kiteShowProgressTab === "function") {
+          doc.documentElement.kiteProgressData = data;
+          doc.defaultView.kiteProgressData = data;
+          doc.defaultView.kiteShowProgressTab();
+          return;
+        }
         var percent = Number(data.completion_percent) || 0;
         var catalog = Array.isArray(data.achievement_catalog) ? data.achievement_catalog : [];
         var names = catalog.map(function (item) { return item.name; });
         var achievementPreview = isAchievementPreview();
-        var earnedNames = achievementPreview ? names : (Array.isArray(data.achievements) ? data.achievements : []);
+        var earnedNames = achievementPreview ? names
+          : (data.guest ? [] : (Array.isArray(data.achievements) ? data.achievements : []));
         var earned = new Set(earnedNames);
         var activeTab = doc.documentElement.dataset.kiteProgressTab || "progress";
         doc.documentElement.dataset.kiteAchievements = JSON.stringify(earnedNames);
@@ -6637,7 +6642,7 @@
           var index = Number(badge.getAttribute("data-b"));
           var item = catalog[index];
           var name = (item && item.name) || names[index];
-          var on = earned.has(name) || Boolean(item && item.earned);
+          var on = !data.guest && (earned.has(name) || Boolean(item && item.earned)) || achievementPreview;
           badge.classList.toggle("off", !on);
           badge.classList.toggle("earned", on);
           badge.style.opacity = "";
@@ -6667,18 +6672,26 @@
             " badges shown as earned. Your progress is unchanged.";
         } else if (summary) {
           summary.textContent = data.guest
-            ? earnedNames.length + " of " + data.total_achievements +
-              " badges earned from progress saved on this device."
+            ? "0 of " + data.total_achievements +
+              " trophies earned. Sign in to unlock and save trophies."
             : earnedNames.length + " of " + data.total_achievements +
               " badges earned. Tap a badge to see how to earn it.";
         }
         var guestNote = doc.getElementById("kite-guest-progress-note");
         if (data.guest && summary && !guestNote) {
-          guestNote = doc.createElement("p");
+          guestNote = doc.createElement("div");
           guestNote.id = "kite-guest-progress-note";
           guestNote.className = "sub";
-          guestNote.style.cssText = "margin:6px 0 0;color:var(--mut);font-size:12.5px;line-height:1.45";
-          guestNote.textContent = "Guest lesson, quiz, and challenge attempts are stored on this device. Streak and ranking trophies require sign-in.";
+          guestNote.style.cssText = "margin:10px 0 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;color:var(--mut);font-size:12.5px;line-height:1.45";
+          var noteCopy = doc.createElement("span");
+          noteCopy.textContent = "Trophies, streaks, and XP rankings are only awarded to signed-in accounts. Sign in to import your progress and unlock trophies.";
+          var noteBtn = doc.createElement("button");
+          noteBtn.type = "button";
+          noteBtn.className = "go";
+          noteBtn.style.cssText = "min-height:38px;padding:0 14px;border:0;border-radius:10px;background:var(--blue-fill,var(--blue));color:#fff;font:700 13px system-ui,sans-serif;cursor:pointer";
+          noteBtn.textContent = "Sign in to unlock trophies";
+          noteBtn.addEventListener("click", function () { signInForRoute("progress"); });
+          guestNote.append(noteCopy, noteBtn);
           summary.parentNode.insertBefore(guestNote, summary.nextSibling);
         } else if (!data.guest && guestNote) {
           guestNote.remove();
@@ -6811,14 +6824,6 @@
           if (data.guest) {
             var guestSolved = readGuestSolvedChallenges();
             data.challenge_count = guestSolved.length;
-            if (guestSolved.length > 0 && Array.isArray(data.achievement_catalog)) {
-              var star = data.achievement_catalog.find(function (item) { return item.id === "coding-star"; });
-              if (star && !star.earned) {
-                star.earned = true;
-                if (data.achievements.indexOf(star.name) < 0) data.achievements.push(star.name);
-                data.achievement_count = data.achievements.length;
-              }
-            }
           }
           applyProgressView(doc, data);
         }).catch(function (error) {
@@ -7280,11 +7285,25 @@
           if (panelType === "achievements") {
             var summary = sheet.querySelector(".sub");
             var chips = sheet.querySelector(".chips");
-            if (summary) summary.textContent = data.achievement_count + " of " +
-              data.total_achievements + " badges earned";
+            if (summary) {
+              summary.textContent = data.guest
+                ? "Sign in to unlock and save trophies (0 of " + data.total_achievements + " earned)"
+                : data.achievement_count + " of " + data.total_achievements + " badges earned";
+            }
             if (chips) {
               chips.textContent = "";
-              if (!data.achievements.length) {
+              if (data.guest) {
+                var guestMsg = doc.createElement("p");
+                guestMsg.style.cssText = "margin:4px 0 12px;color:var(--mut);font-size:14px;width:100%";
+                guestMsg.textContent = "Trophies are only awarded to signed-in accounts. Sign in to save your progress and start unlocking badges.";
+                var guestCta = doc.createElement("button");
+                guestCta.type = "button";
+                guestCta.className = "bt p";
+                guestCta.style.cssText = "min-height:42px;padding:0 16px;border:0;border-radius:11px;background:var(--blue-fill,var(--blue));color:#fff;font:700 13.5px system-ui,sans-serif;cursor:pointer";
+                guestCta.textContent = "Sign in to unlock trophies";
+                guestCta.addEventListener("click", function () { signInForRoute("profile"); });
+                chips.append(guestMsg, guestCta);
+              } else if (!data.achievements.length) {
                 var emptyAch = doc.createElement("p");
                 emptyAch.style.cssText = "margin:4px 0 0;color:var(--mut);font-size:14px";
                 emptyAch.textContent = "No trophies earned yet. Complete a lesson or coding challenge to unlock your first badge!";
@@ -8191,8 +8210,21 @@
             setText(doc, "#wt", result.guest ? "Challenge passed!" : "Challenge complete!");
             setText(doc, "#wp", result.guest ? "Guest attempt · 0 XP" : (result.xp_awarded ? "+" + result.xp_awarded + " XP" : "Solved!"));
             setText(doc, "#wtot", result.guest
-              ? "Sign in later to save challenge progress and earn XP."
+              ? "Sign in to earn XP, save your progress, and unlock trophies."
               : "Total: " + result.total_xp + " XP");
+            var winTrophiesBtn = doc.getElementById("win-trophies");
+            if (winTrophiesBtn) {
+              winTrophiesBtn.textContent = result.guest ? "Sign in for XP & trophies" : "View trophies";
+              winTrophiesBtn.onclick = function () {
+                var winEl = doc.getElementById("win");
+                if (winEl) {
+                  winEl.classList.remove("on");
+                  winEl.setAttribute("aria-hidden", "true");
+                }
+                if (result.guest) signInForRoute("challenge");
+                else navigate("progress");
+              };
+            }
             var win = doc.getElementById("win");
             if (win) {
               win.setAttribute("aria-hidden", "false");

@@ -216,4 +216,12 @@ test('single-UI zero-FOUC rendering, contrast safety, Quick Access routes, and f
   assert.match(app, /function prefetchCurriculum\(\)/);
   assert.match(app, /if \(route === "challenge"\) \{\s*ensureChallengeStyles\(doc\);\s*prepareChallengeActions\(doc\);/);
   assert.doesNotMatch(app, /Coding practice · sign in to run/);
+
+  // Trophies require sign-in (guests earn 0 trophies locally) and Progress mounts cleanly on data arrival
+  assert.match(docs.progress, /window\.kiteShowProgressTab=function/);
+  assert.match(app, /typeof doc\.defaultView\.kiteShowProgressTab === "function"/);
+  assert.match(app, /id: "first-lesson", name: "First Lesson", description: "Complete a lesson\.", earned: false/);
+  assert.match(app, /id: "quiz-master", name: "Quiz Master", description: "Score at least 80% on a quiz\.", earned: false/);
+  assert.match(app, /Sign in to unlock trophies/);
+  assert.match(app, /Sign in for XP & trophies/);
 });
