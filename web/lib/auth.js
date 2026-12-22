@@ -122,12 +122,35 @@ export async function localUser(authUser) {
                                 0, 0, 0, '{}', 0, now())
                         returning id, auth_subject, email, name, xp, streak, best_streak, last_active, settings`;
   } else {
-    const name = (metadata.full_name || metadata.name || metadata.given_name) ? displayName : user.name;
-    [user] = await sql`update users set auth_subject = ${subject}, email = ${email}, name = ${name}
-                        where id = ${user.id}
-                        returning id, auth_subject, email, name, xp, streak, best_streak, last_active, settings`;
+    const nextName = user.name && user.name.trim() ? user.name : displayName;
+    if (user.auth_subject !== subject || user.email !== email || user.name !== nextName) {
+      [user] = await sql`update users set auth_subject = ${subject}, email = ${email}, name = ${nextName}
+                          where id = ${user.id}
+                          returning id, auth_subject, email, name, xp, streak, best_streak, last_active, settings`;
+    }
   }
   return user;
+}
+
+export async function verifyPassword(email, password) {
+  let verified;
+  try {
+    verified = await supabaseAuth('/token?grant_type=password', {
+      method: 'POST',
+      data: { email, password },
+    });
+  } catch (error) {
+    if (error?.status === 401) {
+      throw Object.assign(new Error('Current password is incorrect.'), { status: 401 });
+    }
+    throw error;
+  }
+  if (!verified?.access_token) {
+    throw Object.assign(new Error('Current password is incorrect.'), { status: 401 });
+  }
+  try {
+    await supabaseAuth('/logout?scope=local', { method: 'POST', accessToken: verified.access_token });
+  } catch { /* Best-effort cleanup of temporary verification session. */ }
 }
 
 export async function userPayload(user) {
@@ -164,6 +187,14 @@ function cookieOptions(request, remember) {
   return { httpOnly: true, secure, sameSite, path: '/', ...(remember ? { maxAge: REMEMBER_DAYS * 86400 } : {}) };
 }
 
+export function clearSessionCookies(request, response) {
+  const options = { ...cookieOptions(request, false), maxAge: 0 };
+  response.cookies.set(COOKIE_ACCESS, '', options);
+  response.cookies.set(COOKIE_REFRESH, '', options);
+  response.cookies.set(COOKIE_SESSION, '', options);
+  return response;
+}
+
 export async function establishSession(request, response, user, accessToken, refreshToken, remember) {
   const sql = db();
   const sessionId = randomBytes(24).toString('hex');
@@ -176,7 +207,7 @@ export async function establishSession(request, response, user, accessToken, ref
   const options = cookieOptions(request, remember);
   response.cookies.set(COOKIE_ACCESS, accessToken, options);
   if (refreshToken) response.cookies.set(COOKIE_REFRESH, refreshToken, options);
-  else response.cookies.delete(COOKIE_REFRESH);
+  else response.cookies.set(COOKIE_REFRESH, '', { ...options, maxAge: 0 });
   response.cookies.set(COOKIE_SESSION, sessionId, options);
   return csrfToken(user.id);
 }
@@ -271,6 +302,20 @@ export function authJsonError(request, status, detail, headers = {}) {
 
 export function authError(error, request) {
   const status = error instanceof SyntaxError ? 422 : Number(error?.status) || 503;
+  if (status >= 500) {
+    let path;
+    try { path = request?.url ? new URL(request.url).pathname : undefined; } catch { /* ignore invalid URL */ }
+    const rawMessage = error instanceof Error ? error.message : 'Unknown error';
+    const message = rawMessage
+      .replace(/postgres(?:ql)?:\/\/\S+/gi, '[redacted-url]')
+      .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]');
+    console.error('[api] Request failed.', {
+      status,
+      path,
+      code: typeof error?.code === 'string' ? error.code : undefined,
+      message,
+    });
+  }
   const detail = status >= 500
     ? 'The service is temporarily unavailable. Please try again shortly.'
     : error?.message || 'Please check the submitted details and try again.';

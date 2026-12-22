@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { authError, COOKIE_SESSION, currentUser, supabaseAuth } from '../../../../lib/auth.js';
+import { authError, clearSessionCookies, currentUser, supabaseAuth } from '../../../../lib/auth.js';
 import { db } from '../../../../lib/db.js';
 
 export const runtime = 'nodejs';
@@ -18,9 +18,6 @@ export async function POST(request) {
     } catch (error) { return authError(error, request); }
     const response = NextResponse.json({ ok: true });
     response.headers.set('Cache-Control', 'private, no-store');
-    response.cookies.delete('kite_access');
-    response.cookies.delete('kite_refresh');
-    response.cookies.delete(COOKIE_SESSION);
-    return response;
+    return clearSessionCookies(request, response);
   } catch (error) { return authError(error, request); }
 }

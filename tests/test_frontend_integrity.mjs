@@ -156,3 +156,33 @@ test('long learning module titles and metadata use a full-width stacked alignmen
   assert.match(shell, /body\[data-kite-screen="learn"\] \.phone>\.top,body\[data-kite-screen="learn"\] \.phone>\.scroll\{width:100%;max-width:none\}/);
   assert.match(shell, /body\[data-kite-screen="learn"\] \.phone>\.top\{padding-left:clamp\(24px,4vw,56px\);padding-right:clamp\(24px,4vw,56px\)\}/);
 });
+
+test('flagship design system, 4-stage Python roadmap, and interactive Lesson Studio are wired cleanly', async () => {
+  const premiumCss = await readFile(new URL('../web/assets/kite-premium.css', import.meta.url), 'utf8');
+  const curriculum = JSON.parse(await readFile(new URL('../web/data/curriculum.json', import.meta.url), 'utf8'));
+  const cssVersion = shell.match(/\/assets\/kite-premium\.css\?v=([^"']+)/)?.[1];
+  assert.ok(cssVersion, 'kite-premium.css is versioned in shell');
+  assert.ok(sw.includes(`/assets/kite-premium.css?v=${cssVersion}`), 'service worker precaches kite-premium.css');
+  assert.ok(premiumCss.includes('.kp-roadmap-grid') && premiumCss.includes('.kp-inline-lab') && premiumCss.includes('.kp-tok-kw'));
+
+  // Parse app.js with vm.Script to guarantee zero syntax errors
+  new vm.Script(app, { filename: 'web/assets/app.js' });
+
+  // Verify PYTHON_STAGES covers all 12 curriculum modules with zero gaps
+  const stagesMatch = app.match(/var PYTHON_STAGES = (\[[\s\S]*?\n\s*\]);/);
+  assert.ok(stagesMatch, 'PYTHON_STAGES roadmap definition is present');
+  const stages = new vm.Script(`(${stagesMatch[1]})`).runInNewContext();
+  assert.equal(stages.length, 4);
+  const coveredModules = new Set(stages.flatMap((s) => s.modules));
+  for (const mod of curriculum.modules) {
+    assert.ok(coveredModules.has(mod.id), `module ${mod.id} is mapped to a Python mastery stage`);
+  }
+
+  // Verify stage filter pills, syntax highlighter, and inline Lesson Studio runner exist
+  assert.match(app, /kp-stage-filters/);
+  assert.match(app, /function renderHighlightedPython\(doc, code\)/);
+  assert.match(app, /function createCodeFrame\(doc, filename, codeText, allowCopy\)/);
+  assert.match(app, /id = "kp-inline-lab"/);
+  assert.match(app, /Peek expected output/);
+  assert.match(app, /kp-deep-dive/);
+});

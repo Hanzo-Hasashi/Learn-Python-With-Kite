@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import { authJson, applyAuthRefresh, authError, csrfToken, currentUser, establishSession, localUser, supabaseAuth, userPayload } from '../../../../lib/auth.js';
+import { enforceRateLimit } from '../../../../lib/rate-limit.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(request) {
   try {
+    await enforceRateLimit(request, 'session-exchange', '', 15, 900);
     const body = await request.json();
     let accessToken = typeof body.access_token === 'string' ? body.access_token : '';
     let refreshToken = typeof body.refresh_token === 'string' ? body.refresh_token : '';

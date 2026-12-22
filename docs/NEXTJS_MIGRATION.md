@@ -32,8 +32,10 @@
    `migrations/bootstrap_runtime_role.psql`. For a new Supabase database,
    apply `20261115_application_schema.sql`,
    `20261116_subscription_payments.sql`,
-   `20261208_api_rate_limits.sql`, `20261209_runtime_privileges.sql`, and
-   `20261210_notification_deliveries.sql` in that order using a trusted
+   `20261208_api_rate_limits.sql`, `20261209_runtime_privileges.sql`,
+   `20261210_notification_deliveries.sql`,
+   `20261213_learning_example_quality.sql`, and
+   `20261222_production_hardening.sql` in that order using a trusted
    owner/migration connection. Never run schema changes from a Vercel function.
 5. For a new database, set `MIGRATION_DATABASE_URL` locally to the trusted
    owner connection and run `npm run db:seed --prefix web`. The idempotent seed

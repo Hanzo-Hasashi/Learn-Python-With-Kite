@@ -1,4 +1,5 @@
-import { authJson, applyAuthRefresh, authError, currentUser, supabaseAuth } from '../../../../lib/auth.js';
+import { authJson, applyAuthRefresh, authError, currentUser, supabaseAuth, verifyPassword } from '../../../../lib/auth.js';
+import { enforceRateLimit } from '../../../../lib/rate-limit.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,7 +14,8 @@ function passwordError(password) {
 export async function PATCH(request) {
   try {
     const auth = await currentUser(request, { write: true });
-    const { accessToken } = auth;
+    const { user, accessToken } = auth;
+    await enforceRateLimit(request, 'password-change', user.email, 5, 900);
     const body = await request.json();
     if (typeof body.current_password !== 'string' || !body.current_password || body.current_password.length > 128
         || typeof body.new_password !== 'string') {
@@ -21,6 +23,7 @@ export async function PATCH(request) {
     }
     const error = passwordError(body.new_password);
     if (error) return authJson(request, { detail: error }, { status: 422 });
+    await verifyPassword(user.email, body.current_password);
     await supabaseAuth('/user', { method: 'PUT', data: { password: body.new_password }, accessToken });
     const response = Response.json({ ok: true }, { headers: { 'Cache-Control': 'private, no-store' } });
     return applyAuthRefresh(request, response, auth);

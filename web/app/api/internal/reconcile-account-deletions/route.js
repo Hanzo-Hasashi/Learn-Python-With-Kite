@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
-import { reconcileOneAccountDeletion } from '../../../../lib/account-deletions.js';
+import { reconcileAccountDeletions } from '../../../../lib/account-deletions.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -16,9 +16,13 @@ function authorized(request) {
 export async function GET(request) {
   if (!authorized(request)) return Response.json({ detail: 'Not found.' }, { status: 404 });
   try {
-    const result = await reconcileOneAccountDeletion();
+    const result = await reconcileAccountDeletions();
     return Response.json(result, { headers: { 'Cache-Control': 'private, no-store' } });
-  } catch {
+  } catch (error) {
+    console.error('[cron] Account-deletion reconciliation failed.', {
+      code: typeof error?.code === 'string' ? error.code : undefined,
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
     return Response.json({ detail: 'Account-deletion reconciliation could not complete.' }, { status: 503 });
   }
 }

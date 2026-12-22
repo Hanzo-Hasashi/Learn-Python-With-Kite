@@ -99,6 +99,7 @@ body.kite-entry-flow .desk-nav{display:none}
 @media(min-width:1000px){#kite-backend-status{left:252px;right:12px}}
 </style>
 <link rel="stylesheet" href="/assets/pwa.css?v=pwa-3">
+<link rel="stylesheet" href="/assets/kite-premium.css?v=premium-1">
 </head>
 <body>
 <iframe id="f" title="Learn Python with Kite"></iframe>
@@ -512,7 +513,7 @@ function show(){
  var prefTab="settings";try{prefTab=sessionStorage.getItem("kite.preferencesTab")||"settings"}catch(e){}deskNav.querySelectorAll("[data-r]").forEach(function(b){var selected=b.getAttribute("data-r")===r;if(r==="preferences"){var isSub=b.hasAttribute("data-subscription-link");selected=selected&&(prefTab==="plans"?isSub:!isSub)}if(selected)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});syncDeskGroup();
  var t=theme(),root=document.documentElement;if(t==="system")root.removeAttribute("data-theme");else root.setAttribute("data-theme",t);syncThemeChrome();
  f.style.opacity=0;
- requestAnimationFrame(function(){var h=DOCS[r];if(r==="launch")h=polishLaunch(h);if(t!=="system")h=h.replace('<html lang="en">','<html lang="en" data-theme="'+t+'">');h=h.replace("<body","<body data-kite-screen=\""+r+"\"");if(r!=="launch")h=h.replace(/(<body[^>]*>)/,"$1<a class=\"skip-to-main\" href=\"#main-content\">Skip to main content</a>").replace(/<main\b(?![^>]*\bid=)/,"<main id=\"main-content\" tabindex=\"-1\"").replace(/<main\b([^>]*\bid=\"([^\"]+)\")/,function(m,attrs,id){return m});if(r!=="launch"&&!h.includes("href=\"#main-content\""))h=h.replace(/class=\"skip-to-main\" href=\"#main-content\"/,"class=\"skip-to-main\" href=\"#sc\"");if(r!=="launch"&&h.includes("href=\"#main-content\"")&&!h.includes("id=\"main-content\"")){var mid=h.match(/<main[^>]*\bid=\"([^\"]+)\"/);if(mid)h=h.replace("href=\"#main-content\"","href=\"#"+mid[1]+"\"");else h=h.replace("class=\"skip-to-main\" href=\"#main-content\"","style=\"display:none\" href=\"#\"");}h=h.replace("</head>","<style>"+RESPONSIVE_CSS+"</style></head>");h=h.replace(/<link rel="stylesheet" href="(https:\/\/fonts\.googleapis\.com\/css2\?[^"]+)">/g,function(_,href){return '<link rel="preload" as="style" href="'+href+'" onload="this.onload=null;this.rel=\'stylesheet\'">'});h=h.replace("</body>","<script>parent.postMessage({kite:'document-ready',r:'"+r+"'},'*')<\\/script></body>");f.srcdoc=h})}
+ requestAnimationFrame(function(){var h=DOCS[r];if(r==="launch")h=polishLaunch(h);if(t!=="system")h=h.replace('<html lang="en">','<html lang="en" data-theme="'+t+'">');h=h.replace("<body","<body data-kite-screen=\""+r+"\"");if(r!=="launch")h=h.replace(/(<body[^>]*>)/,"$1<a class=\"skip-to-main\" href=\"#main-content\">Skip to main content</a>").replace(/<main\b(?![^>]*\bid=)/,"<main id=\"main-content\" tabindex=\"-1\"").replace(/<main\b([^>]*\bid=\"([^\"]+)\")/,function(m,attrs,id){return m});if(r!=="launch"&&!h.includes("href=\"#main-content\""))h=h.replace(/class=\"skip-to-main\" href=\"#main-content\"/,"class=\"skip-to-main\" href=\"#sc\"");if(r!=="launch"&&h.includes("href=\"#main-content\"")&&!h.includes("id=\"main-content\"")){var mid=h.match(/<main[^>]*\bid=\"([^\"]+)\"/);if(mid)h=h.replace("href=\"#main-content\"","href=\"#"+mid[1]+"\"");else h=h.replace("class=\"skip-to-main\" href=\"#main-content\"","style=\"display:none\" href=\"#\"");}h=h.replace("</head>","<style>"+RESPONSIVE_CSS+"</style><link rel=\"stylesheet\" href=\"/assets/kite-premium.css?v=premium-1\"></head>");h=h.replace(/<link rel="stylesheet" href="(https:\/\/fonts\.googleapis\.com\/css2\?[^"]+)">/g,function(_,href){return '<link rel="preload" as="style" href="'+href+'" onload="this.onload=null;this.rel=\'stylesheet\'">'});h=h.replace("</body>","<script>parent.postMessage({kite:'document-ready',r:'"+r+"'},'*')<\\/script></body>");f.srcdoc=h})}
 function syncEmbeddedLayout(){var b=f.contentDocument&&f.contentDocument.body;if(!b)return;if(window.matchMedia("(min-width:740px)").matches)b.setAttribute("data-kite-wide-nav","true");else b.removeAttribute("data-kite-wide-nav")}
 f.addEventListener("load",function(){syncEmbeddedLayout();f.style.opacity=1;try{f.contentWindow.focus()}catch(e){}});
 window.addEventListener("resize",syncEmbeddedLayout);
@@ -550,7 +551,7 @@ show();
 })();
 </script>
 <script src="/assets/config.js?v=config-2" defer></script>
-<script src="/assets/app.js?v=auth-fix-57" defer></script>
+<script src="/assets/app.js?v=premium-58" defer></script>
 <script src="/assets/pwa.js?v=pwa-7" defer></script>
 </body>
 </html>

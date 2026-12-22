@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS public.notification_deliveries (
 
 ALTER TABLE public.notification_deliveries DISABLE ROW LEVEL SECURITY;
 REVOKE ALL PRIVILEGES ON TABLE public.notification_deliveries FROM PUBLIC;
-GRANT SELECT, INSERT ON TABLE public.notification_deliveries TO kite_runtime;
+GRANT SELECT, INSERT, DELETE ON TABLE public.notification_deliveries TO kite_runtime;
 
 DO $$
 DECLARE

@@ -28,13 +28,20 @@ export function decryptDeletionSubject(value) {
   return Buffer.concat([decipher.update(data.subarray(12, -16)), decipher.final()]).toString('utf8');
 }
 
-/** Reconcile one durable account-deletion outbox record per scheduled call. */
-export async function reconcileOneAccountDeletion() {
+/** Reconcile one durable account-deletion outbox record, optionally skipping already-attempted IDs. */
+export async function reconcileOneAccountDeletion({ excludeIds = [] } = {}) {
   const sql = db();
   return sql.begin(async (tx) => {
-    const [deletion] = await tx`select * from account_deletions
-      where state in ('PENDING_PROVIDER', 'PENDING_LOCAL', 'FAILED') and local_deleted = false
-      order by created_at, id limit 1 for update skip locked`;
+    const [deletion] = excludeIds.length
+      ? await tx`select * from account_deletions
+          where state in ('PENDING_PROVIDER', 'PENDING_LOCAL', 'FAILED') and local_deleted = false
+            and id not in ${tx(excludeIds)}
+          order by case when state = 'FAILED' then 1 else 0 end, updated_at, id
+          limit 1 for update skip locked`
+      : await tx`select * from account_deletions
+          where state in ('PENDING_PROVIDER', 'PENDING_LOCAL', 'FAILED') and local_deleted = false
+          order by case when state = 'FAILED' then 1 else 0 end, updated_at, id
+          limit 1 for update skip locked`;
     if (!deletion) return { processed: false };
 
     if (!deletion.provider_reconciled) {
@@ -47,14 +54,16 @@ export async function reconcileOneAccountDeletion() {
         let subject;
         try { subject = decryptDeletionSubject(deletion.provider_subject_ciphertext); }
         catch {
-          await tx`update account_deletions set state = 'FAILED', updated_at = now() where id = ${deletion.id}`;
-          return { processed: true, state: 'FAILED' };
+          console.error('[account-deletions] Unrecoverable deletion ciphertext; marking for manual review.', { id: deletion.id });
+          await tx`update account_deletions set state = 'NEEDS_MANUAL_REVIEW', updated_at = now() where id = ${deletion.id}`;
+          return { processed: true, id: deletion.id, state: 'NEEDS_MANUAL_REVIEW' };
         }
         const actual = Buffer.from(createHash('sha256').update(subject).digest('hex'));
         const expected = Buffer.from(String(deletion.provider_subject_hash));
         if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
-          await tx`update account_deletions set state = 'FAILED', updated_at = now() where id = ${deletion.id}`;
-          return { processed: true, state: 'FAILED' };
+          console.error('[account-deletions] Subject hash mismatch; marking for manual review.', { id: deletion.id });
+          await tx`update account_deletions set state = 'NEEDS_MANUAL_REVIEW', updated_at = now() where id = ${deletion.id}`;
+          return { processed: true, id: deletion.id, state: 'NEEDS_MANUAL_REVIEW' };
         }
         let response;
         try {
@@ -65,11 +74,11 @@ export async function reconcileOneAccountDeletion() {
           });
         } catch {
           await tx`update account_deletions set state = 'FAILED', updated_at = now() where id = ${deletion.id}`;
-          return { processed: true, state: 'FAILED' };
+          return { processed: true, id: deletion.id, state: 'FAILED' };
         }
         if (![200, 202, 204, 404].includes(response.status)) {
           await tx`update account_deletions set state = 'FAILED', updated_at = now() where id = ${deletion.id}`;
-          return { processed: true, state: 'FAILED' };
+          return { processed: true, id: deletion.id, state: 'FAILED' };
         }
       }
       await tx`update account_deletions set provider_reconciled = true, state = 'PENDING_LOCAL', updated_at = now()
@@ -87,6 +96,30 @@ export async function reconcileOneAccountDeletion() {
     await tx`delete from users where id = ${deletion.user_id}`;
     await tx`update account_deletions set provider_reconciled = true, local_deleted = true,
       state = 'COMPLETED', updated_at = now() where id = ${deletion.id}`;
-    return { processed: true, state: 'COMPLETED' };
+    return { processed: true, id: deletion.id, state: 'COMPLETED' };
   });
+}
+
+/** Reconcile a bounded batch of pending account-deletion records within a time budget. */
+export async function reconcileAccountDeletions({ maxItems = 20, maxDurationMs = 20_000 } = {}) {
+  const startedAt = Date.now();
+  const excludeIds = [];
+  let completed = 0;
+  let failed = 0;
+  let manualReview = 0;
+  while (excludeIds.length < maxItems && Date.now() - startedAt < maxDurationMs) {
+    const result = await reconcileOneAccountDeletion({ excludeIds });
+    if (!result.processed) break;
+    if (result.id) excludeIds.push(result.id);
+    if (result.state === 'COMPLETED') completed += 1;
+    else if (result.state === 'NEEDS_MANUAL_REVIEW') manualReview += 1;
+    else failed += 1;
+  }
+  return {
+    processed: excludeIds.length > 0,
+    count: excludeIds.length,
+    completed,
+    failed,
+    manual_review: manualReview,
+  };
 }

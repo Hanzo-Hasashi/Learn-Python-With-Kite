@@ -1,4 +1,5 @@
 import { authError, supabaseAuth } from '../../../../../lib/auth.js';
+import { enforceRateLimit } from '../../../../../lib/rate-limit.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -12,6 +13,7 @@ function passwordError(password) {
 
 export async function POST(request) {
   try {
+    await enforceRateLimit(request, 'password-reset-complete', '', 10, 900);
     const body = await request.json();
     if (typeof body.token !== 'string' || body.token.length < 16 || body.token.length > 4096 || typeof body.password !== 'string') {
       return Response.json({ detail: 'Please check the submitted details and try again.' }, { status: 422 });

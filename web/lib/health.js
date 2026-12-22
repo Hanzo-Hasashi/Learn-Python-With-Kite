@@ -3,9 +3,9 @@ import { db } from './db.js';
 const REQUIRED_TABLES = [
   'account_deletions', 'activity', 'api_rate_limits', 'auth_sessions',
   'lesson_progress', 'lessons',
-  'mobile_money_payments', 'notifications', 'password_resets', 'payment_attempts',
-  'payment_provider_configurations', 'payment_status_history', 'payment_transactions',
-  'playground_errors', 'quiz_attempts', 'quiz_results',
+  'mobile_money_payments', 'notification_deliveries', 'notifications', 'password_resets',
+  'payment_attempts', 'payment_provider_configurations', 'payment_status_history',
+  'payment_transactions', 'playground_errors', 'quiz_attempts', 'quiz_results',
   'revoked_tokens', 'subscription_plans', 'subscription_registrations',
   'subscriptions', 'users',
 ];

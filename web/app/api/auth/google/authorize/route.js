@@ -12,16 +12,22 @@ function resolveRedirectOrigin(request) {
     ? `${forwardedProto || reqUrl.protocol.replace(':', '')}://${forwardedHost}`
     : reqUrl.origin;
   const configured = (process.env.PUBLIC_APP_URL || '').replace(/\/+$/, '');
-  const allowed = (process.env.KITE_CORS_ORIGINS || '').split(',').map((v) => v.trim().replace(/\/+$/, '')).filter(Boolean);
-  if (allowed.includes(requestOrigin)) return requestOrigin;
+  const allowed = new Set(
+    (process.env.KITE_CORS_ORIGINS || '').split(',').map((v) => v.trim().replace(/\/+$/, '')).filter(Boolean),
+  );
+  if (configured) allowed.add(configured);
+  for (const host of [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL]) {
+    if (host) allowed.add(`https://${host.replace(/^https?:\/\//i, '').replace(/\/+$/, '')}`);
+  }
+  if (allowed.has(requestOrigin)) return requestOrigin;
   try {
     const parsed = new URL(requestOrigin);
-    if (configured && requestOrigin === configured) return requestOrigin;
-    if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname.endsWith('.vercel.app')) {
+    if (!(process.env.VERCEL || process.env.VERCEL_ENV)
+        && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')) {
       return requestOrigin;
     }
   } catch { /* fall back to configured PUBLIC_APP_URL */ }
-  return (configured || requestOrigin).replace(/\/+$/, '');
+  return (configured || reqUrl.origin).replace(/\/+$/, '');
 }
 
 export async function GET(request) {

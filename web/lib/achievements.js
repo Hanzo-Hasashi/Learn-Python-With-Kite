@@ -9,25 +9,39 @@ function currentStreak(profile) {
   return last.getTime() < startYesterday ? 0 : Number(profile.streak || 0);
 }
 
+export async function isWeeklyTopTen(tx, userId) {
+  const [row] = await tx`
+    with scores as (
+      select user_id, sum(xp)::int as xp
+      from activity
+      where created_at >= now() - interval '7 days'
+      group by user_id
+      having sum(xp) > 0
+    ),
+    top10 as (
+      select u.id
+      from scores s
+      join users u on u.id = s.user_id
+      order by s.xp desc, u.created_at asc, u.id asc
+      limit 10
+    )
+    select exists(select 1 from top10 where id = ${userId}) as in_top_10`;
+  return Boolean(row?.in_top_10);
+}
+
 export async function earnedAchievementIds(tx, userId) {
   const [profile] = await tx`select id, streak, last_active from users where id = ${userId}`;
   if (!profile) return new Set();
-  const [lessons, completedRows, challengeRows, quizResults, fixedErrors, weeklyRows] = await Promise.all([
+  const [lessons, completedRows, challengeRows, quizResults, fixedErrors, topTen] = await Promise.all([
     tx`select id from lessons`,
     tx`select lesson_id from lesson_progress where user_id = ${userId} and completed = true`,
     tx`select distinct item_id from activity where user_id = ${userId} and kind = 'challenge'`,
     tx`select quiz_id, best_score, total_questions from quiz_results where user_id = ${userId}`,
     tx`select count(*)::int as count from playground_errors where user_id = ${userId} and fixed_at is not null`,
-    tx`select u.id, u.created_at, coalesce(sum(a.xp), 0)::int as weekly_xp
-       from users u left join activity a on a.user_id = u.id and a.created_at >= now() - interval '7 days'
-       group by u.id, u.created_at`,
+    isWeeklyTopTen(tx, userId),
   ]);
   const completed = new Set(completedRows.map((row) => row.lesson_id));
   const solved = new Set(challengeRows.map((row) => row.item_id));
-  const weekly = weeklyRows.map((row) => ({ ...row, weekly_xp: Number(row.weekly_xp || 0) }))
-    .sort((a, b) => b.weekly_xp - a.weekly_xp || new Date(a.created_at) - new Date(b.created_at)
-      || Number(a.id) - Number(b.id));
-  const rank = weekly.findIndex((row) => Number(row.id) === Number(userId)) + 1;
   const finalResult = quizResults.find((row) => row.quiz_id === 'python-final-assessment');
   const criteria = [
     ['first-lesson', completed.size > 0],
@@ -37,8 +51,7 @@ export async function earnedAchievementIds(tx, userId) {
       && Object.keys(challengeData).length > 0 && Object.keys(challengeData).every((id) => solved.has(id))],
     ['12-day-streak', currentStreak(profile) >= 12],
     ['bug-hunter', Number(fixedErrors[0]?.count || 0) >= 10],
-    ['top-10', (weekly.find((row) => Number(row.id) === Number(userId))?.weekly_xp || 0) > 0
-      && rank > 0 && rank <= 10],
+    ['top-10', topTen],
     ['certified', Boolean(finalResult?.total_questions
       && finalResult.best_score / finalResult.total_questions >= 0.8)],
   ];

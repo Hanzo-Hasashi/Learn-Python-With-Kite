@@ -1,6 +1,7 @@
 import { authJsonError, applyAuthRefresh, authError, currentUser, premiumEntitled, userPayload } from '../../../lib/auth.js';
 import { db } from '../../../lib/db.js';
-import { challengeData, jsonError, lessonOnlyQuizMetadata, moduleIsLocked, pythonRound, quizMetadata } from '../../../lib/curriculum.js';
+import { isWeeklyTopTen } from '../../../lib/achievements.js';
+import { challengeData, lessonOnlyQuizMetadata, moduleIsLocked, pythonRound, quizMetadata } from '../../../lib/curriculum.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -15,18 +16,18 @@ export async function GET(request) {
     const weekStart = new Date();
     weekStart.setUTCHours(0, 0, 0, 0);
     weekStart.setUTCDate(weekStart.getUTCDate() - 6);
-    const [progress, activity, results, attempts, lessons, fixedErrors, users, weeklyActivityRows] = await Promise.all([
+    const [progress, activity, results, attempts, lessons, fixedErrors, topTen, weeklyActivityRows, challengeRows] = await Promise.all([
       sql`select lesson_id, completed from lesson_progress where user_id = ${user.id}`,
       sql`select kind, item_id, xp, created_at from activity where user_id = ${user.id} order by created_at desc limit 30`,
       sql`select quiz_id, best_score, total_questions from quiz_results where user_id = ${user.id}`,
       sql`select quiz_id from quiz_attempts where user_id = ${user.id}`,
       sql`select id, premium from lessons`,
       sql`select count(*)::int as count from playground_errors where user_id = ${user.id} and fixed_at is not null`,
-      sql`select id, name, xp, streak, best_streak, last_active, created_at from users`,
+      isWeeklyTopTen(sql, user.id),
       sql`select kind, xp, created_at from activity where created_at >= ${weekStart.toISOString()}
         and user_id = ${user.id}`,
+      sql`select distinct item_id from activity where user_id = ${user.id} and kind = 'challenge'`,
     ]);
-    const challengeRows = await sql`select distinct item_id from activity where user_id = ${user.id} and kind = 'challenge'`;
     const entitlement = await premiumEntitled(user.id);
     const profile = await userPayload(user);
     const isLocked = (moduleId) => moduleIsLocked(moduleId, lessons) && !entitlement;
@@ -53,12 +54,6 @@ export async function GET(request) {
         || (a.percentage ?? 101) - (b.percentage ?? 101)).slice(0, 5);
     const solved = new Set(challengeRows.map((item) => item.item_id));
     const publishedLessons = new Set(lessons.map((item) => item.id));
-    const weeklyScores = new Map(users.map((item) => [item.id, 0]));
-    const weeklyRows = await sql`select user_id, xp from activity where created_at >= now() - interval '7 days'`;
-    for (const row of weeklyRows) weeklyScores.set(row.user_id, (weeklyScores.get(row.user_id) || 0) + Number(row.xp || 0));
-    const ranked = [...users].sort((a, b) => (weeklyScores.get(b.id) || 0) - (weeklyScores.get(a.id) || 0)
-      || new Date(a.created_at) - new Date(b.created_at) || Number(a.id) - Number(b.id));
-    const rank = ranked.findIndex((item) => item.id === user.id) + 1 || null;
     const finalResult = resultMap['python-final-assessment'];
     const catalog = [
       ['first-lesson', 'First Lesson', 'Complete a lesson.', completed.length > 0],
@@ -69,7 +64,7 @@ export async function GET(request) {
         && Object.keys(challengeData).length > 0 && Object.keys(challengeData).every((id) => solved.has(id))],
       ['12-day-streak', '12-Day Streak', 'Maintain a 12-day learning streak.', Number(profile.streak || 0) >= 12],
       ['bug-hunter', 'Bug Hunter', 'Fix ten Playground errors.', Number(fixedErrors[0]?.count || 0) >= 10],
-      ['top-10', 'Top 10', 'Rank in the top ten for weekly XP.', (weeklyScores.get(user.id) || 0) > 0 && rank !== null && rank <= 10],
+      ['top-10', 'Top 10', 'Rank in the top ten for weekly XP.', topTen],
       ['certified', 'Certified', 'Pass the comprehensive final assessment.',
         Boolean(finalResult?.total_questions && finalResult.best_score / finalResult.total_questions >= 0.8)],
     ].map(([id, name, description, earned]) => ({ id, name, description, earned }));

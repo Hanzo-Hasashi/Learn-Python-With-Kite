@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { authJson, applyAuthRefresh, authError, currentUser, supabaseAuth, userPayload } from '../../../lib/auth.js';
+import { authJson, applyAuthRefresh, authError, clearSessionCookies, currentUser, supabaseAuth, userPayload } from '../../../lib/auth.js';
 import { db } from '../../../lib/db.js';
 import { enforceRateLimit } from '../../../lib/rate-limit.js';
 import { encryptDeletionSubject } from '../../../lib/account-deletions.js';
@@ -61,7 +61,6 @@ export async function DELETE(request) {
           ${subject ? 'PENDING_PROVIDER' : 'PENDING_LOCAL'}, ${!subject}, false, now(), now())`;
     }
     if (subject) {
-      await supabaseAuth('/logout?scope=global', { method: 'POST', accessToken: auth.accessToken });
       const url = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
       let response;
       try {
@@ -78,6 +77,9 @@ export async function DELETE(request) {
         await sql`update account_deletions set state = 'FAILED', updated_at = now() where id = ${deletionId}`;
         return authJson(request, { detail: "We couldn't confirm account deletion right now. Please try again." }, { status: 503 });
       }
+      try {
+        await supabaseAuth('/logout?scope=global', { method: 'POST', accessToken: auth.accessToken });
+      } catch { /* Best-effort session revocation; user identity is already deleted. */ }
     }
     await sql.begin(async (tx) => {
       const tables = await tx`select distinct c.table_name from information_schema.columns c
@@ -95,9 +97,7 @@ export async function DELETE(request) {
     const response = NextResponse.json({ ok: true, message: 'Account and associated app data deleted.' });
     response.headers.set('Cache-Control', 'private, no-store');
     if (auth.usingCookie) {
-      response.cookies.delete('kite_access');
-      response.cookies.delete('kite_refresh');
-      response.cookies.delete('kite_session');
+      return clearSessionCookies(request, response);
     }
     return response;
   } catch (error) { return authError(error, request); }

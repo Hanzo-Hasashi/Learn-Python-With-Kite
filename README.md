@@ -50,7 +50,8 @@ requires the database and a configured payment provider.
    `migrations/20261208_api_rate_limits.sql`,
    `migrations/20261209_runtime_privileges.sql`,
    `migrations/20261210_notification_deliveries.sql`,
-   `migrations/20261213_learning_example_quality.sql` using a trusted database
+   `migrations/20261213_learning_example_quality.sql`, and
+   `migrations/20261222_production_hardening.sql` using a trusted database
    owner/migration connection. Provision `kite_runtime` first with
    `migrations/bootstrap_runtime_role.psql`. Do not run schema changes from a
    Vercel function.

@@ -2,6 +2,8 @@ name: Production Health Checks
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '15 */6 * * *'
 
 permissions:
   contents: read
@@ -21,6 +23,8 @@ jobs:
         include:
           - service: Vercel application availability
             url: https://learnpythonwithkite.vercel.app/
+          - service: Database and schema readiness
+            url: https://learnpythonwithkite.vercel.app/health/ready
     steps:
       - name: Request the production endpoint
         env:

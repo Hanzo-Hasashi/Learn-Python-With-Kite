@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { authJson, applyAuthRefresh, authError, currentUser } from '../../../../lib/auth.js';
 import { db } from '../../../../lib/db.js';
 import { earnedAchievementIds, notifyNewAchievements } from '../../../../lib/achievements.js';
+import { PAYMENTS_ENABLED } from '../../../../lib/features.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -29,7 +30,7 @@ export async function POST(request) {
       if ([...requested].some((id) => !lessonMap.has(id))) {
         return { status: 404, body: { detail: 'Guest progress includes an unknown lesson.' } };
       }
-      if ([...requested].some((id) => lessonMap.get(id).premium)) {
+      if (PAYMENTS_ENABLED && [...requested].some((id) => lessonMap.get(id).premium)) {
         return { status: 402, body: { detail: 'Only free lesson progress can be imported.' } };
       }
       const [profile] = await tx`select xp, streak, best_streak, last_active, settings from users where id = ${auth.user.id} for update`;

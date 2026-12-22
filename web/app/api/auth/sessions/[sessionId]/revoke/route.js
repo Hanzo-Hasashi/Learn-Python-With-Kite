@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { authJson, authError, authResponse, COOKIE_SESSION, currentUser } from '../../../../../../lib/auth.js';
+import { authJson, authError, authResponse, clearSessionCookies, COOKIE_SESSION, currentUser } from '../../../../../../lib/auth.js';
 import { db } from '../../../../../../lib/db.js';
 
 export const runtime = 'nodejs';
@@ -17,9 +17,7 @@ export async function POST(request, { params }) {
     const response = NextResponse.json({ ok: true, current });
     response.headers.set('Cache-Control', 'private, no-store');
     if (current) {
-      response.cookies.delete('kite_access');
-      response.cookies.delete('kite_refresh');
-      response.cookies.delete(COOKIE_SESSION);
+      return clearSessionCookies(request, response);
     }
     return authResponse(request, response);
   } catch (error) { return authError(error, request); }

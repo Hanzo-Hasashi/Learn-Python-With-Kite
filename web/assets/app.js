@@ -2964,6 +2964,47 @@
         }
         revealHomeProgress(doc);
       }
+      var PYTHON_STAGES = [
+        {
+          id: "foundations",
+          num: "Stage 01",
+          shortLabel: "01 · Foundations",
+          title: "Foundations & Core Syntax",
+          summary: "First programs, variables, data types, operators, and clean input/output.",
+          modules: ["python-foundations", "python-types", "python-conditions"]
+        },
+        {
+          id: "core-logic",
+          num: "Stage 02",
+          shortLabel: "02 · Logic & Functions",
+          title: "Logic, Loops & Functions",
+          summary: "Control flow, iteration, lists, and reusable, composable functions.",
+          modules: ["python-loops", "python-lists", "python-functions"]
+        },
+        {
+          id: "data-files",
+          num: "Stage 03",
+          shortLabel: "03 · Data & Files",
+          title: "Text, Data Structures & Files",
+          summary: "Strings, dictionaries, sets, tuples, pathlib, and JSON data pipelines.",
+          modules: ["python-strings", "python-mappings", "python-files"]
+        },
+        {
+          id: "pro-engineering",
+          num: "Stage 04",
+          shortLabel: "04 · Pro Python",
+          title: "Debugging, OOP & Pro Python",
+          summary: "Tracebacks, testing, classes & objects, generators, and real-world architecture.",
+          modules: ["python-errors", "python-oop", "python-advanced"]
+        }
+      ];
+      function kiteJourneyRank(completedCount, xp) {
+        if (completedCount >= 75 || xp >= 1800) return "Python Engineer";
+        if (completedCount >= 45 || xp >= 950) return "Data Craftsman";
+        if (completedCount >= 20 || xp >= 400) return "Logic Specialist";
+        if (completedCount >= 5 || xp >= 100) return "Syntax Builder";
+        return "Python Explorer";
+      }
       function hydrateHome(doc, me) {
         prepareHomeLoading(doc);
         Promise.all([
@@ -2981,9 +3022,7 @@
           }).length;
           var total = me ? lessons.length : freeLessons.length;
           setText(doc, "h1", me ? "Hello, " + me.name.split(" ")[0] + "!" : "Welcome, Guest");
-          var percent = me
-            ? (total ? Math.round(completed / total * 100) : 0)
-            : (total ? Math.round(completed / total * 100) : 0);
+          var percent = total ? Math.round(completed / total * 100) : 0;
           function applyProgress() {
             setText(doc, "#pct", percent + "%");
             var fill = doc.getElementById("fill");
@@ -2996,6 +3035,41 @@
           }
           applyProgress();
           revealHomeProgress(doc);
+          var xpValue = me ? Number(progress?.xp ?? me.xp ?? 0) : completed * 25;
+          var streakValue = me ? Number(progress?.streak ?? me.streak ?? 0) : 0;
+          var challengesSolved = me ? Number(progress?.challenge_count || 0) : 0;
+          var heroCard = doc.querySelector(".pc");
+          if (heroCard) {
+            var heroHead = heroCard.querySelector(".r");
+            if (heroHead) {
+              var oldRank = heroHead.querySelector(".kp-rank-pill");
+              if (oldRank) oldRank.remove();
+              var rankPill = doc.createElement("span");
+              rankPill.className = "kp-rank-pill";
+              rankPill.textContent = kiteJourneyRank(completed, xpValue);
+              heroHead.appendChild(rankPill);
+            }
+            var oldStats = heroCard.querySelector(".kp-hero-stats");
+            if (oldStats) oldStats.remove();
+            var statsGrid = doc.createElement("div");
+            statsGrid.className = "kp-hero-stats";
+            [
+              [completed + " / " + total, "Lessons mastered"],
+              [String(challengesSolved), "Challenges solved"],
+              [streakValue + (streakValue === 1 ? " day" : " days"), "Active streak"],
+              [xpValue + " XP", "Total earned"]
+            ].forEach(function (pair) {
+              var stat = doc.createElement("div");
+              stat.className = "kp-hero-stat";
+              var val = doc.createElement("strong");
+              val.textContent = pair[0];
+              var lbl = doc.createElement("span");
+              lbl.textContent = pair[1];
+              stat.append(val, lbl);
+              statsGrid.appendChild(stat);
+            });
+            heroCard.appendChild(statsGrid);
+          }
           var next;
           if (me) {
             next = lessons.find(function (lesson) { return lesson.started && !lesson.locked; }) ||
@@ -3012,17 +3086,17 @@
           }
           var note = doc.querySelector(".pc small");
           if (note) note.textContent = me
-            ? completed + " of " + total + " published lessons completed"
-            : completed + " of " + total + " free lessons completed · progress is on this device";
+            ? completed + " of " + total + " published lessons completed · synced to your account"
+            : completed + " of " + total + " lessons completed · saved on this device";
           var welcomeMessage = doc.querySelector("main h1 + p");
           if (welcomeMessage) {
             if (!completed) {
-              welcomeMessage.textContent = "Your first Python lesson is ready. Start at your own pace—your progress saves here.";
+              welcomeMessage.textContent = "Your guided Python journey is ready — 101 interactive lessons, 96 coding challenges, and live browser Python 3.";
             } else if (completed >= total) {
-              welcomeMessage.textContent = "You’ve completed every published lesson. Keep growing with coding challenges.";
+              welcomeMessage.textContent = "You’ve completed every published lesson. Keep sharpening your engineering skills with coding challenges.";
             } else {
-              welcomeMessage.textContent = "You’ve completed " + completed + " lesson" +
-                (completed === 1 ? "" : "s") + ". Pick up where you left off.";
+              welcomeMessage.textContent = "You’ve mastered " + completed + " lesson" +
+                (completed === 1 ? "" : "s") + ". Continue right where you left off.";
             }
           }
           if (me) {
@@ -3036,13 +3110,89 @@
           if (lessonCard) {
             lessonCard.style.display = next ? "" : "none";
             if (next) {
+              var cardBody = lessonCard.querySelector("div");
+              if (cardBody) {
+                var oldEyebrow = cardBody.querySelector(".kp-lesson-eyebrow");
+                if (oldEyebrow) oldEyebrow.remove();
+                var eyebrow = doc.createElement("span");
+                eyebrow.className = "kp-lesson-eyebrow";
+                eyebrow.textContent = "MODULE " + String(next.module_order || 1).padStart(2, "0") +
+                  " · " + (next.module_title || "Python") + " · ~5 min";
+                cardBody.insertBefore(eyebrow, cardBody.firstChild);
+              }
               setText(doc, ".lc:not(.kite-guest-progress) h3", next.title);
               setText(doc, ".lc:not(.kite-guest-progress) p", next.description);
               var continueButton = lessonCard.querySelector("button");
-              if (continueButton) continueButton.setAttribute("data-t", "Lesson: " + next.title);
+              if (continueButton) {
+                continueButton.textContent = completed ? "Resume Lesson →" : "Start First Lesson →";
+                continueButton.setAttribute("data-t", "Lesson: " + next.title);
+              }
             }
           }
           if (next) sessionStorage.setItem("kite.lessonId", next.id);
+          // 4-Stage Python Mastery Roadmap
+          var scrollHost = doc.querySelector(".scroll");
+          if (scrollHost) {
+            var oldRoadmap = doc.getElementById("kite-home-roadmap");
+            if (oldRoadmap) oldRoadmap.remove();
+            var roadmap = doc.createElement("section");
+            roadmap.id = "kite-home-roadmap";
+            roadmap.className = "kp-roadmap";
+            roadmap.setAttribute("aria-label", "Your Python Mastery Roadmap");
+            var rmHead = doc.createElement("div");
+            rmHead.className = "kp-roadmap-head";
+            var rmTitle = doc.createElement("h2");
+            rmTitle.textContent = "Your Python Mastery Roadmap";
+            var rmSub = doc.createElement("span");
+            rmSub.textContent = "4 structured stages · 12 modules";
+            rmHead.append(rmTitle, rmSub);
+            var rmGrid = doc.createElement("div");
+            rmGrid.className = "kp-roadmap-grid";
+            PYTHON_STAGES.forEach(function (stage) {
+              var stageLessons = progressLessons.filter(function (l) {
+                return stage.modules.indexOf(l.module_id) >= 0;
+              });
+              var stageDone = stageLessons.filter(function (l) {
+                return completedIds.indexOf(l.id) >= 0;
+              }).length;
+              var stagePct = stageLessons.length ? Math.round(stageDone / stageLessons.length * 100) : 0;
+              var card = doc.createElement("button");
+              card.type = "button";
+              card.className = "kp-stage-card";
+              var top = doc.createElement("div");
+              top.className = "kp-stage-top";
+              var num = doc.createElement("span");
+              num.className = "kp-stage-num";
+              num.textContent = stage.num;
+              var pctBadge = doc.createElement("span");
+              pctBadge.className = "kp-stage-pct" + (stagePct >= 100 ? " is-done" : "");
+              pctBadge.textContent = stagePct >= 100 ? "Mastered" : stagePct + "%";
+              top.append(num, pctBadge);
+              var heading = doc.createElement("strong");
+              heading.textContent = stage.title;
+              var summary = doc.createElement("p");
+              summary.textContent = stage.summary;
+              var bar = doc.createElement("div");
+              bar.className = "kp-stage-bar";
+              var barFill = doc.createElement("i");
+              barFill.style.width = stagePct + "%";
+              bar.appendChild(barFill);
+              var meta = doc.createElement("span");
+              meta.className = "kp-stage-meta";
+              meta.textContent = stageDone + " of " + stageLessons.length + " lessons complete";
+              card.append(top, heading, summary, bar, meta);
+              card.addEventListener("click", function () {
+                try { sessionStorage.setItem("kite.learnStage", stage.id); } catch (e) { /* ignore */ }
+                navigate("learn");
+              });
+              rmGrid.appendChild(card);
+            });
+            roadmap.append(rmHead, rmGrid);
+            var qa = scrollHost.querySelector(".qa");
+            var qaHead = qa && qa.previousElementSibling;
+            if (qaHead) scrollHost.insertBefore(roadmap, qaHead);
+            else scrollHost.appendChild(roadmap);
+          }
           if (me) addGuestProgressPrompt(doc, doc.querySelector(".scroll"), true);
         }).catch(function (error) {
           showHomeUnavailable(doc, error);
@@ -3067,15 +3217,40 @@
           search.type = "search";
           search.id = "kite-learning-search";
           search.className = "kite-learning-search";
-          search.placeholder = "Search lessons or topics";
+          search.placeholder = "Search lessons, topics, or Python concepts";
           search.autocomplete = "off";
           search.setAttribute("aria-describedby", "kite-learning-search-status");
+          var activeStage = "all";
+          try {
+            var requestedStage = sessionStorage.getItem("kite.learnStage");
+            if (requestedStage) {
+              sessionStorage.removeItem("kite.learnStage");
+              if (PYTHON_STAGES.some(function (s) { return s.id === requestedStage; })) {
+                activeStage = requestedStage;
+              }
+            }
+          } catch (e) { /* ignore storage errors */ }
+          var filterBar = doc.createElement("div");
+          filterBar.className = "kp-stage-filters";
+          filterBar.setAttribute("role", "group");
+          filterBar.setAttribute("aria-label", "Filter curriculum by stage");
+          var filterButtons = [];
+          [{ id: "all", shortLabel: "All Stages (" + modules.length + ")" }].concat(PYTHON_STAGES).forEach(function (st) {
+            var pill = doc.createElement("button");
+            pill.type = "button";
+            pill.className = "kp-filter-pill";
+            pill.dataset.stageFilter = st.id;
+            pill.setAttribute("aria-pressed", String(activeStage === st.id));
+            pill.textContent = st.shortLabel;
+            filterBar.appendChild(pill);
+            filterButtons.push(pill);
+          });
           var searchStatus = doc.createElement("p");
           searchStatus.id = "kite-learning-search-status";
           searchStatus.className = "kite-learning-search-status";
           searchStatus.setAttribute("role", "status");
           searchStatus.setAttribute("aria-live", "polite");
-          tools.append(searchLabel, search, searchStatus);
+          tools.append(searchLabel, search, filterBar, searchStatus);
           list.parentNode.insertBefore(tools, list);
           if (premiumPreview) {
             var previewNotice = doc.createElement("li");
@@ -3087,12 +3262,23 @@
           var allLessonCount = modules.reduce(function (count, module) {
             return count + (module.lessons || []).length;
           }, 0);
+          var allChallengeCount = modules.reduce(function (count, module) {
+            return count + Number(module.challenge_count || 0);
+          }, 0);
           var courseSummary = doc.querySelector(".hero small");
-          if (courseSummary) courseSummary.textContent = modules.length + " modules · " + allLessonCount + " lessons";
+          if (courseSummary) {
+            courseSummary.textContent = modules.length + " modules · " + allLessonCount +
+              " interactive lessons · " + allChallengeCount + " coding challenges · Live Python 3";
+          }
           modules.forEach(function (module) {
             var heading = doc.createElement("li");
             heading.className = "kite-module-heading";
             heading.style.cssText = "list-style:none;width:100%;min-width:0;padding:0;display:block";
+            heading.dataset.moduleId = module.id;
+            var ownerStage = PYTHON_STAGES.find(function (st) {
+              return st.modules.indexOf(module.id) >= 0;
+            });
+            heading.dataset.stageId = ownerStage ? ownerStage.id : "foundations";
             var guestModuleCompletions = guestProgress
               ? module.lessons.filter(function (lesson) {
                 return guestProgress.completed_lessons.indexOf(lesson.id) >= 0;
@@ -3121,7 +3307,8 @@
             copy.className = "kite-module-copy";
             var eyebrow = doc.createElement("span");
             eyebrow.className = "kite-module-eyebrow";
-            eyebrow.textContent = "MODULE " + String(module.order).padStart(2, "0") + " · " + module.level;
+            eyebrow.textContent = "MODULE " + String(module.order).padStart(2, "0") +
+              (ownerStage ? " · " + ownerStage.num.toUpperCase() : "") + " · " + module.level;
             var title = doc.createElement("strong");
             title.className = "kite-module-title";
             title.textContent = module.title;
@@ -3210,15 +3397,27 @@
           var lessonRows = Array.prototype.slice.call(list.querySelectorAll(".kite-lesson-option"));
           var moduleHeadings = Array.prototype.slice.call(list.querySelectorAll(".kite-module-heading"));
           var previousQuery = "";
+          filterButtons.forEach(function (pill) {
+            pill.addEventListener("click", function () {
+              activeStage = pill.dataset.stageFilter || "all";
+              filterButtons.forEach(function (btn) {
+                btn.setAttribute("aria-pressed", String(btn.dataset.stageFilter === activeStage));
+              });
+              search.dispatchEvent(new doc.defaultView.Event("input", { bubbles: false }));
+            });
+          });
           search.addEventListener("input", function () {
             var query = search.value.trim().toLocaleLowerCase();
             var visible = 0;
             var matchingModules = 0;
+            var stageLessonCount = 0;
+            var stageModuleCount = 0;
             if (query) {
               moduleHeadings.forEach(function (heading) {
                 if (!previousQuery) heading.dataset.kiteBeforeSearch = heading.dataset.kiteExpanded;
+                var inStage = activeStage === "all" || heading.dataset.stageId === activeStage;
                 var moduleList = doc.getElementById(heading.querySelector(".kite-module-toggle").getAttribute("aria-controls"));
-                var hasMatch = moduleList && Array.prototype.some.call(
+                var hasMatch = inStage && moduleList && Array.prototype.some.call(
                   moduleList.querySelectorAll(".kite-lesson-option"), function (row) {
                     return row.dataset.searchText.indexOf(query) >= 0;
                   });
@@ -3234,6 +3433,7 @@
             moduleHeadings.forEach(function (heading) {
               var toggle = heading.querySelector(".kite-module-toggle");
               var moduleList = doc.getElementById(toggle.getAttribute("aria-controls"));
+              var inStage = activeStage === "all" || heading.dataset.stageId === activeStage;
               var expanded = heading.dataset.kiteExpanded === "true";
               var moduleVisible = false;
               if (toggle) {
@@ -3242,8 +3442,16 @@
                 toggle.setAttribute("aria-label", (expanded ? "Collapse " : "Expand ") +
                   (moduleTitle ? moduleTitle.textContent : "module"));
               }
+              if (!inStage) {
+                heading.hidden = true;
+                if (moduleList) moduleList.hidden = true;
+                return;
+              }
+              stageModuleCount += 1;
               if (moduleList) {
-                Array.prototype.forEach.call(moduleList.querySelectorAll(".kite-lesson-option"), function (row) {
+                var rowsInModule = moduleList.querySelectorAll(".kite-lesson-option");
+                stageLessonCount += rowsInModule.length;
+                Array.prototype.forEach.call(rowsInModule, function (row) {
                   var matches = !query || row.dataset.searchText.indexOf(query) >= 0;
                   if (matches) { visible += 1; moduleVisible = true; }
                   row.hidden = !matches || !expanded;
@@ -3253,10 +3461,14 @@
               heading.hidden = Boolean(query) && !moduleVisible;
               if (moduleVisible && query) matchingModules += 1;
             });
+            var activeStageMeta = activeStage === "all" ? null : PYTHON_STAGES.find(function (s) { return s.id === activeStage; });
             searchStatus.textContent = query
               ? visible + " " + (visible === 1 ? "lesson" : "lessons") + " found in " + matchingModules +
-                (matchingModules === 1 ? " module" : " modules")
-              : lessonRows.length + " lessons across " + modules.length + " modules";
+                (matchingModules === 1 ? " module" : " modules") +
+                (activeStageMeta ? " (" + activeStageMeta.num + ")" : "")
+              : (activeStageMeta
+                ? activeStageMeta.num + " · " + activeStageMeta.title + " — " + stageLessonCount + " lessons across " + stageModuleCount + " modules"
+                : lessonRows.length + " lessons across " + modules.length + " modules");
             var emptySearch = doc.getElementById("kite-learning-empty");
             if (query && visible === 0) {
               if (!emptySearch) {
@@ -3265,14 +3477,18 @@
                 emptySearch.style.cssText = "list-style:none;margin:12px 0;padding:24px 16px;border:1px dashed var(--line);border-radius:16px;background:var(--card);text-align:center;color:var(--mut)";
                 var emptyText = doc.createElement("p");
                 emptyText.style.cssText = "margin:0 0 12px;font-size:14px";
-                emptyText.textContent = "No lessons match your search. Try a different keyword.";
+                emptyText.textContent = "No lessons match your filter. Try a different keyword or view all stages.";
                 var clearSearchBtn = doc.createElement("button");
                 clearSearchBtn.type = "button";
                 clearSearchBtn.className = "go";
                 clearSearchBtn.style.cssText = "min-height:44px;padding:0 18px;border:0;border-radius:11px;font:700 14px system-ui,sans-serif;cursor:pointer";
-                clearSearchBtn.textContent = "Clear search";
+                clearSearchBtn.textContent = "Show all lessons";
                 clearSearchBtn.addEventListener("click", function () {
                   search.value = "";
+                  activeStage = "all";
+                  filterButtons.forEach(function (btn) {
+                    btn.setAttribute("aria-pressed", String(btn.dataset.stageFilter === "all"));
+                  });
                   search.dispatchEvent(new doc.defaultView.Event("input", { bubbles: false }));
                   search.focus();
                 });
@@ -3386,6 +3602,104 @@
           cursor = pattern.lastIndex;
         }
         if (cursor < source.length) target.appendChild(doc.createTextNode(source.slice(cursor)));
+      }
+      var PY_KEYWORDS = {
+        "False": 1, "None": 1, "True": 1, "and": 1, "as": 1, "assert": 1, "async": 1,
+        "await": 1, "break": 1, "case": 1, "class": 1, "continue": 1, "def": 1, "del": 1,
+        "elif": 1, "else": 1, "except": 1, "finally": 1, "for": 1, "from": 1, "global": 1,
+        "if": 1, "import": 1, "in": 1, "is": 1, "lambda": 1, "match": 1, "nonlocal": 1,
+        "not": 1, "or": 1, "pass": 1, "raise": 1, "return": 1, "try": 1, "while": 1,
+        "with": 1, "yield": 1
+      };
+      var PY_BUILTINS = {
+        "abs": 1, "all": 1, "any": 1, "bool": 1, "dict": 1, "enumerate": 1, "Exception": 1,
+        "filter": 1, "float": 1, "IndexError": 1, "input": 1, "int": 1, "isinstance": 1,
+        "KeyError": 1, "len": 1, "list": 1, "map": 1, "max": 1, "min": 1, "object": 1,
+        "open": 1, "print": 1, "range": 1, "round": 1, "set": 1, "sorted": 1, "str": 1,
+        "sum": 1, "super": 1, "tuple": 1, "type": 1, "TypeError": 1, "ValueError": 1, "zip": 1
+      };
+      function renderHighlightedPython(doc, code) {
+        var frag = doc.createDocumentFragment();
+        var src = String(code || "");
+        var tokenRe = /(#[^\n]*|[fFrRbBuU]{0,2}(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|\b\d+(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z0-9_]*\b)/g;
+        var lastIndex = 0;
+        var match;
+        while ((match = tokenRe.exec(src))) {
+          if (match.index > lastIndex) {
+            frag.appendChild(doc.createTextNode(src.slice(lastIndex, match.index)));
+          }
+          var tok = match[0];
+          var cls = null;
+          if (tok.charAt(0) === "#") {
+            cls = "kp-tok-cmt";
+          } else if (tok.indexOf('"') >= 0 || tok.indexOf("'") >= 0) {
+            cls = "kp-tok-str";
+          } else if (/^\d/.test(tok)) {
+            cls = "kp-tok-num";
+          } else if (PY_KEYWORDS[tok]) {
+            cls = "kp-tok-kw";
+          } else if (PY_BUILTINS[tok]) {
+            cls = "kp-tok-bi";
+          }
+          if (cls) {
+            var span = doc.createElement("span");
+            span.className = cls;
+            span.textContent = tok;
+            frag.appendChild(span);
+          } else {
+            frag.appendChild(doc.createTextNode(tok));
+          }
+          lastIndex = tokenRe.lastIndex;
+        }
+        if (lastIndex < src.length) {
+          frag.appendChild(doc.createTextNode(src.slice(lastIndex)));
+        }
+        return frag;
+      }
+      function createCodeFrame(doc, filename, codeText, allowCopy) {
+        var frame = doc.createElement("div");
+        frame.className = "kp-code-frame";
+        var bar = doc.createElement("div");
+        bar.className = "kp-code-bar";
+        var titleWrap = doc.createElement("span");
+        titleWrap.className = "kp-code-bar-title";
+        var dots = doc.createElement("span");
+        dots.className = "kp-code-dots";
+        dots.setAttribute("aria-hidden", "true");
+        dots.append(doc.createElement("i"), doc.createElement("i"), doc.createElement("i"));
+        var fileLabel = doc.createElement("span");
+        fileLabel.textContent = filename || "snippet.py";
+        titleWrap.append(dots, fileLabel);
+        bar.appendChild(titleWrap);
+        if (allowCopy) {
+          var copyBtn = doc.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "kite-example-copy";
+          copyBtn.style.cssText = "min-height:32px;padding:4px 10px;font-size:12px;border-radius:8px;background:rgba(255,255,255,.08);color:#e6eefc;border:1px solid rgba(148,179,230,.22)";
+          copyBtn.textContent = "Copy";
+          copyBtn.addEventListener("click", function () {
+            var clipboard = doc.defaultView && doc.defaultView.navigator && doc.defaultView.navigator.clipboard;
+            if (!clipboard || typeof clipboard.writeText !== "function") return;
+            clipboard.writeText(String(codeText || "")).then(function () {
+              copyBtn.textContent = "Copied";
+              doc.defaultView.setTimeout(function () { copyBtn.textContent = "Copy"; }, 1400);
+            }).catch(function () {});
+          });
+          bar.appendChild(copyBtn);
+        }
+        var pre = doc.createElement("pre");
+        pre.className = "kp-code-pre";
+        pre.appendChild(renderHighlightedPython(doc, codeText));
+        frame.append(bar, pre);
+        return frame;
+      }
+      function cleanLessonBoilerplate(text) {
+        var original = String(text || "").trim();
+        var cleaned = original
+          .replace(/\s*Understanding the underlying rule helps you choose the right tool rather than copying syntax without knowing what it does\./g, "")
+          .replace(/\s*Check the value and type at the point where it is used, and make the smallest correction that preserves the program's intention\./g, "")
+          .trim();
+        return cleaned || original;
       }
       function appendLessonSection(doc, panel, title, value) {
         if (!value) return;
@@ -3867,19 +4181,458 @@
           });
           return;
         }
+        ensureLessonStyles(doc);
+        var hero = doc.createElement("section");
+        hero.className = "kp-lesson-hero";
+        var metaRow = doc.createElement("div");
+        metaRow.className = "kp-lesson-meta-row";
+        var modChip = doc.createElement("span");
+        modChip.className = "kp-chip";
+        modChip.textContent = lesson.module_title || "Python Curriculum";
+        var timeChip = doc.createElement("span");
+        timeChip.className = "kp-chip";
+        timeChip.textContent = "~5 min study & lab";
+        var xpChip = doc.createElement("span");
+        xpChip.className = "kp-chip kp-chip-amber";
+        xpChip.textContent = "+" + Number(lesson.xp_reward || 20) + " XP";
+        var runtimeChip = doc.createElement("span");
+        runtimeChip.className = "kp-chip kp-chip-emerald";
+        runtimeChip.textContent = "Live Python 3";
+        metaRow.append(modChip, timeChip, xpChip, runtimeChip);
+
         var heading = doc.createElement("h2");
         heading.textContent = lesson.title;
-        panel.appendChild(heading);
         var description = doc.createElement("p");
         description.textContent = lesson.description;
-        panel.appendChild(description);
-        [
-          "Learning objectives", "Core concept", "Why it matters", "How it works",
-          "Syntax", "Read the syntax", "Practical application", "Common mistakes",
-          "Practice exercises", "Knowledge check", "Further study"
-        ].forEach(function (name) {
-          appendLessonSection(doc, panel, name, sections[name]);
+
+        var flow = doc.createElement("div");
+        flow.className = "kp-flow-strip";
+        var stepConcept = doc.createElement("button");
+        stepConcept.type = "button";
+        stepConcept.className = "kp-flow-step is-active";
+        stepConcept.textContent = "1. Concept & Syntax";
+        stepConcept.addEventListener("click", function () {
+          var targetEl = doc.getElementById("kp-core-concept");
+          if (targetEl && targetEl.scrollIntoView) targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
         });
+        var stepLab = doc.createElement("button");
+        stepLab.type = "button";
+        stepLab.className = "kp-flow-step";
+        stepLab.textContent = "2. Try It Live";
+        stepLab.addEventListener("click", function () {
+          var labEl = doc.getElementById("kp-inline-lab");
+          if (labEl && labEl.scrollIntoView) {
+            labEl.scrollIntoView({ behavior: "smooth", block: "start" });
+          } else {
+            renderLessonTab(doc, lesson, "example");
+          }
+        });
+        flow.append(stepConcept, stepLab);
+        if (!lesson.preview_only) {
+          var stepQuiz = doc.createElement("button");
+          stepQuiz.type = "button";
+          stepQuiz.className = "kp-flow-step";
+          stepQuiz.textContent = "3. Lesson Quiz";
+          stepQuiz.addEventListener("click", function () {
+            renderLessonTab(doc, lesson, "quiz");
+          });
+          flow.appendChild(stepQuiz);
+        }
+        hero.append(metaRow, heading, description, flow);
+        panel.appendChild(hero);
+
+        if (sections["Learning objectives"]) {
+          var goalsCard = doc.createElement("section");
+          goalsCard.className = "kp-section-card";
+          var goalsKicker = doc.createElement("span");
+          goalsKicker.className = "kp-section-kicker";
+          goalsKicker.textContent = "What you'll master";
+          var goalsTitle = doc.createElement("h3");
+          goalsTitle.textContent = "Learning outcomes";
+          var goalsList = doc.createElement("ul");
+          goalsList.className = "kp-goals-list";
+          sections["Learning objectives"].split("\n").forEach(function (line) {
+            var itemText = line.replace(/^\s*(?:-\s+|\d+\.\s+)/, "").trim();
+            if (!itemText) return;
+            var li = doc.createElement("li");
+            var check = doc.createElement("span");
+            check.className = "kp-goal-check";
+            check.setAttribute("aria-hidden", "true");
+            check.textContent = "✓";
+            var span = doc.createElement("span");
+            appendLessonInlineMarkup(doc, span, itemText);
+            li.append(check, span);
+            goalsList.appendChild(li);
+          });
+          if (goalsList.childNodes.length) {
+            goalsCard.append(goalsKicker, goalsTitle, goalsList);
+            panel.appendChild(goalsCard);
+          }
+        }
+
+        if (sections["Core concept"] || sections["Why it matters"]) {
+          var conceptCard = doc.createElement("section");
+          conceptCard.className = "kp-section-card";
+          conceptCard.id = "kp-core-concept";
+          var conceptKicker = doc.createElement("span");
+          conceptKicker.className = "kp-section-kicker";
+          conceptKicker.textContent = "Core mental model";
+          var conceptTitle = doc.createElement("h3");
+          conceptTitle.textContent = "How it works in Python";
+          conceptCard.append(conceptKicker, conceptTitle);
+          if (sections["Core concept"]) {
+            sections["Core concept"].split(/\n\s*\n/).forEach(function (block) {
+              var text = block.trim();
+              if (!text) return;
+              var p = doc.createElement("p");
+              appendLessonInlineMarkup(doc, p, text);
+              conceptCard.appendChild(p);
+            });
+          }
+          if (sections["Why it matters"]) {
+            var whyBox = doc.createElement("div");
+            whyBox.className = "kp-callout-why";
+            var whyLabel = doc.createElement("strong");
+            whyLabel.textContent = "Why engineers use this";
+            var whyText = doc.createElement("p");
+            appendLessonInlineMarkup(doc, whyText, cleanLessonBoilerplate(sections["Why it matters"]));
+            whyBox.append(whyLabel, whyText);
+            conceptCard.appendChild(whyBox);
+          }
+          panel.appendChild(conceptCard);
+        }
+
+        if (sections["Syntax"]) {
+          var syntaxCard = doc.createElement("section");
+          syntaxCard.className = "kp-section-card";
+          var syntaxKicker = doc.createElement("span");
+          syntaxKicker.className = "kp-section-kicker";
+          syntaxKicker.textContent = "Syntax blueprint";
+          var syntaxTitle = doc.createElement("h3");
+          syntaxTitle.textContent = "Pattern reference";
+          syntaxCard.append(syntaxKicker, syntaxTitle, createCodeFrame(doc, "syntax.py", sections["Syntax"], true));
+          panel.appendChild(syntaxCard);
+        }
+
+        var inlineCode = sections["Worked example"] || "";
+        var inlineExpected = sections["Expected output"] || "";
+        if (inlineCode) {
+          var lab = doc.createElement("section");
+          lab.className = "kp-inline-lab";
+          lab.id = "kp-inline-lab";
+          var labHead = doc.createElement("div");
+          labHead.className = "kp-inline-lab-head";
+          var labTitleGroup = doc.createElement("div");
+          var labKicker = doc.createElement("span");
+          labKicker.className = "kp-section-kicker";
+          labKicker.style.marginBottom = "2px";
+          labKicker.textContent = "Interactive Python 3 Lab · Runs in your browser";
+          var labTitle = doc.createElement("h3");
+          labTitle.style.cssText = "margin:0;font-size:17px";
+          labTitle.textContent = "Try it right here";
+          labTitleGroup.append(labKicker, labTitle);
+
+          var labActions = doc.createElement("div");
+          labActions.className = "kite-example-actions";
+          var inlineReset = doc.createElement("button");
+          inlineReset.type = "button";
+          inlineReset.className = "kp-btn-secondary";
+          inlineReset.textContent = "Reset";
+          var inlineStop = doc.createElement("button");
+          inlineStop.type = "button";
+          inlineStop.className = "kite-example-stop";
+          inlineStop.textContent = "Stop";
+          inlineStop.hidden = true;
+          var inlineRun = doc.createElement("button");
+          inlineRun.type = "button";
+          inlineRun.className = "kite-example-run";
+          inlineRun.textContent = "Run Python 3";
+          labActions.append(inlineReset, inlineStop, inlineRun);
+          labHead.append(labTitleGroup, labActions);
+
+          var labBody = doc.createElement("div");
+          labBody.className = "kp-inline-lab-body";
+          var labGrid = doc.createElement("div");
+          labGrid.className = "kp-inline-lab-grid";
+
+          var editorFrame = doc.createElement("div");
+          editorFrame.className = "kp-code-frame";
+          editorFrame.style.margin = "0";
+          var editorBar = doc.createElement("div");
+          editorBar.className = "kp-code-bar";
+          var editorBarTitle = doc.createElement("span");
+          editorBarTitle.className = "kp-code-bar-title";
+          var editorDots = doc.createElement("span");
+          editorDots.className = "kp-code-dots";
+          editorDots.setAttribute("aria-hidden", "true");
+          editorDots.append(doc.createElement("i"), doc.createElement("i"), doc.createElement("i"));
+          var editorFile = doc.createElement("span");
+          editorFile.textContent = "main.py";
+          editorBarTitle.append(editorDots, editorFile);
+          var shortcutHint = doc.createElement("span");
+          shortcutHint.style.cssText = "font-size:11.5px;color:#8fa6cc;font-family:var(--kp-font-mono)";
+          shortcutHint.textContent = "Ctrl+Enter to run";
+          editorBar.append(editorBarTitle, shortcutHint);
+
+          var inlineEditor = doc.createElement("textarea");
+          inlineEditor.className = "kp-inline-editor";
+          inlineEditor.setAttribute("aria-label", "Interactive Python lesson editor");
+          inlineEditor.setAttribute("autocapitalize", "off");
+          inlineEditor.setAttribute("autocomplete", "off");
+          inlineEditor.setAttribute("autocorrect", "off");
+          inlineEditor.spellcheck = false;
+          inlineEditor.maxLength = 22000;
+          inlineEditor.value = inlineCode;
+          editorFrame.append(editorBar, inlineEditor);
+
+          var outPanel = doc.createElement("div");
+          outPanel.className = "kp-output-panel";
+          var outHeader = doc.createElement("div");
+          outHeader.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px";
+          var outLabel = doc.createElement("span");
+          outLabel.style.cssText = "font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#9bb6e0";
+          outLabel.textContent = "Live console";
+          outHeader.appendChild(outLabel);
+
+          var outPre = doc.createElement("pre");
+          outPre.className = "kp-output-pre";
+          outPre.textContent = "Predict the output, then press Run Python 3.";
+          var outStatus = doc.createElement("div");
+          outStatus.style.cssText = "font-size:12px;color:#93a9cc;line-height:1.45";
+          outStatus.setAttribute("role", "status");
+          outStatus.setAttribute("aria-live", "polite");
+          outStatus.textContent = "Edit any value or line to experiment safely in your browser.";
+
+          var matchBanner = doc.createElement("div");
+          matchBanner.className = "kp-match-banner";
+          matchBanner.hidden = true;
+          matchBanner.textContent = "Output matches the expected lesson result.";
+          outPanel.append(outHeader, outPre, matchBanner, outStatus);
+
+          if (inlineExpected) {
+            var revealBtn = doc.createElement("button");
+            revealBtn.type = "button";
+            revealBtn.style.cssText = "align-self:flex-start;margin-top:4px;padding:6px 10px;border-radius:8px;border:1px solid rgba(148,179,230,.28);background:rgba(255,255,255,.06);color:#d7e5fa;font-size:12px;font-weight:650;cursor:pointer";
+            revealBtn.textContent = "Peek expected output";
+            var expectedBox = doc.createElement("pre");
+            expectedBox.style.cssText = "margin:4px 0 0;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.05);border:1px dashed rgba(148,179,230,.26);color:#cbd8ee;font:12.5px/1.5 var(--kp-font-mono);white-space:pre-wrap";
+            expectedBox.hidden = true;
+            expectedBox.textContent = inlineExpected;
+            revealBtn.addEventListener("click", function () {
+              expectedBox.hidden = !expectedBox.hidden;
+              revealBtn.textContent = expectedBox.hidden ? "Peek expected output" : "Hide expected output";
+            });
+            outPanel.append(revealBtn, expectedBox);
+          }
+
+          var activeInlineRun = null;
+          function executeInlinePython() {
+            if (inlineRun.disabled) return;
+            if (!inlineEditor.value.trim()) {
+              outStatus.textContent = "Type some Python code before running.";
+              inlineEditor.focus();
+              return;
+            }
+            inlineRun.disabled = true;
+            inlineReset.disabled = true;
+            inlineStop.hidden = false;
+            inlineEditor.disabled = true;
+            matchBanner.hidden = true;
+            outPre.className = "kp-output-pre";
+            outPre.textContent = "Running Python 3…";
+            inlineRun.textContent = "Running…";
+            var request = startPythonWorker([inlineEditor.value], function (msg) {
+              outStatus.textContent = msg;
+              if (msg.indexOf("Loading") === 0) inlineRun.textContent = "Loading Python…";
+            });
+            activeInlineRun = request;
+            request.promise.then(function (results) {
+              var result = results[0];
+              if (!result) throw new Error("Python did not return a result.");
+              var textOut = result.stdout || "";
+              if (result.stderr) textOut += (textOut && !textOut.endsWith("\n") ? "\n" : "") + result.stderr;
+              if (result.error) {
+                textOut += (textOut && !textOut.endsWith("\n") ? "\n" : "") + result.error;
+                outPre.className = "kp-output-pre is-error";
+                outStatus.textContent = "Python raised an error — inspect the traceback and try fixing it.";
+              } else if (inlineExpected) {
+                var actualNorm = (result.stdout || "").replace(/\r\n/g, "\n").replace(/\n+$/, "");
+                var expectedNorm = inlineExpected.replace(/\r\n/g, "\n").replace(/\n+$/, "");
+                if (actualNorm === expectedNorm) {
+                  matchBanner.hidden = false;
+                  outStatus.textContent = "Exact match! Try modifying an input value to see how Python responds.";
+                } else {
+                  outStatus.textContent = "Ran cleanly. Compare your live console output with the expected output.";
+                }
+              } else {
+                outStatus.textContent = "Code ran cleanly.";
+              }
+              outPre.textContent = textOut || "(No output)";
+            }).catch(function (err) {
+              outPre.className = "kp-output-pre is-error";
+              outPre.textContent = err.message;
+              outStatus.textContent = err.message;
+            }).finally(function () {
+              if (activeInlineRun === request) activeInlineRun = null;
+              inlineRun.disabled = false;
+              inlineReset.disabled = false;
+              inlineStop.disabled = false;
+              inlineStop.hidden = true;
+              inlineEditor.disabled = false;
+              inlineRun.textContent = "Run Python 3";
+            });
+          }
+          inlineRun.addEventListener("click", executeInlinePython);
+          inlineReset.addEventListener("click", function () {
+            inlineEditor.value = inlineCode;
+            outPre.className = "kp-output-pre";
+            outPre.textContent = "Predict the output, then press Run Python 3.";
+            matchBanner.hidden = true;
+            outStatus.textContent = "Editor reset to the worked example.";
+            inlineEditor.focus();
+          });
+          inlineStop.addEventListener("click", function () {
+            if (!activeInlineRun) return;
+            inlineStop.disabled = true;
+            activeInlineRun.cancel();
+          });
+          inlineEditor.addEventListener("keydown", function (event) {
+            if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+              event.preventDefault();
+              executeInlinePython();
+            } else if (event.key === "Tab") {
+              event.preventDefault();
+              var s = inlineEditor.selectionStart;
+              var e = inlineEditor.selectionEnd;
+              inlineEditor.value = inlineEditor.value.slice(0, s) + "    " + inlineEditor.value.slice(e);
+              inlineEditor.selectionStart = inlineEditor.selectionEnd = s + 4;
+            }
+          });
+
+          labGrid.append(editorFrame, outPanel);
+          labBody.appendChild(labGrid);
+          lab.append(labHead, labBody);
+          panel.appendChild(lab);
+        }
+
+        if (sections["Step-by-step walkthrough"]) {
+          var walkCard = doc.createElement("section");
+          walkCard.className = "kp-section-card";
+          var walkKicker = doc.createElement("span");
+          walkKicker.className = "kp-section-kicker";
+          walkKicker.textContent = "Line-by-line trace";
+          var walkTitle = doc.createElement("h3");
+          walkTitle.textContent = "What happens on each line";
+          var walkSteps = doc.createElement("ol");
+          walkSteps.className = "kite-example-steps";
+          var walkIdx = 0;
+          sections["Step-by-step walkthrough"].split("\n").forEach(function (line) {
+            var cleanedLine = line.replace(/^\s*(?:\d+\.\s+|-\s+)/, "").trim();
+            if (!cleanedLine) return;
+            walkIdx += 1;
+            var li = doc.createElement("li");
+            var num = doc.createElement("span");
+            num.className = "kite-example-step-number";
+            num.textContent = String(walkIdx).padStart(2, "0");
+            var body = doc.createElement("div");
+            appendLessonInlineMarkup(doc, body, cleanedLine);
+            li.append(num, body);
+            walkSteps.appendChild(li);
+          });
+          if (walkSteps.childNodes.length) {
+            walkCard.append(walkKicker, walkTitle, walkSteps);
+            panel.appendChild(walkCard);
+          }
+        }
+
+        if (sections["Common mistakes"]) {
+          var pitfall = doc.createElement("section");
+          pitfall.className = "kp-callout-pitfall";
+          var pitTitle = doc.createElement("h3");
+          pitTitle.textContent = "Watch out — common pitfalls";
+          var pitBody = doc.createElement("p");
+          appendLessonInlineMarkup(doc, pitBody, cleanLessonBoilerplate(sections["Common mistakes"]));
+          pitfall.append(pitTitle, pitBody);
+          panel.appendChild(pitfall);
+        }
+
+        if (sections["Practice exercises"]) {
+          var pracCard = doc.createElement("section");
+          pracCard.className = "kp-section-card";
+          var pracKicker = doc.createElement("span");
+          pracKicker.className = "kp-section-kicker";
+          pracKicker.textContent = "Hands-on practice";
+          var pracTitle = doc.createElement("h3");
+          pracTitle.textContent = "Your turn to experiment";
+          var pracIntro = doc.createElement("p");
+          pracIntro.textContent = "Test these variations directly in the live editor above to lock in the concept.";
+          var pracList = doc.createElement("ul");
+          pracList.className = "kite-example-practice-list";
+          sections["Practice exercises"].split("\n").forEach(function (line) {
+            var itemText = line.replace(/^\s*(?:\d+\.\s+|-\s+)/, "").trim();
+            if (!itemText) return;
+            var li = doc.createElement("li");
+            appendLessonInlineMarkup(doc, li, itemText);
+            pracList.appendChild(li);
+          });
+          if (pracList.childNodes.length) {
+            pracCard.append(pracKicker, pracTitle, pracIntro, pracList);
+            panel.appendChild(pracCard);
+          }
+        }
+
+        var deepDiveSections = ["Knowledge check", "Deep dive", "Debugging scenarios", "Engineering checklist", "Further study"].filter(function (k) {
+          return Boolean(sections[k]);
+        });
+        if (deepDiveSections.length) {
+          var details = doc.createElement("details");
+          details.className = "kp-deep-dive";
+          var summaryEl = doc.createElement("summary");
+          var sumTitle = doc.createElement("span");
+          sumTitle.textContent = "Deep Dive, Debugging Playbook & Official Python Docs";
+          var sumHint = doc.createElement("span");
+          sumHint.style.cssText = "font-size:12px;font-weight:650;color:var(--kp-cobalt)";
+          sumHint.textContent = "Expand reference ⌄";
+          summaryEl.append(sumTitle, sumHint);
+          details.addEventListener("toggle", function () {
+            sumHint.textContent = details.open ? "Hide reference ⌃" : "Expand reference ⌄";
+          });
+          var detailsBody = doc.createElement("div");
+          detailsBody.className = "kp-deep-dive-body";
+          deepDiveSections.forEach(function (name) {
+            appendLessonSection(doc, detailsBody, name, sections[name]);
+          });
+          details.append(summaryEl, detailsBody);
+          panel.appendChild(details);
+        }
+
+        var nextBar = doc.createElement("div");
+        nextBar.className = "kp-lesson-next-bar";
+        var nextCopy = doc.createElement("div");
+        nextCopy.style.cssText = "font-size:14px;font-weight:650;color:var(--kp-ink)";
+        nextCopy.textContent = "Ready to go deeper or test your mastery?";
+        var nextBtns = doc.createElement("div");
+        nextBtns.style.cssText = "display:flex;flex-wrap:wrap;gap:8px";
+        var fullLabBtn = doc.createElement("button");
+        fullLabBtn.type = "button";
+        fullLabBtn.className = "kp-btn-secondary";
+        fullLabBtn.textContent = "Open Full Example Lab";
+        fullLabBtn.addEventListener("click", function () {
+          renderLessonTab(doc, lesson, "example");
+        });
+        nextBtns.appendChild(fullLabBtn);
+        if (!lesson.preview_only) {
+          var quizJumpBtn = doc.createElement("button");
+          quizJumpBtn.type = "button";
+          quizJumpBtn.className = "kite-example-run";
+          quizJumpBtn.textContent = "Take Lesson Quiz →";
+          quizJumpBtn.addEventListener("click", function () {
+            renderLessonTab(doc, lesson, "quiz");
+          });
+          nextBtns.appendChild(quizJumpBtn);
+        }
+        nextBar.append(nextCopy, nextBtns);
+        panel.appendChild(nextBar);
       }
       function prepareLessonLoading(doc) {
         setText(doc, "header h1", "Loading lesson...");
